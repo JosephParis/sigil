@@ -41,7 +41,8 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/merge.profiles.test.js` | vitest | 14 pass |
 | `test/save.handler.test.js` | vitest | 14 pass |
 | `test/stats.handler.test.js` | vitest | 14 pass |
-| `test/feedback.handler.test.js` | vitest | 13 pass |
+| `test/feedback.handler.test.js` | vitest | 14 pass |
+| `test/schemaRetry.test.js` | vitest | 8 pass |
 | `test/auth.handler.test.js` | vitest | 11 pass |
 | `test/cron.handler.test.js` | vitest | 8 pass |
 | `test/claim.handler.test.js` | vitest | 22 pass |
@@ -82,7 +83,11 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 805 unit + 245 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 814 unit + 245 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-11-28** (+9 unit: 8 in the new `schemaRetry`, 1 in
+`feedback.handler`), lint and build clean. The `feedback.handler` failures noted
+below were the rate limiter's 1% sweep adding a query to an exact count; that
+test now pins both outcomes.
 **Re-measured 2026-11-11** on issue 46 (+1 unit in `seed.test.js`, +7 e2e in
 `visual/daily-link.spec.js`).
 **Re-measured 2026-11-11** on issues 43–45 (+9 unit: 3 in `handles`, 6 in the

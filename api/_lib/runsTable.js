@@ -41,6 +41,9 @@ export function ensureRunsTable(sql) {
         // The per-seed board (issue 39) filters on the seed inside the blob.
         sql`create index if not exists runs_seed_idx on runs ((record->>'seed'))`,
       ]))
+    // Never cache a failure: this promise settles once, so a rejected one would
+    // fail every later request on this instance.
+    ready.catch(() => { ready = null })
   }
   return ready
 }

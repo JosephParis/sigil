@@ -39,6 +39,9 @@ function ensureSchema() {
         created_at   timestamptz not null default now()
       )
     `.then(() => sql`create index if not exists feedback_created_idx on feedback (created_at)`)
+    // Never cache a failure: this promise settles once, so a rejected one would
+    // fail every later request on this instance.
+    ready.catch(() => { ready = null })
   }
   return ready
 }

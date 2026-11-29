@@ -21,14 +21,15 @@ export function TutorialIntroPanel() {
 
 // -- Inline opening-visit rules panel ----------------------------------
 
-// Printed in full on desktop, where the rail leaves room for it. On mobile the
+// Printed in full only where the window has the height for it (`roomy`, in
+// index.css); elsewhere it pushed Descend off the screen. On mobile the
 // brief rules run ~620px on their own and push Descend two screens down, so
 // they collapse to a prompt that opens the same rules the top bar does (the
 // long-form version, which reads better on a phone anyway).
 export function RulesInlinePanel({ onOpenFull }) {
   return (
     <>
-      <section className="panel panel-warm p-5 hidden md:block">
+      <section className="panel panel-warm p-5 hidden roomy:block">
         <div className="flex items-baseline justify-between mb-4 gap-3 flex-wrap">
           <h2 className="font-display text-rune text-xl">How to play</h2>
           <span className="text-[11px] text-slate-500">
@@ -39,7 +40,7 @@ export function RulesInlinePanel({ onOpenFull }) {
       </section>
       <button
         onClick={onOpenFull}
-        className="md:hidden panel panel-warm w-full p-3 flex items-center gap-3 text-left hover:border-rune/40 transition"
+        className="roomy:hidden panel panel-warm w-full p-3 flex items-center gap-3 text-left hover:border-rune/40 transition"
       >
         <span className="shrink-0 w-7 h-7 rounded-full border border-rune/40 text-rune grid place-items-center text-sm">
           ?

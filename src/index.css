@@ -13,6 +13,10 @@
    Above this, `short:` utilities simply do not apply. */
 @custom-variant short (@media (max-height: 760px));
 
+/* Room for the rules printed in full on the opening visit: a mouse-driven
+   window tall enough to hold them with DESCEND still on screen (issue 48). */
+@custom-variant roomy (@media (min-width: 1024px) and (min-height: 1000px) and (pointer: fine));
+
 @theme {
   --color-blood: #b91c1c;
   --color-blood-glow: #ef4444;
@@ -34,9 +38,40 @@
     box-sizing: border-box;
   }
 
-  html, body, #root {
+  /* An installed iOS app draws under the status bar and the home indicator
+     (viewport-fit=cover, black-translucent). The body is padded past both, and
+     everything sized to "the screen" is sized to what is left (issue 47). All
+     zero in a browser tab. */
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  }
+
+  html, body {
     min-height: 100dvh;
     height: 100%;
+  }
+
+  #root {
+    min-height: var(--safe-height);
+    height: 100%;
+  }
+
+  /* The top bar's own background runs up behind the status bar. Not while the
+     stage is scaled: the stage already starts below it. */
+  html:not(.fit-locked) .app-header {
+    padding-top: var(--safe-top);
+  }
+
+  /* Every full-screen overlay, present and future. A transparent border rather
+     than padding, because each overlay sets its own padding. Skipped for
+     overlays inside a scaled stage, which is already clear of the insets;
+     portaled ones hang off the body and never are. */
+  html:not(.fit-locked) .fixed.inset-0,
+  body > .fixed.inset-0 {
+    border-top: var(--safe-top) solid transparent;
+    border-bottom: var(--safe-bottom) solid transparent;
   }
 
   /* Native touch gestures the browser reserves for itself, given up where they
@@ -138,7 +173,7 @@
   html.fit-locked #root,
   html.fit-locked #root > main {
     position: relative;
-    height: 100dvh;
+    height: var(--safe-height);
     min-height: 0;
     overflow: hidden;
   }
@@ -164,6 +199,8 @@
     overflow-x: hidden;
     font-feature-settings: 'kern' 1, 'liga' 1;
     /* Safe area insets for devices with notches/home indicators */
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
@@ -261,6 +298,10 @@
 }
 
 @layer utilities {
+  .min-h-safe {
+    min-height: var(--safe-height);
+  }
+
   .font-display {
     font-family: var(--font-display);
     letter-spacing: 0.04em;

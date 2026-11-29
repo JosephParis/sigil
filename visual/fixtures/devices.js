@@ -11,9 +11,16 @@
  * localStorage, which it can do because it is served same-origin with the app.
  */
 import { DESCENT, SAVE_KEY, TUTORIAL_KEY } from './descent.js'
+import { BOONS } from '../../src/games/scoundrel/boons.js'
+import { THEMES } from '../../src/games/scoundrel/themes.js'
+import { dailySeed, todayUtc } from '../../src/games/scoundrel/seed.js'
 
+export const ASCENSION_KEY = 'scoundrel:ascensionUnlocked'
 export const HANDLE_KEY = 'scoundrel:leaderboardHandle'
 export { SAVE_KEY, TUTORIAL_KEY }
+
+const BOON_IDS = Object.keys(BOONS)
+const THEME_IDS = Object.keys(THEMES)
 
 /**
  * Usable viewport heights, not screen heights. That distinction is the whole
@@ -34,6 +41,13 @@ export const VIEWPORTS = [
   // Installed to the home screen there is no chrome at all, so the full screen
   // is usable. Kept so the no-chrome case cannot regress unnoticed.
   { id: 'se-installed', name: 'iPhone SE · installed', width: 375, height: 667, note: 'no browser chrome' },
+  // iPads are past `md`, so they get the desktop layout -- with a fixed height
+  // and nobody expecting to scroll. Every one of these screens overflowed there
+  // and nothing measured it (issues 48, 49).
+  { id: 'ipad-portrait', name: 'iPad · Safari portrait', width: 820, height: 1106, note: 'toolbars showing', touch: true },
+  { id: 'ipad-landscape', name: 'iPad · Safari landscape', width: 1180, height: 746, note: 'toolbars showing', touch: true },
+  { id: 'ipad-mini-portrait', name: 'iPad mini · Safari portrait', width: 744, height: 1059, note: 'toolbars showing', touch: true },
+  { id: 'ipad-mini-landscape', name: 'iPad mini · Safari landscape', width: 1133, height: 670, note: 'toolbars showing', touch: true },
 ]
 
 // The demanding kit: five cards across four suits, so the ending-kit fan draws
@@ -68,6 +82,38 @@ function outcomeState(phase) {
     log: ['A heavy blow lands in the dark.'],
   }
 }
+
+// What a real finished run carries. The states above had no seed, so the
+// challenge/share row never rendered in the guard, and one Trial and one Boon,
+// so the summary was far shorter than any run a player actually ends (issue 49).
+const SEED = 'K7Q2M9XD'
+const TODAY = todayUtc()
+const CHALLENGE = { seed: SEED, durationMs: 151000, by: 'Rookwarden' }
+const FULL_RUN = {
+  seed: SEED,
+  kit: [
+    ...KIT,
+    { id: 'k6', suit: 'D', rank: 4 }, { id: 'k7', suit: 'D', rank: 9 },
+    { id: 'k8', suit: 'H', rank: 8 }, { id: 'k9', suit: 'H', rank: 10 },
+    { id: 'k10', suit: 'S', rank: 6 }, { id: 'k11', suit: 'C', rank: 11 },
+  ],
+  boons: BOON_IDS.slice(0, 9),
+  runRoomsEntered: 64,
+  monstersSlain: 148,
+}
+const fullOutcome = (phase, extra = {}) => {
+  const base = outcomeState(phase)
+  // One Trial per descent entered: the sigils won, plus the one that killed you.
+  const trials = phase === 'victory' ? 10 : base.sigilsEarned + 1
+  return { ...base, ...FULL_RUN, themesFaced: THEME_IDS.slice(0, trials), ...extra }
+}
+const daily = { seed: dailySeed(TODAY), seedChosen: true, daily: TODAY }
+
+// The opening visit, stated rather than rolled.
+const opening = (extra = {}) => ({
+  ...DESCENT, phase: 'sanctuary', sigilsEarned: 0, room: [], deck: [], descents: [],
+  roomsEntered: 0, weapon: null, carriedWeapon: null, kit: [], seed: SEED, log: [], ...extra,
+})
 
 const save = state => JSON.stringify({ version: 1, state })
 
@@ -114,5 +160,62 @@ export const SCREENS = [
     id: 'death',
     name: 'Death',
     storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(outcomeState('gameover')) },
+  },
+  // Opening visit, in every shape it takes (issue 48).
+  {
+    id: 'opening-seed',
+    name: 'Opening (own seed)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(opening()) },
+  },
+  {
+    id: 'opening-entered',
+    name: 'Opening (entered seed)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(opening({ seedChosen: true })) },
+  },
+  {
+    id: 'opening-challenge',
+    name: 'Opening (friend challenge)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(opening({ seedChosen: true, challenge: CHALLENGE })) },
+  },
+  {
+    id: 'opening-daily',
+    name: 'Opening (Daily)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(opening(daily)) },
+  },
+  {
+    id: 'opening-tutorial-done',
+    name: 'Opening (tutorial just finished)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(opening({ tutorialJustFinished: true })) },
+  },
+  {
+    id: 'opening-ascension',
+    name: 'Opening (ascension unlocked)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [ASCENSION_KEY]: '4', [SAVE_KEY]: save(opening()) },
+  },
+  // Finished runs as players really end them (issue 49).
+  {
+    id: 'victory-full',
+    name: 'Victory (full run, share row)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('victory')) },
+  },
+  {
+    id: 'victory-challenge',
+    name: 'Victory (challenge verdict)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('victory', { seedChosen: true, challenge: CHALLENGE })) },
+  },
+  {
+    id: 'death-full',
+    name: 'Death (full run)',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('gameover')) },
+  },
+  {
+    id: 'daily-victory',
+    name: 'Daily victory',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('victory', daily)) },
+  },
+  {
+    id: 'daily-death',
+    name: 'Daily death',
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('gameover', daily)) },
   },
 ]

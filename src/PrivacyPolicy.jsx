@@ -39,7 +39,7 @@ function Row({ what, why, who }) {
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-dvh bg-dungeon text-parchment px-4 py-10">
+    <div className="min-h-safe bg-dungeon text-parchment px-4 py-10">
       <div className="max-w-2xl mx-auto">
         <Link to="/" className="text-[12px] text-slate-500 hover:text-rune transition">
           &larr; Back to the game

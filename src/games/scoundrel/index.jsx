@@ -633,7 +633,7 @@ export default function Scoundrel() {
   }
 
   return (
-    <div className="min-h-dvh text-parchment flex flex-col items-center">
+    <div className="min-h-safe text-parchment flex flex-col items-center">
       <TopBar
         game={game}
         user={user}

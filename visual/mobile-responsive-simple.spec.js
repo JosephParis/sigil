@@ -63,13 +63,17 @@ test.describe('Mobile Responsive - Basic Tests', () => {
     expect(errors).toEqual([])
   })
 
-  test('should have responsive CSS classes', async ({ page }) => {
+  test('should apply responsive styles', async ({ page }) => {
+    // What the classes do, not that their names appear in the page: the rail is
+    // a desktop thing.
     await page.setViewportSize(MOBILE_VIEWPORT)
     await page.goto('/', { waitUntil: 'networkidle' })
+    const rail = page.locator('aside').first()
+    await expect(rail).toBeAttached()
+    await expect(rail).toBeHidden()
 
-    // Check for Tailwind responsive classes (md:hidden should exist)
-    const html = await page.content()
-    expect(html).toContain('md:hidden')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect(rail).toBeVisible()
   })
 
   test('should fit on mobile screen without horizontal scroll', async ({ page }) => {

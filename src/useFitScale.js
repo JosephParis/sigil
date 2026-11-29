@@ -35,7 +35,10 @@ export function useFitScale(ref, computeScale, apply) {
       // clientHeight rather than innerHeight: excludes any scrollbar, and is
       // the visual viewport the browser is actually giving the page after its
       // own chrome has taken its cut.
+      // Less the safe-area insets, which the body pads past (index.css).
+      const body = getComputedStyle(document.body)
       const available = document.documentElement.clientHeight
+        - (parseFloat(body.paddingTop) || 0) - (parseFloat(body.paddingBottom) || 0)
       apply(computeScale(content, available))
     }
 

@@ -63,7 +63,7 @@ describe('createRun', () => {
   it('starts every run-level tally at zero', () => {
     const run = newRun()
     expect(run).toMatchObject({
-      runRoomsEntered: 0, monstersSlain: 0, biggestKill: 0, pausedMs: 0, pausedAt: null,
+      runRoomsEntered: 0, monstersSlain: 0, biggestKill: 0, playedMs: 0, pausedAt: null,
     })
     for (const k of ['themesFaced', 'bossesDefeated', 'boonPicks', 'forgeEdits', 'descents', 'boons']) {
       expect(run[k]).toEqual([])

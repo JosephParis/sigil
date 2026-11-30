@@ -139,10 +139,9 @@ export function createRun(rng = Math.random, options = {}) {
     // share a startedAt millisecond; re-recording the same run reuses it, so
     // idempotency holds. Legacy runs lack it and fall back to the old key.
     runSeed: Math.random().toString(36).slice(2, 10),
-    // Wall-clock time spent paused (home/pause menu open), in ms. Subtracted
-    // from the run's duration at record time so idling in the menu doesn't
-    // inflate playtime. pausedAt holds the start of the current pause, or null.
-    pausedMs: 0,
+    // Time spent playing, in ms, kept by runClock.js. pausedAt is when the
+    // home/pause menu was opened, or null; the clock is stopped while it is set.
+    playedMs: 0,
     pausedAt: null,
     themesFaced: [],
     runRoomsEntered: 0,

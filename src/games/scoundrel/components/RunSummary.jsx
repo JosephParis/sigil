@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../utils/duration'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { CardSuitFan } from './forge'
@@ -19,14 +20,6 @@ const OUTCOME_COLOR = {
   victory: 'text-rune',
   death: 'text-blood',
   retired: 'text-slate-400',
-}
-
-function formatDuration(ms) {
-  const total = Math.floor((ms || 0) / 1000)
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  if (m <= 0) return `${s}s`
-  return `${m}m ${s}s`
 }
 
 // Inline list with a rune separator between entries, e.g. "A ✦ B ✦ C".

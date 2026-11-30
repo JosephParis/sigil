@@ -5,6 +5,7 @@
  * screen or the history modal.
  */
 
+import { legacyPlayedMs } from './runClock'
 import { getMode, GAME_VERSION } from './constants'
 import { getAscension } from './ascensions'
 import { BOONS } from './boons'
@@ -93,8 +94,9 @@ function finalWeaponOf(state) {
 export function buildRunRecord(state, user, handle = '', deviceId = null) {
   const now = Date.now()
   const startedAt = state.runStartedAt || now
-  // Paused wall-clock: accumulated total plus any pause still open at run end.
-  const pausedMs = (state.pausedMs || 0) + (state.pausedAt ? Math.max(0, now - state.pausedAt) : 0)
+  // Never more than the wall clock since the start: the device's clock may have
+  // been moved, and the server rejects a run longer than its own span.
+  const playedMs = typeof state.playedMs === 'number' ? state.playedMs : legacyPlayedMs(state, null, now)
   const outcome = outcomeOf(state)
   const endingDeck = endingDeckOf(state)
   return {
@@ -130,7 +132,7 @@ export function buildRunRecord(state, user, handle = '', deviceId = null) {
     deviceId: deviceId || null,
     startedAt,
     endedAt: now,
-    durationMs: Math.max(0, now - startedAt - pausedMs),
+    durationMs: Math.max(0, Math.min(playedMs, now - startedAt)),
     outcome,
     sigilsEarned: state.sigilsEarned || 0,
     sigilTarget: state.sigilTarget || 0,

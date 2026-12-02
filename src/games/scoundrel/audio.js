@@ -16,8 +16,8 @@
  * user gesture, so the opening track may not sound until the first click. That
  * is expected and unavoidable on the web.
  *
- * iOS/iPadOS: see configureAudioSession below. Without it the whole game is
- * silent on any Apple device whose ringer is off, which is most of them.
+ * iOS/iPadOS: see applyAudioSession below, which decides whether the game mixes
+ * with the player's own music or plays through the silent switch.
  */
 import { Howl, Howler } from 'howler'
 import { useSyncExternalStore } from 'react'
@@ -26,6 +26,7 @@ import { assetUrl } from '../../buildTarget.js'
 const MUTE_KEY = 'scoundrel:muted'
 const MUSIC_VOL_KEY = 'scoundrel:musicVolume'
 const SFX_VOL_KEY = 'scoundrel:sfxVolume'
+const SILENT_MODE_KEY = 'scoundrel:playInSilentMode'
 const DEFAULT_MUSIC_VOLUME = 0.45
 const DEFAULT_SFX_VOLUME = 0.7
 const MUSIC_FADE_MS = 600
@@ -83,35 +84,33 @@ const SFX = {
   descend: { src: '/audio/sfx/descend.mp3' },
 }
 
+// Safari 16.4+ only. Nothing else has the concept, and needs none of this.
+export const hasAudioSession = () =>
+  typeof navigator !== 'undefined' && !!navigator.audioSession
+
 /**
- * Opt this page into the "playback" audio session so sound survives silent mode.
+ * Choose how the game shares the speaker on iOS/iPadOS (issue 50).
  *
- * WebKit runs Web Audio under the `ambient` session category by default, and
- * ambient audio is silenced by the iPhone ringer switch / the iPad's Control
- * Centre silent toggle -- independently of the volume buttons, which keep
- * showing a healthy media level the whole time. No other platform has this
- * concept, which is why the game sounded fine on Android and desktop and was
- * mute on iPad with nothing in the console to explain it.
- *
- * Declaring `playback` (the category media players use) routes the game like
- * media instead of like a UI blip, so it ignores the silent switch and keeps
- * running when the screen locks. The trade is iOS's, not ours: a playback
- * session takes the audio focus, so it stops whatever the player had going in
- * another app rather than mixing under it. A muted game is the worse of the
- * two, and the mute toggle is right there in the top bar.
- *
- * Must run before the AudioContext exists -- the category is latched at
- * context creation -- so the constructor calls this before touching Howler.
- * Safari 16.4+ only; older iPadOS has no way to ask, and stays silent-switched.
+ * `ambient` (the default) mixes under whatever the player is listening to, but
+ * iOS silences it with the ringer switch. `playback` ignores the switch, but
+ * takes the audio focus and stops the player's music or podcast. No type does
+ * both, so playing through silent mode is a setting the player opts into, and
+ * even then a game making no sound never takes the focus.
  */
-function configureAudioSession() {
+function applyAudioSession(type) {
   try {
-    if (typeof navigator !== 'undefined' && navigator.audioSession) {
-      navigator.audioSession.type = 'playback'
-    }
+    if (hasAudioSession()) navigator.audioSession.type = type
   } catch {
     // Unsupported value or a locked-down session; Web Audio still works, it
     // just keeps the default category.
+  }
+}
+
+function loadSilentMode() {
+  try {
+    return localStorage.getItem(SILENT_MODE_KEY) === 'true'
+  } catch {
+    return false
   }
 }
 
@@ -133,12 +132,13 @@ function storeMuted(muted) {
 
 class AudioController {
   constructor() {
-    // Before anything else: Howler.mute() below is what first creates the
-    // AudioContext, and the session category can only be chosen up front.
-    configureAudioSession()
     this.muted = loadMuted()
     this.musicVolume = loadVolume(MUSIC_VOL_KEY, DEFAULT_MUSIC_VOLUME)
     this.sfxVolume = loadVolume(SFX_VOL_KEY, DEFAULT_SFX_VOLUME)
+    this.silentMode = loadSilentMode()
+    // Before Howler.mute() below, which is what first creates the AudioContext:
+    // the session type has to be in place by then.
+    this._applySession()
     this.listeners = new Set()
     this.howls = new Map() // cacheKey -> Howl
     this.currentMusicId = null
@@ -163,7 +163,32 @@ class AudioController {
     this.muted = next
     storeMuted(next)
     Howler.mute(next)
+    this._applySession()
     this.listeners.forEach(fn => fn())
+  }
+
+  // -- sharing the speaker (iOS/iPadOS, see applyAudioSession) ----------
+
+  get playsInSilentMode() {
+    return this.silentMode
+  }
+
+  setPlayInSilentMode(on) {
+    const next = !!on
+    if (next === this.silentMode) return
+    this.silentMode = next
+    try {
+      localStorage.setItem(SILENT_MODE_KEY, String(next))
+    } catch {
+      // storage disabled; the choice still applies for this session
+    }
+    this._applySession()
+    this.listeners.forEach(fn => fn())
+  }
+
+  _applySession() {
+    const audible = !this.muted && (this.musicVolume > 0 || this.sfxVolume > 0)
+    applyAudioSession(this.silentMode && audible ? 'playback' : 'ambient')
   }
 
   toggleMuted() {
@@ -177,6 +202,7 @@ class AudioController {
     if (next === this.musicVolume) return
     this.musicVolume = next
     storeVolume(MUSIC_VOL_KEY, next)
+    this._applySession()
     // Apply live to the bed that's currently playing so the change is instant.
     if (this.currentMusicId) {
       const howl = this.howls.get(`music:${this.currentMusicId}`)
@@ -190,6 +216,7 @@ class AudioController {
     if (next === this.sfxVolume) return
     this.sfxVolume = next
     storeVolume(SFX_VOL_KEY, next)
+    this._applySession()
     // One-shots read the level at play time (see sfx), so nothing to apply now.
     this.listeners.forEach(fn => fn())
   }
@@ -359,5 +386,13 @@ export function useSfxVolume() {
     fn => audio.subscribe(fn),
     () => audio.sfxVolume,
     () => DEFAULT_SFX_VOLUME,
+  )
+}
+
+export function usePlayInSilentMode() {
+  return useSyncExternalStore(
+    fn => audio.subscribe(fn),
+    () => audio.playsInSilentMode,
+    () => false,
   )
 }

@@ -29,6 +29,13 @@ const READY = {
   descent: p => p.getByRole('button', { name: /Flee the room/i }),
   'victory-anon': p => p.getByRole('button', { name: 'ASCEND' }),
   'victory-named': p => p.getByRole('button', { name: 'ASCEND' }),
+  ...Object.fromEntries(
+    ['opening-seed', 'opening-entered', 'opening-challenge', 'opening-daily', 'opening-tutorial-done', 'opening-ascension']
+      .map(id => [id, p => p.getByRole('button', { name: 'DESCEND' })])),
+  ...Object.fromEntries(
+    ['victory-full', 'victory-challenge', 'daily-victory'].map(id => [id, p => p.getByRole('button', { name: 'ASCEND' })])),
+  ...Object.fromEntries(
+    ['death-full', 'daily-death'].map(id => [id, p => p.getByRole('button', { name: 'BEGIN AGAIN' })])),
   death: p => p.getByRole('button', { name: 'BEGIN AGAIN' }),
 }
 
@@ -40,6 +47,10 @@ async function seed(page, storage) {
 }
 
 for (const vp of VIEWPORTS) {
+  test.describe(vp.name, () => {
+  // Touch, always: the 44px minimum tap target only applies to a coarse
+  // pointer, so without it every phone here measured shorter than it is.
+  test.use({ hasTouch: true })
   for (const screen of SCREENS) {
     const label = `${vp.name} ${vp.width}x${vp.height}`
     test(`${screen.name} fits ${label}`, async ({ page }) => {
@@ -111,4 +122,5 @@ for (const vp of VIEWPORTS) {
       ).toBeLessThanOrEqual(m.clientHeight)
     })
   }
+  })
 }

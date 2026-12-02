@@ -126,7 +126,7 @@ export function PlaySeedButton({ record, onPlay }) {
 
 // -- The Daily Descent (issue 42) -------------------------------------------
 
-const dailyBtn = 'px-3 py-1.5 rounded-md border text-[12px] transition'
+const dailyBtn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 short:max-md:text-[11px] transition'
 
 // Opening visit. On an ordinary run: an offer to play today's Daily. On a
 // daily: which day it is, and a way back to the player's own dungeon. The
@@ -161,7 +161,7 @@ export function DailyPanel({ game, onPlayDaily, onLeaveDaily }) {
     )
   }
   return (
-    <section className="panel p-4" data-testid="daily-panel">
+    <section className="panel p-4 short:p-3" data-testid="daily-panel">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Daily Descent</div>
@@ -194,7 +194,7 @@ export function DailyOutcomePanel({ game, onPlayDaily, onOpenDailyBoard }) {
         Daily Descent, {formatDaily(game.daily)}: {sigils} {sigils === 1 ? 'sigil' : 'sigils'}.
         {sigils === 0 && ' Set one to make the board.'}
       </p>
-      <div className="flex flex-wrap justify-center gap-1.5">
+      <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
         <button
           type="button"
           onClick={onPlayDaily}
@@ -241,7 +241,7 @@ export function SeedPanel({ seed, chosen, challenge = null, onEnter }) {
   }
 
   return (
-    <section className="panel p-4" data-testid="seed-panel">
+    <section className="panel p-4 short:p-3" data-testid="seed-panel">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Seed</div>
         {!open && (
@@ -356,7 +356,7 @@ export function SeedChallengePanel({ game, record, onReplaySeed, onOpenSeedBoard
     }
   }
 
-  const btn = 'px-3 py-1.5 rounded-md border text-[12px] transition'
+  const btn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 short:max-md:text-[11px] transition'
   return (
     <div className="mb-3 short:mb-2 sm:mb-4 max-w-md w-full flex flex-col items-center gap-2" data-testid="seed-challenge">
       {challenge && (
@@ -364,7 +364,7 @@ export function SeedChallengePanel({ game, record, onReplaySeed, onOpenSeedBoard
           {challengeVerdict(challenge, won, record.durationMs)}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-1.5">
+      <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
         {won && (
           <button
             type="button"

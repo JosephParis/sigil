@@ -81,16 +81,22 @@ export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked
             onSelect={(level) => { audio.sfx('cardFlip'); setGame(g => setRunAscension(g, level)) }}
           />
         )}
-        {game.seed && onPlayDaily && (
-          <DailyPanel game={game} onPlayDaily={onPlayDaily} onLeaveDaily={onLeaveDaily} />
-        )}
-        {game.seed && !daily && (
-          <SeedPanel
-            seed={game.seed}
-            chosen={game.seedChosen}
-            challenge={activeChallenge(game)}
-            onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}
-          />
+        {/* Side by side from md: up: stacked, they cost the height DESCEND
+            needs (issue 48). */}
+        {game.seed && (
+          <div className={`grid gap-3 ${daily || !onPlayDaily ? '' : 'md:grid-cols-2'}`}>
+            {onPlayDaily && (
+              <DailyPanel game={game} onPlayDaily={onPlayDaily} onLeaveDaily={onLeaveDaily} />
+            )}
+            {!daily && (
+              <SeedPanel
+                seed={game.seed}
+                chosen={game.seedChosen}
+                challenge={activeChallenge(game)}
+                onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}
+              />
+            )}
+          </div>
         )}
         {!showAscensionPicker && <RulesInlinePanel onOpenFull={onOpenRules} />}
       </>
@@ -205,7 +211,7 @@ export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked
           </PhaseRail>
         </div>
 
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 short:space-y-3 min-w-0">
         {actionSlot}
 
         {showDescend && (

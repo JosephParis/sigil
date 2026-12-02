@@ -10,7 +10,7 @@ import {
 import { handleRejectionReason } from '../handleDenylist'
 import { nameSuggestions } from '../assignedName'
 import { rngFor } from '../seed'
-import { audio, useMuted, useMusicVolume, useSfxVolume } from '../audio'
+import { audio, hasAudioSession, useMuted, useMusicVolume, useSfxVolume, usePlayInSilentMode } from '../audio'
 import { BUILD_SHA, BUILD_HREF, BUILD_TITLE } from '../../../buildInfo.js'
 import { discardSavedRun } from '../../../utils/discardRun'
 
@@ -118,6 +118,7 @@ export function SettingsModal({ open, onClose }) {
   const muted = useMuted()
   const musicVolume = useMusicVolume()
   const sfxVolume = useSfxVolume()
+  const silentMode = usePlayInSilentMode()
   if (!open) return null
   return (
     <div
@@ -185,6 +186,23 @@ export function SettingsModal({ open, onClose }) {
               onPreview={() => audio.sfx('cardFlip')}
             />
           </div>
+          {hasAudioSession() && (
+            <label className="mt-4 flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={silentMode}
+                onChange={e => audio.setPlayInSilentMode(e.target.checked)}
+                className="mt-0.5 w-5 h-5 shrink-0 accent-amber-500"
+              />
+              <span>
+                <span className="block text-sm text-parchment">Play in silent mode</span>
+                <span className="block text-[11.5px] text-slate-400 leading-snug">
+                  Off: the game plays alongside your music or podcast, and silent mode mutes it.
+                  On: it plays through silent mode, but stops other audio.
+                </span>
+              </span>
+            </label>
+          )}
           {muted && (
             <p className="mt-3 text-[11px] text-amber-300/80">
               Sound is muted. Toggle it with the speaker in the top bar.

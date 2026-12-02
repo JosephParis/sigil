@@ -22,7 +22,7 @@ import { useFitScale } from './useFitScale.js'
  *
  * Three bounds keep this from making things worse:
  *
- *   - Only below `md`. A desktop window is expected to scroll, and scaling a
+ *   - Only below `md`, or on a tablet (a touch screen up to 1366px). A desktop window is expected to scroll, and scaling a
  *     long page down to avoid it would be absurd.
  *   - Never above 1. A screen that already fits is not touched at all, and
  *     pays nothing but a transform it never applies -- which matters, because
@@ -49,14 +49,17 @@ import { useFitScale } from './useFitScale.js'
 // Below this the game is too small to read, so scrolling is the better answer.
 const MIN_SCALE = 0.72
 // Tailwind's `md`. Below it the app is in its stacked mobile layouts.
-const MOBILE = '(max-width: 767px)'
+// An iPad is past it, but has a fixed height and nobody expecting to scroll.
+const MOBILE = '(max-width: 767px), (max-width: 1366px) and (pointer: coarse)'
+// The device lab's frames run on a desktop, so a tablet frame says so itself.
+const LAB_TOUCH = import.meta.env.DEV && new URLSearchParams(window.location.search).has('touch')
 
 export default function MobileFitStage({ children }) {
   const ref = useRef(null)
   const [scale, setScale] = useState(1)
 
   const computeScale = useCallback((content, available) => {
-    if (!window.matchMedia(MOBILE).matches) return 1
+    if (!LAB_TOUCH && !window.matchMedia(MOBILE).matches) return 1
     if (content <= 0 || available <= 0) return 1
     const needed = available / content
     if (needed >= 1) return 1

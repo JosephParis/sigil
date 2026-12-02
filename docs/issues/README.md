@@ -1,6 +1,6 @@
 # Launch-readiness backlog
 
-46 issues, scoped against one milestone: **sending the game to the first batch of
+50 issues, scoped against one milestone: **sending the game to the first batch of
 users.** Issues 01–25 came from a read-only audit of the codebase, API layer, and
 markdown docs; issue 26 surfaced when the full test suite was actually run, and
 issue 28 came from playing it. **Issues 29–36 came from a second full read on
@@ -18,6 +18,7 @@ the part of 40's seed plan Joey approved: play a seed from run history, and
 the seed on screen during a descent. **Issue 42** is the Daily Descent.
 **Issues 43–46 came from the production check of 2026-11-11** (issue 13), the
 first time the Daily and the name rules ran against the real database.
+**Issues 47–50 came from Joey playing the installed app (2026-11-29).**
 
 Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 
@@ -50,7 +51,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/boardFreshness.test.js` | vitest | 6 pass |
 | `test/leaderboard.test.js` | vitest | 5 pass |
 | `test/designDocs.test.js` | vitest | 15 pass |
-| `test/audioSession.test.js` | vitest | 4 pass |
+| `test/audioSession.test.js` | vitest | 11 pass |
 | `test/profileShape.test.js` | vitest | 16 pass |
 | `test/nameSync.test.js` | vitest | 15 pass |
 | `test/analyticsEvents.test.js` | vitest | 16 pass |
@@ -77,12 +78,20 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `dev-tools-gate.prod.spec.js` | prod | 6 pass |
 | `error-boundary.prod.spec.js` | prod | 8 pass |
 | `mobile-responsive.spec.js` | dev | 31 pass |
-| `visual/mobile-no-scroll.spec.js` | dev | 35 pass |
+| `visual/mobile-no-scroll.spec.js` | dev | 162 pass |
+| `visual/safe-area.spec.js` | dev | 41 pass |
+| `visual/opening-and-outcome-fit.spec.js` | dev | 75 pass |
+| `visual/audio-sharing.spec.js` | dev | 2 pass |
 | `visual/device-lab.spec.js` | dev | 4 pass |
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 805 unit + 245 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 812 unit + 490 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-11-29** on issues 47–50 (+7 unit in `audioSession`; +127 e2e
+in `mobile-no-scroll`, +118 in three new specs), lint and build clean. Two old
+tests changed: `itch-build` needed a shorter frame now the opening visit fits
+600px, and a class-name check in `mobile-responsive-simple` became a check of
+what the class does.
 **Re-measured 2026-11-11** on issue 46 (+1 unit in `seed.test.js`, +7 e2e in
 `visual/daily-link.spec.js`).
 **Re-measured 2026-11-11** on issues 43–45 (+9 unit: 3 in `handles`, 6 in the
@@ -477,6 +486,10 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [44](44-board-description-anonymous.md) | The board says unnamed runs are listed as Anonymous; they go up under the assigned name | copy | S | **done** |
 | [45](45-board-stale-after-run.md) | Right after a run, the board can still show your previous best | product | S | **done** |
 | [46](46-daily-hidden-from-new-players.md) | A brand-new player cannot see the Daily Descent until the tutorial is skipped | product | S | **done** |
+| [47](47-ios-installed-safe-area.md) | Installed on iOS, the status bar covers the top bar | mobile | M | **done** |
+| [48](48-opening-visit-scrolls.md) | Starting a new game scrolls since the seed and Daily panels were added | mobile | M | **done** |
+| [49](49-outcome-scrolls.md) | The end-of-game screen scrolls because of the share panel | mobile | M | **done** |
+| [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
 
 ### P3 — quality, performance, accessibility
 

@@ -118,7 +118,7 @@ export class ErrorBoundary extends Component {
     }[sendState]
 
     return (
-      <div className="min-h-dvh bg-dungeon text-parchment flex items-center justify-center p-4">
+      <div className="min-h-safe bg-dungeon text-parchment flex items-center justify-center p-4">
         <div className="panel max-w-lg w-full p-6">
           <h1 className="font-display text-rune text-2xl mb-2">The dungeon collapsed</h1>
           <p className="text-[14px] text-slate-300 leading-relaxed mb-4">

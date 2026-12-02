@@ -82,11 +82,14 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/safe-area.spec.js` | dev | 41 pass |
 | `visual/opening-and-outcome-fit.spec.js` | dev | 75 pass |
 | `visual/audio-sharing.spec.js` | dev | 2 pass |
+| `visual/run-clock.spec.js` | dev | 11 pass |
 | `visual/device-lab.spec.js` | dev | 4 pass |
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 812 unit + 490 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 844 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-11-30** on issue 51 (+32 unit in `runClock`, +11 e2e in
+`visual/run-clock.spec.js`), lint and build clean.
 **Re-measured 2026-11-29** on issues 47–50 (+7 unit in `audioSession`; +127 e2e
 in `mobile-no-scroll`, +118 in three new specs), lint and build clean. Two old
 tests changed: `itch-build` needed a shorter frame now the opening visit fits
@@ -490,6 +493,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [48](48-opening-visit-scrolls.md) | Starting a new game scrolls since the seed and Daily panels were added | mobile | M | **done** |
 | [49](49-outcome-scrolls.md) | The end-of-game screen scrolls because of the share panel | mobile | M | **done** |
 | [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
+| [51](51-run-time-counts-time-away.md) | A run's time counts time away from the game, and shows as hundreds of minutes | product | M | **done** |
 
 ### P3 — quality, performance, accessibility
 

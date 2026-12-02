@@ -239,7 +239,7 @@ describe("the seed's promise (issue 40)", () => {
   // State as the player sees it. Card ids carry a counter and a timestamp
   // (and forgeInscribedIds is a list of them), and the run's clock and
   // fallback rng are not part of the dungeon.
-  const NOT_THE_DUNGEON = new Set(['id', 'forgeInscribedIds', 'rng', 'runStartedAt', 'runSeed', 'pausedAt', 'pausedMs'])
+  const NOT_THE_DUNGEON = new Set(['id', 'forgeInscribedIds', 'rng', 'runStartedAt', 'runSeed', 'pausedAt', 'playedMs'])
   const seenState = s => JSON.parse(JSON.stringify(s, (k, v) => (NOT_THE_DUNGEON.has(k) ? undefined : v)))
 
   function playThrough(seed, rngSeed) {

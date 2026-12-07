@@ -35,7 +35,13 @@ export const ROOM_SIZE = 4
 // 0.4: themes no longer repeat within a run (previously only back-to-back was
 // blocked, so a Trial could return later in the same tier band), and a forge
 // visit can no longer upgrade a card its own Inscribe just added.
-export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4']
+// 0.5: theme rebalance. The Murk (now Tier 5) hides only monster ranks;
+// Hungry Dark drops to Tier 4; The Anvil shatters only on a kill 2+ ranks
+// above the weapon; The Vault adds 2 copies, not 4; Carrion returns at half
+// rank (minimum 2); The Long Night pairs a Tier 3 with a Tier 4 theme; and
+// Cramped Halls is out of rotation. The starting kit grows to diamonds and
+// hearts 2-7.
+export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4', '0.5']
 
 // The live version: always the newest entry above. Stamped onto each run.
 export const GAME_VERSION = VERSION_HISTORY[VERSION_HISTORY.length - 1]

@@ -338,12 +338,14 @@ export function DescentView({ game, setGame }) {
               stacking context, so without this the flee button (a later DOM
               sibling) paints on top of the opaque tooltip and shows through. */}
           <div className={`relative z-10 grid grid-cols-2 ${roomSize === 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-3 short:gap-2 md:gap-4 justify-items-center`}>
-            {(() => { const blind = hasAffliction(game, 'blind'); const obscured = hasAffliction(game, 'obscured'); return game.room.map((c, i) => {
+            {(() => { const blind = hasAffliction(game, 'blind'); const obscuredAll = hasAffliction(game, 'obscured'); const murky = hasAffliction(game, 'murky'); return game.room.map((c, i) => {
               let weaponDamage = null
               let bareDamage = null
               let potionPreview = null
-              // Obscured hides ranks, so no damage/heal preview can be shown.
-              // Blind hides the whole card (rendered as a back), so likewise.
+              // Obscured hides every rank and Murky (The Murk) only monster
+              // ranks; a hidden rank gets no damage/heal preview. Blind hides
+              // the whole card (rendered as a back), so likewise.
+              const obscured = obscuredAll || (murky && !!c && isMonster(c))
               if (!obscured && !blind && c && isMonster(c)) {
                 // During the Oath reveal animation, peek the damage of the
                 // card that's flipping so the player can see what they're in for.
@@ -356,7 +358,12 @@ export function DescentView({ game, setGame }) {
               }
               // The player has already committed once the reveal starts, so
               // suppress the bare-hands alternate to avoid implying a choice.
-              const showBare = weaponDamage !== null && !themeIronBones && revealing !== i
+              // A hidden-rank monster has no preview, but with a weapon equipped
+              // the player still chooses swing vs bare (to protect the binding),
+              // so offer bare hands without a number. Shown for any equipped
+              // weapon so the button itself never hints at the rank.
+              const hiddenMonster = obscured && !blind && !!c && isMonster(c) && !c.faceDown
+              const showBare = (weaponDamage !== null || (hiddenMonster && !!game.weapon)) && !themeIronBones && revealing !== i
               const isRecommended = tutorialActive && tutorialCue && c?.id === tutorialCue.recommendedId && revealing !== i
               const tip = isRecommended && c ? tutorialTipFor(game, c) : null
               const blocked = cueHasTarget && !!c && !isRecommended

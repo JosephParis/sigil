@@ -80,7 +80,7 @@ export function applyHpLoss(state, amount, cause = null) {
 // -- Weapon usability --------------------------------------------------
 
 // Cracked Blade lifts the binding cap. The weapon swings at any monster,
-// but shatters if it kills above its previous high (handled in
+// but shatters if it kills a monster crackedMargin ranks above itself (handled in
 // applyMonsterFight). Without that theme, the usual lastSlain rule applies.
 function isWeaponBoundFor(state, weapon, monsterCard) {
   if (!weapon) return false
@@ -238,6 +238,20 @@ function getMonsterDamage(state, monsterCard, weaponUsed) {
   return dmg
 }
 
+// Cracked Blade (The Anvil): how many ranks above the weapon a slain monster
+// must be to shatter it. Read from the theme's crackedMargin; a crackedBlade
+// theme without one keeps the original rule (any higher rank, i.e. 1).
+function crackedMargin(themes) {
+  const margins = themes.filter(t => t.crackedBlade).map(t => t.crackedMargin ?? 1)
+  return margins.length ? Math.min(...margins) : 1
+}
+
+// Carrion: the rank a slain monster returns at. Half rounded up, floored at
+// 2 so a slain 2 or 3 comes back as a 2.
+function carrionRank(rank) {
+  return Math.max(2, Math.ceil(rank / 2))
+}
+
 function applyMonsterFight(state, monsterCard, index, useWeapon) {
   const chosen = useWeapon ? pickBestWeaponFor(state, monsterCard) : null
   const weaponUsed = chosen?.weapon || null
@@ -277,8 +291,9 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
     cowardsRewardCharge: wasFirstFight ? 0 : (state.cowardsRewardCharge || 0),
   }
 
-  // Weapon update: under Cracked Blade, slaying above the weapon's own
-  // rank shatters it; otherwise lastSlain advances normally.
+  // Weapon update: under Cracked Blade, slaying a monster at least
+  // crackedMargin ranks above the weapon's own shatters it; otherwise
+  // lastSlain advances normally.
   // Crushing Blow: if the kill cost you no HP (weapon, Hunter, Vanguard,
   // Riposte, whatever brought it to 0), the binding is untouched.
   let weaponShattered = false
@@ -288,7 +303,7 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
   if (chosen) {
     brittleShatter = weaponUsed.inscribed === 'brittle_fang'
     const shatters = brittleShatter ||
-      (themeFlagAny(themes, 'crackedBlade') && monsterCard.rank > weaponUsed.rank)
+      (themeFlagAny(themes, 'crackedBlade') && monsterCard.rank >= weaponUsed.rank + crackedMargin(themes))
     if (shatters) {
       weaponShattered = true
       if (chosen.slot === 'primary') next.weapon = null
@@ -315,12 +330,13 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
     next.spareWeapon = lift(next.spareWeapon)
   }
 
-  // Carrion: slain monsters return once at rank 2 of their suit. Skip if
-  // this card is itself a carrion revenant. One return per original.
+  // Carrion: slain monsters return once at half their rank rounded up
+  // (never below 2, the lowest monster rank) of their suit. Skip if this
+  // card is itself a carrion revenant. One return per original.
   if (themeFlagAny(themes, 'carrion') && !monsterCard.carrioned) {
     const revenant = {
       suit: monsterCard.suit,
-      rank: 2,
+      rank: carrionRank(monsterCard.rank),
       id: `${monsterCard.id}_carrion`,
       carrioned: true,
     }

@@ -8,19 +8,26 @@
 import { describe, it, expect } from 'vitest'
 import {
   THEMES, pickThemeId, resolveThemeChildren, getTheme, getActiveThemes, getVisibleThemes,
+  getThemePool, LONG_NIGHT_FIRST_IDS, LONG_NIGHT_SECOND_IDS,
 } from '../src/games/scoundrel/themes'
-import { seededRng, scriptedRng } from './support/state'
+import { playCard, applyRoomEntryEffects } from '../src/games/scoundrel/logic/combat'
+import { hasAffliction } from '../src/games/scoundrel/afflictions'
+import { SPADE } from '../src/games/scoundrel/constants'
+import {
+  seededRng, scriptedRng, descentState, equipped, spade, club, potionCard, roomOf,
+} from './support/state'
 
 // The rotation pools, derived the same way the module does. Experimental
 // Trials are held out unless the `specialMonsters` flag is on, and it is off
 // by default (there is no localStorage under vitest's node environment, so the
-// flag module falls back to DEFAULTS).
-const tier = n => Object.values(THEMES).filter(t => t.tier === n && !t.experimental).map(t => t.id)
+// flag module falls back to DEFAULTS). Disabled Trials never rotate.
+const tier = n => Object.values(THEMES)
+  .filter(t => t.tier === n && !t.experimental && !t.disabled).map(t => t.id)
 
 const POOLS = {
   1: tier(1),
   2: tier(2),
-  3: Object.values(THEMES).filter(t => t.tier === 3).map(t => t.id),
+  3: tier(3),
   4: tier(4),
   5: tier(5),
 }
@@ -37,6 +44,27 @@ describe('theme pools', () => {
     [5, 3],
   ])('tier %i holds more themes than the %i descent(s) that draw from it', (t, descents) => {
     expect(POOLS[t].length).toBeGreaterThan(descents)
+  })
+
+  it('matches the 0.5 balance tiers', () => {
+    expect(POOLS[2].sort()).toEqual([
+      'bitter_brew', 'rusty_edge', 'sharpened_fangs', 'the_crypt', 'the_menagerie', 'the_swarm',
+    ])
+    expect(POOLS[3].sort()).toEqual(['blood_moon', 'the_bog', 'the_press', 'the_reliquary', 'tithe', 'wormwood'])
+    expect(getThemePool(2).sort()).toEqual(POOLS[2])
+    expect(getThemePool(3).sort()).toEqual(POOLS[3])
+    expect(POOLS[4].sort()).toEqual(['hungry_dark', 'iron_bones', 'the_gauntlet', 'the_oath'])
+    expect(POOLS[5].sort()).toEqual(['carrion', 'cracked_blade', 'echo', 'the_long_night', 'the_murk'])
+    expect(THEMES.the_murk.tier).toBe(5)
+    expect(THEMES.hungry_dark.tier).toBe(4)
+  })
+
+  it('keeps Cramped Halls out of every pool and the reference UI', () => {
+    expect(THEMES.cramped_halls.disabled).toBe(true)
+    for (let sigils = 0; sigils <= 12; sigils++) {
+      expect(getThemePool(sigils)).not.toContain('cramped_halls')
+    }
+    expect(getVisibleThemes().map(t => t.id)).not.toContain('cramped_halls')
   })
 
   it('hides experimental Trials from the reference UI while the flag is off', () => {
@@ -103,7 +131,7 @@ describe('pickThemeId no-repeat', () => {
   })
 
   it('ignores exclusions that are not in the band', () => {
-    const id = pickThemeId(seededRng(4), 0, ['hungry_dark', 'carrion'])
+    const id = pickThemeId(seededRng(4), 0, ['the_murk', 'carrion'])
     expect(POOLS[1]).toContain(id)
   })
 })
@@ -147,12 +175,29 @@ describe('resolveThemeChildren', () => {
     expect(resolveThemeChildren('nope', seededRng(1))).toBeNull()
   })
 
-  it('picks two distinct Tier 3 children for The Long Night', () => {
-    for (let seed = 1; seed <= 30; seed++) {
+  it('picks one child from each Long Night list', () => {
+    const firsts = new Set()
+    const seconds = new Set()
+    for (let seed = 1; seed <= 60; seed++) {
       const children = resolveThemeChildren('the_long_night', seededRng(seed))
       expect(children).toHaveLength(2)
-      expect(children[0]).not.toBe(children[1])
-      for (const id of children) expect(POOLS[3]).toContain(id)
+      expect(LONG_NIGHT_FIRST_IDS).toContain(children[0])
+      expect(LONG_NIGHT_SECOND_IDS).toContain(children[1])
+      firsts.add(children[0])
+      seconds.add(children[1])
+    }
+    // Every entry is reachable.
+    expect(firsts.size).toBe(LONG_NIGHT_FIRST_IDS.length)
+    expect(seconds.size).toBe(LONG_NIGHT_SECOND_IDS.length)
+  })
+
+  it('lists the original Tier 3 themes and the settled Tier 4 ones', () => {
+    expect(LONG_NIGHT_FIRST_IDS).toEqual(['blood_moon', 'tithe', 'the_bog', 'the_reliquary', 'the_press', 'wormwood'])
+    expect(LONG_NIGHT_SECOND_IDS).toEqual(['the_oath', 'iron_bones', 'the_gauntlet', 'hungry_dark'])
+    for (const id of [...LONG_NIGHT_FIRST_IDS, ...LONG_NIGHT_SECOND_IDS]) {
+      expect(THEMES[id]).toBeDefined()
+      expect(THEMES[id].experimental).toBeFalsy()
+      expect(THEMES[id].disabled).toBeFalsy()
     }
   })
 
@@ -173,8 +218,8 @@ describe('getActiveThemes', () => {
   })
 
   it('expands a compound theme into its resolved children', () => {
-    const active = getActiveThemes('the_long_night', ['tithe', 'the_bog'])
-    expect(active.map(t => t.id)).toEqual(['tithe', 'the_bog'])
+    const active = getActiveThemes('the_long_night', ['tithe', 'iron_bones'])
+    expect(active.map(t => t.id)).toEqual(['tithe', 'iron_bones'])
   })
 
   it('falls back to the parent when a compound theme has no children yet', () => {
@@ -186,5 +231,79 @@ describe('getActiveThemes', () => {
   it('drops children that no longer exist', () => {
     expect(getActiveThemes('the_long_night', ['tithe', 'deleted_theme']).map(t => t.id))
       .toEqual(['tithe'])
+  })
+})
+
+describe('The Vault', () => {
+  it("adds 2 copies of the deck's strongest monster", () => {
+    const deck = [spade(5, { id: 'S5' }), club(12, { id: 'C12' }), potionCard(3)]
+    const out = THEMES.the_reliquary.applyToDeck(deck, seededRng(3))
+    expect(out.additions).toHaveLength(2)
+    for (const c of out.additions) expect(c.rank).toBe(12)
+    expect(out.deck).toHaveLength(deck.length + 2)
+  })
+})
+
+describe('The Anvil', () => {
+  const swing = (weaponRank, monsterRank) => {
+    const s = descentState({
+      theme: 'cracked_blade',
+      weapon: equipped(weaponRank),
+      room: roomOf(spade(monsterRank), potionCard(2), potionCard(3), potionCard(4)),
+    })
+    return playCard(s, 0)
+  }
+
+  it('keeps the weapon when the monster is 1 rank above it', () => {
+    expect(swing(5, 6).weapon).not.toBeNull()
+  })
+
+  it('shatters the weapon when the monster is 2 ranks above it', () => {
+    expect(swing(5, 7).weapon).toBeNull()
+  })
+
+  it('keeps the weapon at or below its rank', () => {
+    expect(swing(5, 5).weapon).not.toBeNull()
+    expect(swing(5, 3).weapon).not.toBeNull()
+  })
+})
+
+describe('Carrion', () => {
+  const slay = (card) => {
+    const s = descentState({
+      theme: 'carrion',
+      hp: 30,
+      maxHp: 30,
+      deck: [potionCard(9, { id: 'H9deck' })],
+      room: roomOf(card, potionCard(2), potionCard(3), potionCard(4)),
+    })
+    return playCard(s, 0)
+  }
+  const revenantOf = (next) => next.deck.find(c => c.carrioned)
+
+  it('returns a slain monster at half its rank, rounded up', () => {
+    const r = revenantOf(slay(spade(11, { id: 'S11' })))
+    expect(r).toMatchObject({ suit: SPADE, rank: 6, carrioned: true })
+  })
+
+  it('never returns below rank 2', () => {
+    expect(revenantOf(slay(spade(3, { id: 'S3' }))).rank).toBe(2)
+    expect(revenantOf(slay(spade(2, { id: 'S2' }))).rank).toBe(2)
+  })
+
+  it('does not return a revenant a second time', () => {
+    const next = slay(spade(6, { id: 'S6_carrion', carrioned: true }))
+    expect(revenantOf(next)).toBeUndefined()
+    expect(next.deck).toHaveLength(1)
+  })
+})
+
+describe('The Murk', () => {
+  it('makes each room Murky (monster ranks only), not fully Obscured', () => {
+    const s = descentState({ theme: 'the_murk' })
+    const room = roomOf(spade(7), potionCard(5), potionCard(3), potionCard(4))
+    const { state } = applyRoomEntryEffects(s, room, 0)
+    expect(hasAffliction(state, 'murky')).toBe(true)
+    expect(hasAffliction(state, 'obscured')).toBe(false)
   })
 })

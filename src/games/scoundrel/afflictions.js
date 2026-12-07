@@ -16,6 +16,13 @@ export const AFFLICTIONS = {
     name: 'Obscured',
     description: "Card ranks are hidden. You see each card's kind, not how strong it is.",
   },
+  // The Murk's narrower fog: only monsters hide their rank, so potions and
+  // weapons can still be read and planned around.
+  murky: {
+    id: 'murky',
+    name: 'Murky',
+    description: 'Monster ranks are hidden. Potions and weapons still show theirs.',
+  },
   sealed: {
     id: 'sealed',
     name: 'Sealed',

@@ -176,7 +176,7 @@ export const THEMES = {
     id: 'hungry_dark',
     name: 'Hungry Dark',
     description: 'You cannot flee this descent.',
-    tier: 5,
+    tier: 4,
     cannotFlee: true,
   },
 
@@ -185,6 +185,10 @@ export const THEMES = {
     name: 'Cramped Halls',
     description: 'Rooms hold 5 cards. Clear 4 to refill.',
     tier: 4,
+    // Out of rotation for now (balance 0.5): never rolled and hidden from
+    // reference UI. Unlike `experimental`, no flag brings it back. The
+    // definition and its roomSize effect stay so it can return.
+    disabled: true,
     roomSize: 5,
   },
 
@@ -199,9 +203,12 @@ export const THEMES = {
   cracked_blade: {
     id: 'cracked_blade',
     name: 'The Anvil',
-    description: 'Your weapon is no longer bound by rank, but it shatters if it slays a monster of higher rank than itself.',
+    description: 'Your weapon is no longer bound by rank, but it shatters if it slays a monster 2 or more ranks above itself.',
     tier: 5,
     crackedBlade: true,
+    // The weapon shatters when the slain monster's rank is at least this
+    // many ranks above the weapon's own.
+    crackedMargin: 2,
   },
 
   the_oath: {
@@ -247,13 +254,13 @@ export const THEMES = {
   the_reliquary: {
     id: 'the_reliquary',
     name: 'The Vault',
-    description: "Adds 4 copies of the deck's strongest monster.",
+    description: "Adds 2 copies of the deck's strongest monster.",
     tier: 3,
     applyToDeck(deck, rng) {
       const monsterRanks = deck.filter(c => c.suit === SPADE || c.suit === CLUB).map(c => c.rank)
       const top = monsterRanks.length ? Math.max(...monsterRanks) : 10
       const additions = []
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 2; i++) {
         const suit = rng() < 0.5 ? SPADE : CLUB
         additions.push({ suit, rank: top, id: `${suit}${top}_relic${i}`, themed: true })
       }
@@ -308,9 +315,9 @@ export const THEMES = {
   the_murk: {
     id: 'the_murk',
     name: 'The Murk',
-    description: 'The whole hall is Obscured: card ranks stay hidden, so you see each card\'s kind but never how strong it is.',
-    tier: 4,
-    ambientAffliction: { id: 'obscured', rooms: 1 },
+    description: 'The whole hall is Murky: monster ranks stay hidden, so you see each foe but never how strong it is. Potions and weapons show their ranks.',
+    tier: 5,
+    ambientAffliction: { id: 'murky', rooms: 1 },
   },
 
   // ---- Compounding and climax effects (tier 5) -------------------------
@@ -380,7 +387,7 @@ export const THEMES = {
   carrion: {
     id: 'carrion',
     name: 'Carrion',
-    description: 'Each slain monster returns to the deck once, as a 2 of its suit.',
+    description: 'Each slain monster returns to the deck once, at half its rank rounded up (minimum 2).',
     tier: 5,
     carrion: true,
   },
@@ -396,7 +403,7 @@ export const THEMES = {
   the_long_night: {
     id: 'the_long_night',
     name: 'The Long Night',
-    description: 'Two Tier 3 themes at once.',
+    description: 'A Tier 3 and a Tier 4 theme at once.',
     tier: 5,
     compound: true,
   },
@@ -408,6 +415,12 @@ const TIER_3_IDS = Object.values(THEMES).filter(t => t.tier === 3).map(t => t.id
 const TIER_4_IDS = Object.values(THEMES).filter(t => t.tier === 4).map(t => t.id)
 const TIER_5_IDS = Object.values(THEMES).filter(t => t.tier === 5).map(t => t.id)
 
+// The Long Night's child pools, listed by hand rather than derived from the
+// tier fields, so moving a theme between tiers never silently changes what
+// The Long Night can combine. One child comes from each list.
+export const LONG_NIGHT_FIRST_IDS = ['blood_moon', 'tithe', 'the_bog', 'the_reliquary', 'the_press', 'wormwood']
+export const LONG_NIGHT_SECOND_IDS = ['the_oath', 'iron_bones', 'the_gauntlet', 'hungry_dark']
+
 // Each band of descents draws exclusively from its own tier, tracking the
 // dungeon's rising monster ceiling. The 10-descent run splits 1 / 1 / 2 / 2 / 3
 // after the Quiet, giving the ace climax extra descents:
@@ -418,21 +431,22 @@ const TIER_5_IDS = Object.values(THEMES).filter(t => t.tier === 5).map(t => t.id
 // - sigils 7+  → Tier 5 (descents 8–10, aces)
 // Experimental themes (monster-trait Trials) are held out of rotation unless
 // the `specialMonsters` flag is on, so a test build ships only the settled
-// pool. Even with the flag off every band holds more non-experimental themes
-// than the descents that draw from it (Tier 1: 3 themes / 1 descent, Tier 2:
-// 6 / 1, Tier 3: 6 / 2, Tier 4: 5 / 2, Tier 5: 5 / 3), so the run-level
-// no-repeat rule in pickThemeId can never exhaust a pool.
-function withoutExperimental(ids) {
-  if (isEnabled('specialMonsters')) return ids
-  return ids.filter(id => !THEMES[id].experimental)
+// pool. Disabled themes (Cramped Halls) are out of rotation whatever the
+// flags say. Even with the flag off every band holds more non-experimental,
+// non-disabled themes than the descents that draw from it (Tier 1: 3 themes /
+// 1 descent, Tier 2: 6 / 1, Tier 3: 6 / 2, Tier 4: 4 / 2, Tier 5: 5 / 3), so
+// the run-level no-repeat rule in pickThemeId can never exhaust a pool.
+function rollable(ids) {
+  const showExperimental = isEnabled('specialMonsters')
+  return ids.filter(id => !THEMES[id].disabled && (showExperimental || !THEMES[id].experimental))
 }
 
-function getThemePool(sigils) {
-  if (sigils >= 7) return withoutExperimental(TIER_5_IDS)
-  if (sigils >= 5) return withoutExperimental(TIER_4_IDS)
-  if (sigils >= 3) return TIER_3_IDS
-  if (sigils >= 2) return TIER_2_IDS
-  return TIER_1_IDS
+export function getThemePool(sigils) {
+  if (sigils >= 7) return rollable(TIER_5_IDS)
+  if (sigils >= 5) return rollable(TIER_4_IDS)
+  if (sigils >= 3) return rollable(TIER_3_IDS)
+  if (sigils >= 2) return rollable(TIER_2_IDS)
+  return rollable(TIER_1_IDS)
 }
 
 // `exclude` is every theme the run has already faced (oldest first, or a
@@ -456,17 +470,16 @@ export function pickThemeId(rng, sigils = 0, exclude = null) {
   return choices[Math.floor(rng() * choices.length)]
 }
 
-// For compound themes (currently only The Long Night), pick two distinct
-// Tier 3 children deterministically from the run's rng. Returns null for
-// non-compound themes so callers can store a uniform `children` slot.
+// For compound themes (currently only The Long Night), pick one child from
+// LONG_NIGHT_FIRST_IDS and one from LONG_NIGHT_SECOND_IDS, deterministically
+// from the run's rng. The lists are disjoint, so the two always differ.
+// Returns null for non-compound themes so callers can store a uniform
+// `children` slot.
 export function resolveThemeChildren(themeId, rng) {
   const theme = THEMES[themeId]
   if (!theme?.compound) return null
-  const pool = TIER_3_IDS.slice()
-  if (pool.length < 2) return null
-  const aIdx = Math.floor(rng() * pool.length)
-  const a = pool.splice(aIdx, 1)[0]
-  const b = pool[Math.floor(rng() * pool.length)]
+  const a = LONG_NIGHT_FIRST_IDS[Math.floor(rng() * LONG_NIGHT_FIRST_IDS.length)]
+  const b = LONG_NIGHT_SECOND_IDS[Math.floor(rng() * LONG_NIGHT_SECOND_IDS.length)]
   return [a, b]
 }
 
@@ -477,9 +490,10 @@ export function getTheme(id) {
 // Theme objects the player can actually encounter this build, honoring the
 // `specialMonsters` flag. Reference UI (how-to-play glossary, card library)
 // filters through this so hidden Trials never appear as dead entries.
+// Disabled themes are hidden whatever the flags say.
 export function getVisibleThemes() {
   const showExperimental = isEnabled('specialMonsters')
-  return Object.values(THEMES).filter(t => showExperimental || !t.experimental)
+  return Object.values(THEMES).filter(t => !t.disabled && (showExperimental || !t.experimental))
 }
 
 // Returns the array of theme objects whose effects apply this descent.

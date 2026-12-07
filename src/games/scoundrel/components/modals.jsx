@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  THEMES, BOONS, getTheme,
+  THEMES, BOONS, getTheme, LONG_NIGHT_FIRST_IDS, LONG_NIGHT_SECOND_IDS,
   rollForgeGrants, initForgeBatch,
   FLAG_IDS, FLAG_META, getFlags, setFlag, resetAllFlags,
 } from '../logic'
@@ -417,20 +417,15 @@ export function CreditsModal({ open, onClose }) {
 // -- Dev modal ---------------------------------------------------------
 
 export function DevModal({ open, onClose, game, setGame }) {
-  const tier3Ids = useMemo(
-    () => Object.values(THEMES).filter(t => t.tier === 3).map(t => t.id),
-    []
-  )
-  // The Long Night is always two *different* Tier 3 themes. Seeding coerces
-  // any equal pair apart (a legacy save could hold one) and setChildAt swaps
-  // instead of duplicating, so a dev override can never stack a theme on
-  // itself -- that doubles every field getActiveThemes sums, e.g. Blood Moon
-  // twice reading as max HP -8.
-  const seedChildren = (pair) => {
-    const a = pair?.[0] || tier3Ids[0] || ''
-    const b = pair?.[1] && pair[1] !== a ? pair[1] : (tier3Ids.find(id => id !== a) || '')
-    return [a, b]
-  }
+  // The Long Night is one child from each of its two lists (a Tier 3 and a
+  // Tier 4 theme). The lists are disjoint, so a dev override can never stack
+  // a theme on itself -- that doubles every field getActiveThemes sums, e.g.
+  // Blood Moon twice reading as max HP -8. A legacy save holding two Tier 3
+  // children is coerced onto the lists.
+  const childLists = [LONG_NIGHT_FIRST_IDS, LONG_NIGHT_SECOND_IDS]
+  const seedChildren = (pair) => childLists.map((list, i) => (
+    list.includes(pair?.[i]) ? pair[i] : list[0]
+  ))
 
   const [sigils, setSigils] = useState(game.sigilsEarned)
   const [themeId, setThemeId] = useState(game.nextTheme || 'the_quiet')
@@ -441,8 +436,6 @@ export function DevModal({ open, onClose, game, setGame }) {
   const setChildAt = (index, id) => {
     setChildren(prev => {
       const next = prev.slice()
-      const other = index === 0 ? 1 : 0
-      if (prev[other] === id) next[other] = prev[index]
       next[index] = id
       return next
     })
@@ -569,17 +562,17 @@ export function DevModal({ open, onClose, game, setGame }) {
         {isCompound && (
           <div className="grid grid-cols-2 gap-2">
             {[
-              { label: 'Child A', value: child1, index: 0 },
-              { label: 'Child B', value: child2, index: 1 },
-            ].map(({ label, value, index }) => (
+              { label: 'Child A', tier: 'T3', value: child1, index: 0 },
+              { label: 'Child B', tier: 'T4', value: child2, index: 1 },
+            ].map(({ label, tier, value, index }) => (
               <div key={label}>
-                <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{label} (T3)</div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{label} ({tier})</div>
                 <select
                   value={value}
                   onChange={(e) => setChildAt(index, e.target.value)}
                   className="block w-full bg-stone-900 border border-stone-700 rounded px-2 py-1 text-parchment"
                 >
-                  {tier3Ids.map(id => (
+                  {childLists[index].map(id => (
                     <option key={id} value={id}>{THEMES[id].name}</option>
                   ))}
                 </select>

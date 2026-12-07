@@ -14,7 +14,7 @@ export {
   isMonster, isWeapon, isPotion, isTool, isCoin, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, rankLabel, suitColor,
 } from './constants'
 
-export { THEMES, getTheme, getVisibleThemes } from './themes'
+export { THEMES, getTheme, getVisibleThemes, LONG_NIGHT_FIRST_IDS, LONG_NIGHT_SECOND_IDS } from './themes'
 export { BOONS, getBoon, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS } from './boons'
 export {
   AFFLICTIONS, AFFLICTION_IDS, BLEEDING_DAMAGE,

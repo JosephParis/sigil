@@ -81,8 +81,8 @@ nobody has needed to reach for — see §11.
 
 ### Starting kit (decided)
 
-The player wakes up holding the **low ten**: diamonds 2 to 6 and hearts 2 to 6 (five
-weapons, five potions). The player starts under-equipped, so the early run is about
+The player wakes up holding the **low twelve**: diamonds 2 to 7 and hearts 2 to 7 (six
+weapons, six potions; balance v0.5 added the two 7s, it was the low ten before). The player starts under-equipped, so the early run is about
 building the kit up and kit growth is felt progression. This sets the balance baseline
 everything else is tuned against.
 
@@ -240,7 +240,7 @@ Freed from player editing, the monster pool can finally carry the variety:
    Dilution (section 7) carries the rest. Kits have not bloated into trivializing
    the game, so a slot cap stays a tuning knob nobody has needed to reach for.
 
-Decided and closed: starting kit (low ten, section 5), the editing offering's shape
+Decided and closed: starting kit (low twelve, section 5), the editing offering's shape
 (every non-opening visit, one edit, verbs Inscribe / Upgrade / Remove, section 5), keeping
 the Forge fiction and `forge*` fields rather than renaming to `edit*` (section 5), descend
 fully blind (section 8), the dungeon may still disrupt the kit (section 9), Strike removed
@@ -257,6 +257,7 @@ Each step keeps the game playable.
 2. **Set the starting kit to the low ten.** Seed the kit as diamonds 2 to 6 and hearts
    2 to 6, and remove the old Strike action. Persist the kit across descents within a
    run; refill HP as today. Confirm the bind and room mechanics are untouched.
+   (Balance v0.5 later grew it to the low twelve, diamonds and hearts 2 to 7.)
 3. **Kit editing in the sanctuary.** Replace the monster-touching Forge actions with
    the variable kit-editing offering (every non-opening visit, one edit, verbs Inscribe /
    Upgrade / Remove). Split into 3a and 3b. 3a (done): move kit edits to direct mutation

@@ -351,7 +351,7 @@ const TIER_META = {
   1: { label: 'Tier 1: Gentle', blurb: 'Extra cards stocked into the deck, at most a light twist (tens).' },
   2: { label: 'Tier 2: Light', blurb: 'Single deck bias or mild debuff (jacks).' },
   3: { label: 'Tier 3: Heavy', blurb: 'Rule changes and harder bias (queens).' },
-  4: { label: 'Tier 4: Severe', blurb: 'Stronger rules that reshape the room (kings).' },
+  4: { label: 'Tier 4: Severe', blurb: 'Stronger rules that change how you fight (kings).' },
   5: { label: 'Tier 5: Lethal', blurb: 'The climax: punishing effects, sometimes two at once (aces).' },
 }
 

@@ -146,11 +146,13 @@ export function TraitIcon({ trait, className }) {
 // render these). One legible glyph per status.
 //   blind    → eye struck through: you can't see the room
 //   obscured → fog cloud:          you can't read card values
+//   murky    → fog cloud:          you can't read monster values
 //   sealed   → padlock:            healing is shut off
 //   bleeding → blood drop:         HP drains at each threshold
 const AFFLICTION_ICON_PATHS = {
   blind: 'M256 168C150 168 80 256 80 256C80 256 150 344 256 344C362 344 432 256 432 256C432 256 362 168 256 168ZM40 132L472 344L456 380L24 168Z',
   obscured: 'M150 372C100 372 64 334 64 290C64 248 96 214 137 210C148 156 196 116 254 116C307 116 352 151 365 198C410 200 448 237 448 282C448 332 408 372 358 372Z',
+  murky: 'M150 372C100 372 64 334 64 290C64 248 96 214 137 210C148 156 196 116 254 116C307 116 352 151 365 198C410 200 448 237 448 282C448 332 408 372 358 372Z',
   sealed: 'M152 240H360V416H152ZM196 240V186C196 153 223 126 256 126C289 126 316 153 316 186V240H284V186C284 170 271 158 256 158C241 158 228 170 228 186V240Z',
   bleeding: 'M256 88C256 88 152 236 152 322C152 380 198 424 256 424C314 424 360 380 360 322C360 236 256 88 256 88Z',
 }

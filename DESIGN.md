@@ -134,19 +134,19 @@ Single deck bias, no rule changes. Used to teach the system.
 Rule changes, harder bias.
 - **Blood Moon**: max HP −4 for this descent only.
 - **Hungry Dark**: cannot flee.
-- **Cramped Halls**: rooms hold 5 cards; must clear to 1 to refill.
+- **Cramped Halls**: rooms hold 5 cards; clear 4 to refill. Out of rotation since balance 0.5 (never rolled, hidden from the Trials list).
 - **Iron Bones**: monsters of the same suit chain: second consecutive same-suit monster hits +2.
-- **Cracked Blade**: if your weapon hits a higher-rank monster than its last kill, it breaks.
+- **Cracked Blade** (The Anvil): your weapon is not bound by rank, but it shatters if it slays a monster 2 or more ranks above itself.
 - **The Oath**: the first card drawn into each room is face-down until played.
 - **Tithe**: lose 1 HP per room entered.
 
 ### Tier 3: Spire (descents 7+)
 Tier 2 effects pair up; weirder rules.
 - **Echo**: every 3rd room contains a duplicate of one of its cards.
-- **Carrion**: slain monsters return to the deck once, at rank 2.
+- **Carrion**: slain monsters return to the deck once, at half their rank rounded up (minimum 2).
 - **Wormwood**: one random Boon is muted this descent.
 - **Suitfall**: at the end of each room, all remaining cards rotate suit clockwise (♥→♦→♣→♠→♥).
-- **The Long Night**: combines two Tier 1 themes.
+- **The Long Night**: one Tier 3 and one Tier 4 theme at once, from fixed lists in `themes.js`.
 
 ### How the dungeon picks
 

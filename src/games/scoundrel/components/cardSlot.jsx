@@ -338,7 +338,7 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
                 label that wrapped would grow the button back over the preview.
                 Narrowest case is two columns at 320px. */}
             <span className="flex items-center justify-center gap-1 h-full whitespace-nowrap text-[10px] sm:text-xs">
-              <HelperIcon kind="bare" /> Bare hands · take {bareDamage.value}
+              <HelperIcon kind="bare" /> Bare hands · take {bareDamage ? bareDamage.value : '?'}
             </span>
           </button>
         </>

@@ -41,11 +41,11 @@ describe('buildBaseDeck', () => {
 })
 
 describe('buildStartingKit', () => {
-  it('is the low ten: diamonds 2-6 and hearts 2-6', () => {
+  it('is the low twelve: diamonds 2-7 and hearts 2-7', () => {
     const kit = buildStartingKit()
-    expect(kit).toHaveLength(10)
-    expect(kit.filter(c => c.suit === DIAMOND).map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
-    expect(kit.filter(c => c.suit === HEART).map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
+    expect(kit).toHaveLength(12)
+    expect(kit.filter(c => c.suit === DIAMOND).map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
+    expect(kit.filter(c => c.suit === HEART).map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
   })
 
   it('contains no monsters, so the kit can never poison the dungeon half', () => {

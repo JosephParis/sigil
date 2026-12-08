@@ -34,12 +34,12 @@ export function buildBaseDeck() {
   return buildBaseMonsters().concat(buildBaseTools())
 }
 
-// The player's starting kit: the "low ten". Diamonds 2-6 and hearts 2-6.
+// The player's starting kit: the "low twelve". Diamonds 2-7 and hearts 2-7.
 // Seeded into state.kit by createRun; persists and is edited across the run.
 export function buildStartingKit() {
   const cards = []
   for (const suit of [DIAMOND, HEART]) {
-    for (let r = 2; r <= 6; r++) {
+    for (let r = 2; r <= 7; r++) {
       cards.push({ suit, rank: r, id: `${suit}${r}` })
     }
   }

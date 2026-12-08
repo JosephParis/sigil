@@ -236,7 +236,7 @@ const ROOM_DEEP = {
 // Trials in the order a run would meet them, light tiers first.
 const THEME_POOL = [
   'the_quiet', 'the_crypt', 'the_armory', 'the_menagerie', 'the_apothecary',
-  'locust_swarm', 'blood_moon', 'hungry_dark', 'cramped_halls', 'the_bog',
+  'locust_swarm', 'blood_moon', 'hungry_dark', 'the_oath', 'the_bog',
 ]
 
 // Finished runs. Kept separate from the descent shape because the outcome view

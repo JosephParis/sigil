@@ -37,11 +37,11 @@ describe('createRun', () => {
     expect(newRun().theme).toBeNull()
   })
 
-  it('seeds the kit with the low ten and nothing else', () => {
+  it('seeds the kit with the low twelve and nothing else', () => {
     const kit = newRun().kit
-    expect(kit).toHaveLength(10)
-    expect(kit.filter(c => c.suit === DIAMOND).map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
-    expect(kit.filter(c => c.suit === HEART).map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
+    expect(kit).toHaveLength(12)
+    expect(kit.filter(c => c.suit === DIAMOND).map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
+    expect(kit.filter(c => c.suit === HEART).map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
     expect(newRun().kitEdits).toBe(0)
   })
 
@@ -149,8 +149,8 @@ describe('descend', () => {
     expect(s.phase).toBe('descent')
     expect(s.room).toHaveLength(ROOM_SIZE)
     expect(s.room.every(Boolean)).toBe(true)
-    // The Quiet's deck is the 16 base monsters plus the ten-card kit.
-    expect(s.deck).toHaveLength(26 - ROOM_SIZE)
+    // The Quiet's deck is the 16 base monsters plus the twelve-card kit.
+    expect(s.deck).toHaveLength(28 - ROOM_SIZE)
   })
 
   it('opens at full HP, with The Quiet\'s +10', () => {

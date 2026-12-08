@@ -77,7 +77,7 @@ export function createRun(rng = Math.random, options = {}) {
     tutorialLessons: [],
     boons: [],
     // The player's kit: weapons and potions they own and edit across the run.
-    // Seeded as the low ten (diamonds 2-6, hearts 2-6). Persists across descents
+    // Seeded as the low twelve (diamonds 2-7, hearts 2-7). Persists across descents
     // (never in a reset list, so the { ...state } spreads carry it forward).
     kit: buildStartingKit(),
     // Count of kit edits applied this run (Inscribe / Upgrade / Remove).

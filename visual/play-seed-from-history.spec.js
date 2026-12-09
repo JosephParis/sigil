@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { DESCENT, SAVE_KEY, TUTORIAL_KEY } from './fixtures/descent.js'
+import { GAME_VERSION } from '../src/games/scoundrel/constants.js'
 
 // Issue 41: "Play this seed" from run history, and the seed in the desktop
 // descent sidebar.
@@ -14,7 +15,9 @@ const saved = page =>
   page.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null')?.state ?? null, SAVE_KEY)
 
 // A finished run as history stores it, cut to what the row reads.
-function record({ seed = SEED, gameVersion = '0.4' } = {}) {
+// Defaults to the live version: a hardcoded one went stale when 0.5 shipped
+// and turned the "same version" case into a cross-version one.
+function record({ seed = SEED, gameVersion = GAME_VERSION } = {}) {
   const startedAt = Date.now() - 600_000
   return {
     v: 1, gameVersion, dev: false,

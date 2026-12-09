@@ -175,6 +175,14 @@ describe('descend', () => {
     })
   })
 
+  it('records the rolled Trial apart from the effects that apply (issue 52)', () => {
+    // A compound Trial applies its children, so `themes` alone would count a
+    // Long Night as two other Trials on the theme-survival table.
+    const s = descend({ ...newRun(), nextTheme: 'the_long_night', nextThemeChildren: ['tithe', 'the_oath'] })
+    expect(s.descents.at(-1)).toMatchObject({ theme: 'the_long_night', themes: ['tithe', 'the_oath'] })
+    expect(firstDescent().descents[0]).toMatchObject({ theme: 'the_quiet', themes: ['the_quiet'] })
+  })
+
   it('wipes the sanctuary state the descent must not see', () => {
     const s = descend({ ...newRun(), forgeOpen: true, forgeGrants: ['inscribe'], forgeChoices: [weaponCard(4)] })
     expect(s.forgeOpen).toBe(false)

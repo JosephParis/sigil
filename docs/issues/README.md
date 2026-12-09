@@ -87,7 +87,12 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 844 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 861 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-12-08** on issue 52 (+5 unit: 4 in `stats.handler`, 1 in
+`lifecycle`), lint and build clean. `play-seed-from-history`'s same-version
+test had been failing on `main` since the 0.5 bump (its fixture hardcoded
+0.4); the fixture now uses `GAME_VERSION`. That spec was re-run alone after
+the fix rather than the whole suite.
 **Re-measured 2026-11-30** on issue 51 (+32 unit in `runClock`, +11 e2e in
 `visual/run-clock.spec.js`), lint and build clean.
 **Re-measured 2026-11-29** on issues 47–50 (+7 unit in `audioSession`; +127 e2e

@@ -212,7 +212,7 @@ export function RunBoonsModal({ open, onClose, game }) {
   const boons = game.boons || []
   return createPortal((
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -237,7 +237,7 @@ export function RunBoonsModal({ open, onClose, game }) {
             No boons yet. Survive a descent to earn your first.
           </div>
         ) : (
-          <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+          <ul className="space-y-2 max-h-[60dvh] overflow-y-auto overscroll-contain pr-1">
             {boons.map(id => {
               const boon = getBoon(id)
               if (!boon) return null
@@ -277,7 +277,7 @@ export function DeckModal({ open, onClose, game }) {
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -315,7 +315,7 @@ export function MapPeekModal({ cards, onClose }) {
   if (!cards) return null
   return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div

@@ -65,7 +65,7 @@ export function LibraryModal({ open, onClose, unlockedBoons }) {
   // and renders above sibling panels (Boon offer, Forge views, etc).
   return createPortal((
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -89,7 +89,7 @@ export function LibraryModal({ open, onClose, unlockedBoons }) {
           </p>
         </div>
 
-        <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-2">
+        <div className="space-y-5 max-h-[60dvh] overflow-y-auto overscroll-contain pr-2">
           {TAG_ORDER.map(tag => {
             const ids = byTag[tag] || []
             if (ids.length === 0) return null

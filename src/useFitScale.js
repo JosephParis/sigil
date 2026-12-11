@@ -53,6 +53,9 @@ export function useFitScale(ref, computeScale, apply) {
     // usable height changes underneath a page that never scrolled.
     window.visualViewport?.addEventListener('resize', schedule)
     window.addEventListener('orientationchange', schedule)
+    // A page restored from the back/forward cache keeps its old scale but may
+    // come back to a different viewport (toolbars shown, rotated meanwhile).
+    window.addEventListener('pageshow', schedule)
     schedule()
 
     return () => {
@@ -60,6 +63,7 @@ export function useFitScale(ref, computeScale, apply) {
       window.removeEventListener('resize', schedule)
       window.visualViewport?.removeEventListener('resize', schedule)
       window.removeEventListener('orientationchange', schedule)
+      window.removeEventListener('pageshow', schedule)
       if (frame) cancelAnimationFrame(frame)
     }
   }, [ref, computeScale, apply])

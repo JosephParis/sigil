@@ -656,6 +656,7 @@ export default function Scoundrel() {
         onOpenCredits={() => setCreditsOpen(true)}
         onOpenDev={() => setDevOpen(true)}
         onReplayTutorial={() => setTutorialReplayOpen(true)}
+        onSkipTutorial={skipTutorial}
         onOpenLogin={() => setLoginOpen(true)}
         onSignOut={handleSignOut}
         onOpenCardLibrary={() => setCardLibraryOpen(true)}
@@ -728,7 +729,7 @@ export default function Scoundrel() {
             <button onClick={() => setSeedNotice(null)} aria-label="Dismiss" className="text-slate-500 hover:text-parchment transition">✕</button>
           </div>
         )}
-        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} onSkipTutorial={skipTutorial} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} />}
+        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} />}
         {game.phase === 'descent' && <DescentView game={game} setGame={setGame} />}
         {(game.phase === 'gameover' || game.phase === 'victory') && (
           <OutcomeView

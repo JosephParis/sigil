@@ -187,6 +187,19 @@ export function DescentView({ game, setGame }) {
   // button), every other action gets locked out so the player can't
   // make a mistake during the walk.
   const cueHasTarget = tutorialActive && !!tutorialCue && (tutorialCue.recommendedId != null || tutorialCue.recommendFlee)
+  // The tip for the move the cue points at, mirroring what the floating
+  // tooltip shows on the card (or under Flee). The banner shows it inline
+  // below md, where the floating tooltips are hidden.
+  const recommendedIndex = tutorialCue?.recommendedId != null
+    ? game.room.findIndex(c => c?.id === tutorialCue.recommendedId)
+    : -1
+  const activeTip = !tutorialActive || !tutorialCue
+    ? null
+    : tutorialCue.recommendFlee
+      ? FLEE_TIP
+      : recommendedIndex >= 0 && revealing !== recommendedIndex
+        ? tutorialTipFor(game, game.room[recommendedIndex])
+        : null
 
   return (
     <div className="animate-fade-in">
@@ -310,15 +323,30 @@ export function DescentView({ game, setGame }) {
           </div>
           {game.tutorial && (
             cueHasTarget ? (
-              <div className="mb-3 panel panel-warm p-4 text-[14px] text-slate-300 leading-relaxed space-y-2">
+              <div className="mb-3 panel panel-warm p-3 md:p-4 text-[13px] md:text-[14px] text-slate-300 leading-snug md:leading-relaxed space-y-1.5 md:space-y-2">
                 <div>
                   <span className="text-rune font-semibold uppercase text-[11px] tracking-[0.2em] mr-2">Tutorial</span>
                   {lessonsDone
                     ? "You've learned every move. Keep taking the glowing one to reach the way out."
-                    : 'Take the glowing move (explanation below it). Other actions are locked while you learn.'}
+                    : (
+                      <>
+                        <span className="hidden md:inline">Take the glowing move (explanation below it). Other actions are locked while you learn.</span>
+                        <span className="md:hidden">Take the glowing move. Other actions are locked while you learn.</span>
+                      </>
+                    )}
                 </div>
+                {/* Below md the room is a 2-column grid and the floating tip
+                    under the card clips off-screen or covers the next row, so
+                    the same tip is shown here instead (the floating ones are
+                    hidden below md). Touch has no hover, so it is always the
+                    recommended move's tip. */}
+                {activeTip && (
+                  <div className="md:hidden text-parchment" data-testid="tutorial-inline-tip">
+                    {activeTip}
+                  </div>
+                )}
                 {!lessonsDone && (
-                  <div className="text-slate-400 text-[13px]">
+                  <div className="hidden md:block text-slate-400 text-[13px]">
                     When a room is unwinnable, the cue points at <span className="text-rune">Flee the room</span> instead. Fleeing sends all 4 cards to the bottom of the deck and deals 4 fresh; you can't flee twice in a row.
                   </div>
                 )}
@@ -420,10 +448,10 @@ export function DescentView({ game, setGame }) {
               </button>
               {tutorialCue?.recommendFlee && (
                 <div
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-30 w-80 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
+                  className="hidden md:block absolute top-full left-1/2 -translate-x-1/2 mt-2 z-30 w-80 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
                   role="tooltip"
                 >
-                  The 4 cards you flee from go to the bottom of the deck, and a fresh 4 come off the top. You can't flee two rooms in a row.
+                  {FLEE_TIP}
                 </div>
               )}
             </div>
@@ -721,6 +749,9 @@ function computeTutorialCue(game) {
   // weapons). Let the player play through without a highlight.
   return { recommendedId: null, recommendFlee: false }
 }
+
+// Tutorial tip for the Flee button, shared by its tooltip and the banner.
+const FLEE_TIP = "The 4 cards you flee from go to the bottom of the deck, and a fresh 4 come off the top. You can't flee two rooms in a row."
 
 // Per-card tutorial tip. Reads current game state so the explanation
 // reflects what will actually happen if the player clicks (e.g.

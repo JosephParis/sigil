@@ -581,19 +581,66 @@ describe('tool cards', () => {
     expect(next.deck).toHaveLength(5)
   })
 
-  it('a Skeleton Key scatters the rest of the room back into the deck', () => {
+  const skeletonKey = () => ({ suit: 'T', rank: 0, id: 'key', inscribed: 'skeleton_key' })
+
+  it('a Skeleton Key discards the rest of the room and refills it', () => {
     const s = descentState({
-      deck: [spade(2), spade(3), spade(4), spade(5)],
-      kit: [{ suit: 'T', rank: 0, id: 'key', inscribed: 'skeleton_key' }],
-      room: roomOf({ suit: 'T', rank: 0, id: 'key', inscribed: 'skeleton_key' }, spade(13), club(12), spade(11)),
+      deck: [spade(2), spade(3), spade(4), spade(5), spade(6)],
+      kit: [skeletonKey()],
+      room: roomOf(skeletonKey(), spade(13), club(12), spade(11)),
     })
     const next = playCard(s, 0)
-    // The three threats went to the bottom of the deck, then the room refilled
-    // from the top, so none of them are in the new room.
     expect(next.room.filter(Boolean).map(c => c.id)).toEqual(['S2', 'S3', 'S4', 'S5'])
-    expect(next.deck.map(c => c.id)).toEqual(['S13', 'C12', 'S11'])
+    // Gone for this descent, not shuffled under the deck to come back later.
+    expect(next.deck.map(c => c.id)).toEqual(['S6'])
+    expect(next.discard.map(c => c.id)).toEqual(['key', 'S13', 'C12', 'S11'])
     // Consumed from the kit, so it cannot reappear next descent.
     expect(next.kit).toHaveLength(0)
+  })
+
+  it('a Skeleton Key near the end of a descent does not bring the same threats back', () => {
+    const s = descentState({
+      deck: [spade(2)],
+      room: roomOf(skeletonKey(), spade(13), club(12), spade(11)),
+    })
+    const next = playCard(s, 0)
+    expect(next.room.filter(Boolean).map(c => c.id)).toEqual(['S2'])
+  })
+
+  it('a Skeleton Key on the last room clears the descent', () => {
+    const s = descentState({ deck: [], room: roomOf(skeletonKey(), spade(13), club(12), spade(11)) })
+    const next = playCard(s, 0)
+    expect(next.phase).toBe('sanctuary')
+    expect(next.hp).toBe(20)
+  })
+
+  it('a Skeleton Key spares a boss, which stays for the refilled room', () => {
+    const boss = { ...spade(14), id: 'boss', boss: 'devourer' }
+    const s = descentState({
+      deck: [spade(2), spade(3), spade(4)],
+      room: roomOf(skeletonKey(), boss, club(12), spade(11)),
+    })
+    const next = playCard(s, 0)
+    expect(next.room.map(c => c && c.id)).toEqual(['S2', 'boss', 'S3', 'S4'])
+    expect(next.discard.map(c => c.id)).toEqual(['key', 'C12', 'S11'])
+  })
+
+  it('a Skeleton Key skips the room, so Temperance does not heal for it', () => {
+    const s = descentState({
+      hp: 10,
+      boons: ['temperance'],
+      deck: [spade(2), spade(3), spade(4), spade(5)],
+      room: roomOf(skeletonKey(), spade(13), club(12), spade(11)),
+    })
+    expect(playCard(s, 0).hp).toBe(10)
+  })
+
+  it('a Skeleton Key turns face-down cards up as it discards them', () => {
+    const s = descentState({
+      deck: [spade(2), spade(3), spade(4), spade(5)],
+      room: roomOf(skeletonKey(), { ...spade(13), faceDown: true }, club(12), spade(11)),
+    })
+    expect(playCard(s, 0).discard.every(c => !c.faceDown)).toBe(true)
   })
 
   it('a Wound clears out of the room at no cost', () => {

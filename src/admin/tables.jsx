@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { num, pct, themeName, shortId, fmtDate } from './format'
 import { bandForTheme, bandVerdict, BAND_TOLERANCE, VERDICT_MIN_DECISIVE } from './bands'
+import { getTheme } from '../games/scoundrel/themes'
 
 /**
  * Sortable stat tables for the admin dashboard. Every table is built from
@@ -238,6 +239,53 @@ export function ThemeSurvival({ rows, minN }) {
     </p>
   )
   return <DataTable title="Theme survival (chance of beating)" className="lg:col-span-2" columns={columns} rows={filtered} defaultSort={{ key: 'beat', dir: 'desc' }} footer={legend} />
+}
+
+// The Long Night split by the two Trials it rolled, so a pairing that is far
+// easier or deadlier than the rest stands out. Every combo is judged against
+// The Long Night's own band (T5). The pair is shown lower tier first.
+const tierOf = id => getTheme(id)?.tier ?? 99
+export function LongNightCombos({ rows, minN }) {
+  const band = bandForTheme('the_long_night')
+  const filtered = useMemo(() => rows.filter(r => num(r.faced) >= minN), [rows, minN])
+  const columns = useMemo(() => {
+    const pair = r => [r.a, r.b].sort((x, y) => tierOf(x) - tierOf(y))
+    const label = r => pair(r).map(themeName).join(' + ')
+    const verdictOf = r => bandVerdict(band, beatPct(r), num(r.cleared) + num(r.died))
+    return [
+      { key: 'combo', label: 'Combo', sort: r => label(r).toLowerCase(), render: label },
+      { key: 'faced', label: 'Faced', align: 'right', sort: r => num(r.faced), render: r => num(r.faced), cellClass: 'tabular-nums text-stone-400' },
+      { key: 'cleared', label: 'Cleared', align: 'right', sort: r => num(r.cleared), render: r => num(r.cleared), cellClass: 'tabular-nums text-stone-400' },
+      { key: 'died', label: 'Died', align: 'right', sort: r => num(r.died), render: r => num(r.died), cellClass: 'tabular-nums text-red-400' },
+      { key: 'retired', label: 'Retired', align: 'right', sort: r => num(r.retired), render: r => num(r.retired), cellClass: 'tabular-nums text-stone-500' },
+      {
+        key: 'beat', label: 'Beat rate', align: 'right',
+        sort: r => beatPct(r) ?? -1,
+        render: r => {
+          const tag = VERDICT_TAG[verdictOf(r)]
+          return (
+            <>
+              {pct(r.cleared, num(r.cleared) + num(r.died))}
+              {tag && <span className="ml-1 text-[10px] uppercase tracking-wide opacity-80">{tag}</span>}
+            </>
+          )
+        },
+        cellClass: r => {
+          const verdict = verdictOf(r)
+          return `tabular-nums ${verdict ? VERDICT_TEXT[verdict] : 'text-amber-300'}`
+        },
+      },
+    ]
+  }, [band])
+  const legend = (
+    <p className="mt-2 text-[11px] leading-snug text-stone-500">
+      Each Long Night rolls one Tier 3 and one Tier 4 Trial. Beat rate judged against
+      The Long Night's target{band ? ` (${band.label} ${band.low}-${band.high}%)` : ''}; needs
+      ≥{VERDICT_MIN_DECISIVE} decisive runs to flag. Descents before 0.5 drew from
+      different pools, so filter to 0.5+ to compare current combos.
+    </p>
+  )
+  return <DataTable title="The Long Night by combo" className="lg:col-span-2" columns={columns} rows={filtered} defaultSort={{ key: 'beat', dir: 'asc' }} footer={legend} />
 }
 
 // Per-player activity. Guest runs are conflated into one row (a total, not a

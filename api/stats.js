@@ -92,6 +92,7 @@ export default async function handler(req, res) {
       descentFunnel,
       retireByPhase,
       themeSurvival,
+      longNightCombos,
       playerActivity,
       versionsAvailable,
     ] = await Promise.all([
@@ -229,6 +230,24 @@ export default async function handler(req, res) {
                    else false end
         group by 1 order by faced desc
       `,
+      // The Long Night by pairing: which Tier 3 + Tier 4 combos are easy and
+      // which are deadly. A Long Night descent lists its two children in
+      // `themes`; least/greatest makes the pair order-free, so legacy records
+      // (no `theme` field, any child order) fold into the same row.
+      sql`
+        select least(d->'themes'->>0, d->'themes'->>1) a,
+               greatest(d->'themes'->>0, d->'themes'->>1) b,
+               count(*) faced,
+               count(*) filter (where d->>'outcome' = 'cleared') cleared,
+               count(*) filter (where d->>'outcome' = 'died') died,
+               count(*) filter (where d->>'outcome' = 'retired') retired
+        from ${runs} r,
+             jsonb_array_elements(r.record->'descents') d
+        where jsonb_typeof(d->'themes') = 'array'
+          and jsonb_array_length(d->'themes') = 2
+          and coalesce(d->>'theme', 'the_long_night') = 'the_long_night'
+        group by 1, 2 order by faced desc
+      `,
       sql`
         select account_id,
                count(*) n,
@@ -286,6 +305,7 @@ export default async function handler(req, res) {
       descentFunnel,
       retireByPhase,
       themeSurvival,
+      longNightCombos,
       playerActivity,
     })
   } catch {

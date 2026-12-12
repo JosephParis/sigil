@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GAME_VERSION, VERSION_HISTORY } from '../games/scoundrel/constants'
 import { num, pct, boonName, themeName, frameName, modeName, cardLabel, fmtDuration } from './format'
-import { WinrateTable, CountTable, DescentFunnel, ThemeSurvival, PlayerTable, RunShape } from './tables'
+import { WinrateTable, CountTable, DescentFunnel, ThemeSurvival, LongNightCombos, PlayerTable, RunShape } from './tables'
 import { FeedbackPanel } from './feedback'
 import { ModerationPanel } from './moderation'
 
@@ -328,6 +328,7 @@ export default function AdminDashboard() {
               }))}
             />
             <ThemeSurvival rows={data.themeSurvival || []} minN={minN} />
+            <LongNightCombos rows={data.longNightCombos || []} minN={minN} />
             <DescentFunnel rows={data.descentFunnel || []} />
             <RunShape rows={data.runShapeByOutcome || []} />
           </div>

@@ -328,6 +328,10 @@ export function descend(state) {
       ? (state.descents || [])
       : [...(state.descents || []), {
           descent: (state.sigilsEarned || 0) + 1,
+          // The rolled Trial, so analytics can attribute the descent to it.
+          // `themes` is what applies (a compound Trial's children), which is
+          // why it cannot stand in: a Long Night would count as two others.
+          theme: themeId,
           themes: themes.map(t => t.id),
           startHp,
           maxHp,

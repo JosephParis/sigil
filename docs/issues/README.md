@@ -30,7 +30,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/audio.test.js` | vitest | 13 pass |
 | `test/pseudonym.test.js` | vitest | 6 pass |
 | `test/combat.test.js` | vitest | 78 pass |
-| `test/lifecycle.test.js` | vitest | 57 pass |
+| `test/lifecycle.test.js` | vitest | 58 pass |
 | `test/dedupeKeys.test.js` | vitest | 40 pass |
 | `test/sanctuary.test.js` | vitest | 40 pass |
 | `test/history.test.js` | vitest | 37 pass |
@@ -41,7 +41,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/leaderboard.handler.test.js` | vitest | 33 pass |
 | `test/merge.profiles.test.js` | vitest | 14 pass |
 | `test/save.handler.test.js` | vitest | 14 pass |
-| `test/stats.handler.test.js` | vitest | 14 pass |
+| `test/stats.handler.test.js` | vitest | 18 pass |
 | `test/feedback.handler.test.js` | vitest | 13 pass |
 | `test/auth.handler.test.js` | vitest | 11 pass |
 | `test/cron.handler.test.js` | vitest | 8 pass |
@@ -87,7 +87,12 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 844 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 861 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-12-08** on issue 52 (+5 unit: 4 in `stats.handler`, 1 in
+`lifecycle`), lint and build clean. `play-seed-from-history`'s same-version
+test had been failing on `main` since the 0.5 bump (its fixture hardcoded
+0.4); the fixture now uses `GAME_VERSION`. That spec was re-run alone after
+the fix rather than the whole suite.
 **Re-measured 2026-11-30** on issue 51 (+32 unit in `runClock`, +11 e2e in
 `visual/run-clock.spec.js`), lint and build clean.
 **Re-measured 2026-11-29** on issues 47–50 (+7 unit in `audioSession`; +127 e2e
@@ -494,7 +499,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [49](49-outcome-scrolls.md) | The end-of-game screen scrolls because of the share panel | mobile | M | **done** |
 | [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
 | [51](51-run-time-counts-time-away.md) | A run's time counts time away from the game, and shows as hundreds of minutes | product | M | **done** |
-| [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | open |
+| [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | done |
 | [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | open |
 
 ### P3 — quality, performance, accessibility
@@ -525,7 +530,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 
 ## Pick order
 
-**52 is open** (Long Night survival misattributed, found 2026-12-02): next pick. **53 is open** (the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11): after 52. Before it, no issues were open: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
+**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is open** (the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11): next pick. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —
 it beats any largest-effort-first default, including an unattended run's.
 

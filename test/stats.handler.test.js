@@ -60,6 +60,7 @@ function sqlTag(strings, ...vals) {
 vi.mock('@neondatabase/serverless', () => ({ neon: () => sqlTag }))
 
 const { default: handler } = await import('../api/stats.js')
+const { bandForTheme } = await import('../src/admin/bands.js')
 
 function mockRes() {
   const res = { statusCode: null, body: null, headers: {} }
@@ -183,6 +184,36 @@ describe('GET /api/stats -- the version filter', () => {
     const res = await call({ query: { versions: ['0.3', '0.4'] } })
     expect(res.body.versions).toEqual([])
     expect(scoped()).not.toContain('game_version in')
+  })
+})
+
+describe('GET /api/stats -- theme survival attribution (issue 52)', () => {
+  // The SQL itself runs only against the real database, so what this holds is
+  // the rule the query is written to: one row per descent, keyed by the Trial
+  // that was rolled, never by the effects a compound Trial applied.
+  const survivalQuery = () => sent.find(text => text.includes("count(*) faced"))
+
+  it('attributes a descent to its recorded Trial before anything else', async () => {
+    await call()
+    const q = survivalQuery()
+    expect(q).toBeTruthy()
+    expect(q).toMatch(/coalesce\( d->>'theme',/)
+  })
+
+  it('reads a legacy multi-entry descent as The Long Night, a single one as itself', async () => {
+    await call()
+    const q = survivalQuery()
+    expect(q).toContain("case when jsonb_array_length(d->'themes') > 1 then 'the_long_night' else d->'themes'->>0 end")
+  })
+
+  it('no longer fans one descent out into a row per applied effect', async () => {
+    // Unnesting `themes` is what counted every Long Night against two others.
+    await call()
+    expect(survivalQuery()).not.toContain("jsonb_array_elements_text(d->'themes')")
+  })
+
+  it('judges The Long Night against the Tier 5 band', () => {
+    expect(bandForTheme('the_long_night')).toMatchObject({ label: 'T5', low: 75, high: 80 })
   })
 })
 

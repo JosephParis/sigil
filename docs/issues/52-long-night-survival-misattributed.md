@@ -4,7 +4,8 @@ title: "The Long Night has no theme-survival row; its descents count against two
 priority: P2
 area: analytics
 effort: S
-status: open
+status: done
+branch: dawn/2026-12-08
 ---
 
 Found by Claude while reading the theme-survival table for Joey, 2026-12-02.
@@ -43,11 +44,27 @@ Found by Claude while reading the theme-survival table for Joey, 2026-12-02.
 
 ## Acceptance criteria
 
-- [ ] A new Long Night descent records `theme: "the_long_night"`
-- [ ] The dashboard shows a Long Night row judged against T5 75-80%
-- [ ] Tier 3 rows count only descents where that theme was rolled on its own
-- [ ] Legacy two-theme descents are attributed to The Long Night
-- [ ] `test/stats.handler.test.js` and `test/lifecycle.test.js` cover both
+- [x] A new Long Night descent records `theme: "the_long_night"`
+- [x] The dashboard shows a Long Night row judged against T5 75-80%
+- [x] Tier 3 rows count only descents where that theme was rolled on its own
+- [x] Legacy two-theme descents are attributed to The Long Night
+- [x] `test/stats.handler.test.js` and `test/lifecycle.test.js` cover both
+
+## Resolution (2026-12-08)
+
+- `descend` writes `theme: themeId` on each descent entry; `themes` is
+  unchanged, so nothing that reads effects moves.
+- `themeSurvival` keys each descent on `coalesce(d->>'theme', <legacy rule>)`,
+  where the legacy rule maps a multi-entry `themes` array to
+  `the_long_night` and a single entry to itself. It no longer unnests
+  `themes`, so one descent is one row. The `where` is a `case` so Postgres
+  never calls `jsonb_array_length` on a non-array.
+- `bands.js` needed no change: `the_long_night` has `tier: 5`, so its row
+  shows T5 75-80%. Pinned in `test/stats.handler.test.js`.
+- Limit: the unit test holds the query text, not its result. The SQL has
+  not been run against the real database; the first look at /admin after
+  deploy is the check (Long Night row present, Tier 3 totals down by about
+  the 130 / 14 this issue measured on v0.4).
 
 From 0.5 on, The Long Night pairs one original Tier 3 theme with one Tier 4
 theme, so its descents also inflate a Tier 4 row, not just Tier 3. The Murk

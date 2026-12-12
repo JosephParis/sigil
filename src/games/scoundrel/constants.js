@@ -172,7 +172,7 @@ export const INSCRIBED_FRAMES = {
   skeleton_key: {
     id: 'skeleton_key',
     name: 'Skeleton Key',
-    description: 'When drawn, discards every other card in the room and refills. One per run.',
+    description: 'Tap to discard every other card in the room (bosses stay), then refill. One per run.',
     suit: TOOL,
     rankMin: 0,
     rankMax: 0,

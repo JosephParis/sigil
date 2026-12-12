@@ -724,37 +724,43 @@ export function playCard(state, index) {
   return state
 }
 
-// Skeleton Key: discards every other card in the room (back to the bottom
-// of the deck so they aren't lost from the run), clears the slot, then lets
-// checkRefillAndComplete pull a fresh room. The descent shape stays the
-// same; the player just skips this room's threats. Consumed from the kit on
-// play so it cannot reappear in future descents.
+// Skeleton Key: discards every other card in the room, then lets
+// checkRefillAndComplete pull a fresh room. The cards really are gone for this
+// descent (they used to go to the bottom of the deck, so near the end of a
+// descent the same threats came straight back, and with an empty deck the key
+// did nothing). Nothing is lost from the run: the deck is rebuilt each
+// descent. A boss is spared, like the Torch spares one, so the key cannot skip
+// a boss fight; it stays in its slot and the room refills around it. Clearing
+// the room this way earns no room-clear bonus (Temperance). Consumed from the
+// kit on play, so it cannot reappear in future descents.
 function playSkeletonKey(state, index, card) {
-  const otherCards = state.room
-    .map((c, i) => (i !== index && c) ? c : null)
-    .filter(Boolean)
-    .map(c => {
-      // Strip the Oath face-down flag so cards don't return permanently hidden.
-      if (!c.faceDown) return c
+  const scattered = []
+  const newRoom = state.room.map((c, i) => {
+    if (i === index || !c) return null
+    if (c.boss) return c
+    // Strip the Oath face-down flag so the discard pile shows the real card.
+    if (c.faceDown) {
       const { faceDown: _faceDown, ...rest } = c
-      return rest
-    })
-  const newRoom = state.room.map(() => null)
-  const newDeck = state.deck.concat(otherCards)
+      scattered.push(rest)
+    } else {
+      scattered.push(c)
+    }
+    return null
+  })
   const kit = (state.kit || []).filter(c => c.id !== card.id)
-  let next = appendLog(
+  const next = appendLog(
     {
       ...state,
-      deck: newDeck,
       room: newRoom,
-      discard: state.discard.concat(card),
+      discard: state.discard.concat(card, scattered),
       kit,
-      potionsUsedThisRoom: 0,
       monstersFoughtThisRoom: 0,
     },
-    `Skeleton Key turns. The room scatters back into the dark.`
+    scattered.length
+      ? 'Skeleton Key turns. The room scatters into the dark.'
+      : 'Skeleton Key turns, but there is nothing left to scatter.'
   )
-  return checkRefillAndComplete(next)
+  return checkRefillAndComplete(next, { roomClearBonus: false })
 }
 
 // Map: snapshots the top N cards of the deck onto state.mapPeek so the UI
@@ -867,7 +873,7 @@ export function playCardBare(state, index) {
 
 // -- Room refill / descent completion ----------------------------------
 
-export function checkRefillAndComplete(state) {
+export function checkRefillAndComplete(state, { roomClearBonus = true } = {}) {
   const remaining = state.room.filter(Boolean)
 
   if (state.deck.length === 0 && remaining.length === 0) {
@@ -913,7 +919,8 @@ export function checkRefillAndComplete(state) {
 
     // Temperance: clearing a room without drinking a potion heals 3 HP
     // (blocked while Sealed, via applyHeal).
-    if (hasBoon(state, 'temperance') && (state.potionsUsedThisRoom || 0) === 0) {
+    // A Skeleton Key skips the room rather than clearing it, so no bonus.
+    if (roomClearBonus && hasBoon(state, 'temperance') && (state.potionsUsedThisRoom || 0) === 0) {
       const heal = applyHeal(next, 3)
       if (heal.healed > 0) {
         next = appendLog(heal.state, `Temperance: a clear room steadies you for ${heal.healed} HP.`)

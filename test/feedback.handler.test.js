@@ -113,11 +113,24 @@ describe('POST /api/feedback -- the gate', () => {
     expect(insert()).toBeUndefined()
   })
 
-  it('rate limits before it reads the body at all', async () => {
-    // A flood costs one limiter query and nothing else.
-    limiter.hits = 99
-    await call({ body: { message: 'x', accountId: 'google-sub-123' } })
-    expect(queries).toHaveLength(1)
+  // The limiter sweeps expired rows on 1% of calls and creates its table on an
+  // instance's first, so a bare query count fails at random. Pin both outcomes.
+  it.each([
+    ['without', 0.99],
+    ['with', 0],
+  ])('rate limits before it reads the body at all, %s a sweep', async (_, roll) => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(roll)
+    try {
+      limiter.hits = 99
+      const res = await call({ body: { message: 'x', accountId: 'google-sub-123' } })
+      expect(res.statusCode).toBe(429)
+    } finally {
+      random.mockRestore()
+    }
+    // A flood costs one count and touches no table but the limiter's own.
+    expect(queries.filter(q => q.text.includes('returning hits'))).toHaveLength(1)
+    expect(queries.filter(q => q.text.includes('delete from rate_limits'))).toHaveLength(roll === 0 ? 1 : 0)
+    expect(queries.filter(q => !q.text.includes('rate_limits'))).toEqual([])
   })
 })
 

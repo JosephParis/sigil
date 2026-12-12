@@ -42,7 +42,8 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/merge.profiles.test.js` | vitest | 14 pass |
 | `test/save.handler.test.js` | vitest | 14 pass |
 | `test/stats.handler.test.js` | vitest | 18 pass |
-| `test/feedback.handler.test.js` | vitest | 13 pass |
+| `test/feedback.handler.test.js` | vitest | 14 pass |
+| `test/schemaRetry.test.js` | vitest | 8 pass |
 | `test/auth.handler.test.js` | vitest | 11 pass |
 | `test/cron.handler.test.js` | vitest | 8 pass |
 | `test/claim.handler.test.js` | vitest | 22 pass |
@@ -100,6 +101,10 @@ in `mobile-no-scroll`, +118 in three new specs), lint and build clean. Two old
 tests changed: `itch-build` needed a shorter frame now the opening visit fits
 600px, and a class-name check in `mobile-responsive-simple` became a check of
 what the class does.
+**Re-measured 2026-11-28** (+9 unit: 8 in the new `schemaRetry`, 1 in
+`feedback.handler`), lint and build clean. The `feedback.handler` failures noted
+below were the rate limiter's 1% sweep adding a query to an exact count; that
+test now pins both outcomes.
 **Re-measured 2026-11-11** on issue 46 (+1 unit in `seed.test.js`, +7 e2e in
 `visual/daily-link.spec.js`).
 **Re-measured 2026-11-11** on issues 43–45 (+9 unit: 3 in `handles`, 6 in the

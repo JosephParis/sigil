@@ -138,7 +138,11 @@ function OverflowMenu({ runActive, tutorial, onSkipTutorial, user, onRetire, onO
       if (ref.current && !ref.current.contains(e.target)) setOpen(false)
     }
     const onKey = e => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      // Escape here only closes the menu. Stop it before it bubbles to the
+      // window listener in index.jsx, which would also pause the run.
+      e.stopPropagation()
+      setOpen(false)
     }
     document.addEventListener('mousedown', onDocClick)
     document.addEventListener('keydown', onKey)

@@ -73,3 +73,11 @@ judges each theme by its current tier, so read their rows with the version
 filter set to 0.5.
 
 GAME_VERSION unchanged: this changes measurement, not balance.
+
+Follow-up (2026-12-11): the dashboard also splits The Long Night by its two
+Trials ("The Long Night by combo"), one row per pairing judged against the T5
+band, so an unusually easy or deadly combo stands out. The pair is read from
+`themes` with least/greatest, so legacy records in either order fold into one
+row. Both the survival query and the combo query were run against a real
+Postgres engine (PGlite) on sample records, including legacy, reversed-order,
+single-theme and malformed descents, and returned the expected rows.

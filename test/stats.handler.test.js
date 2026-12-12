@@ -215,6 +215,20 @@ describe('GET /api/stats -- theme survival attribution (issue 52)', () => {
   it('judges The Long Night against the Tier 5 band', () => {
     expect(bandForTheme('the_long_night')).toMatchObject({ label: 'T5', low: 75, high: 80 })
   })
+
+  it('splits The Long Night by its two Trials, order-free', async () => {
+    // One row per pairing so an easy or deadly combo stands out. least/greatest
+    // folds a pair recorded in either order into one row.
+    const res = await call()
+    const q = sent.find(text => text.includes('greatest('))
+    expect(q).toBeTruthy()
+    expect(q).toContain("least(d->'themes'->>0, d->'themes'->>1) a")
+    expect(q).toContain("jsonb_array_length(d->'themes') = 2")
+    // New records say which Trial was rolled; legacy ones only have the pair.
+    expect(q).toContain("coalesce(d->>'theme', 'the_long_night') = 'the_long_night'")
+    expect(q).toContain('group by 1, 2')
+    expect(res.body.longNightCombos).toEqual([])
+  })
 })
 
 describe('GET /api/stats -- failure', () => {

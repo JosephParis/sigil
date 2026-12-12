@@ -21,14 +21,15 @@ export function TutorialIntroPanel() {
 
 // -- Inline opening-visit rules panel ----------------------------------
 
-// Printed in full on desktop, where the rail leaves room for it. On mobile the
+// Printed in full only where the window has the height for it (`roomy`, in
+// index.css); elsewhere it pushed Descend off the screen. On mobile the
 // brief rules run ~620px on their own and push Descend two screens down, so
 // they collapse to a prompt that opens the same rules the top bar does (the
 // long-form version, which reads better on a phone anyway).
 export function RulesInlinePanel({ onOpenFull }) {
   return (
     <>
-      <section className="panel panel-warm p-5 hidden md:block">
+      <section className="panel panel-warm p-5 hidden roomy:block">
         <div className="flex items-baseline justify-between mb-4 gap-3 flex-wrap">
           <h2 className="font-display text-rune text-xl">How to play</h2>
           <span className="text-[11px] text-slate-500">
@@ -39,7 +40,7 @@ export function RulesInlinePanel({ onOpenFull }) {
       </section>
       <button
         onClick={onOpenFull}
-        className="md:hidden panel panel-warm w-full p-3 flex items-center gap-3 text-left hover:border-rune/40 transition"
+        className="roomy:hidden panel panel-warm w-full p-3 flex items-center gap-3 text-left hover:border-rune/40 transition"
       >
         <span className="shrink-0 w-7 h-7 rounded-full border border-rune/40 text-rune grid place-items-center text-sm">
           ?
@@ -101,11 +102,11 @@ export function RulesModal({ open, onClose }) {
   const title = RULES_TABS.find(t => t.id === tab)?.label || 'How to play'
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="panel max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 my-4 sm:my-auto relative shadow-2xl"
+        className="panel max-w-3xl w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 sm:p-8 my-4 sm:my-auto relative shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <button
@@ -350,7 +351,7 @@ const TIER_META = {
   1: { label: 'Tier 1: Gentle', blurb: 'Extra cards stocked into the deck, at most a light twist (tens).' },
   2: { label: 'Tier 2: Light', blurb: 'Single deck bias or mild debuff (jacks).' },
   3: { label: 'Tier 3: Heavy', blurb: 'Rule changes and harder bias (queens).' },
-  4: { label: 'Tier 4: Severe', blurb: 'Stronger rules that reshape the room (kings).' },
+  4: { label: 'Tier 4: Severe', blurb: 'Stronger rules that change how you fight (kings).' },
   5: { label: 'Tier 5: Lethal', blurb: 'The climax: punishing effects, sometimes two at once (aces).' },
 }
 

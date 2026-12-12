@@ -208,15 +208,25 @@ export default async function handler(req, res) {
         where outcome = 'retired' and record->'retire' is not null
         group by 1 order by n desc
       `,
+      // One row per descent, attributed to the Trial that was rolled. Records
+      // from before issue 52 carry only `themes` (the effects that applied);
+      // a compound Trial lists its children there, and The Long Night is the
+      // only compound one, so a multi-entry array is a Long Night.
       sql`
-        select th.v theme,
+        select coalesce(
+                 d->>'theme',
+                 case when jsonb_array_length(d->'themes') > 1 then 'the_long_night'
+                      else d->'themes'->>0 end
+               ) theme,
                count(*) faced,
                count(*) filter (where d->>'outcome' = 'cleared') cleared,
                count(*) filter (where d->>'outcome' = 'died') died,
                count(*) filter (where d->>'outcome' = 'retired') retired
         from ${runs} r,
-             jsonb_array_elements(r.record->'descents') d,
-             jsonb_array_elements_text(d->'themes') th(v)
+             jsonb_array_elements(r.record->'descents') d
+        where case when d->>'theme' is not null then true
+                   when jsonb_typeof(d->'themes') = 'array' then jsonb_array_length(d->'themes') > 0
+                   else false end
         group by 1 order by faced desc
       `,
       sql`

@@ -445,8 +445,17 @@ test.describe('Mobile Responsive - Full Game Flow', () => {
     const descend = page.getByRole('button', { name: 'Descend' })
     await descend.waitFor({ timeout: 15000 })
     await expect(descend).toBeInViewport()
-    // The tutorial offers its own opt-out beside Descend.
-    await expect(page.getByRole('button', { name: /Skip tutorial/i })).toBeVisible()
+    // The opt-out lives in the three-dots menu, not beside Descend, where it
+    // was tapped by accident.
+    await expect(page.getByRole('button', { name: /Skip tutorial/i })).toHaveCount(0)
+    await page.getByRole('button', { name: 'More options' }).click()
+    const skip = page.getByRole('menuitem', { name: /Skip tutorial/i })
+    await expect(skip).toBeVisible()
+    await skip.click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    expect(await page.evaluate(k => localStorage.getItem(k), TUTORIAL_KEY)).toBe('true')
+    await page.getByRole('button', { name: 'More options' }).click()
+    await expect(page.getByRole('menuitem', { name: /Skip tutorial/i })).toHaveCount(0)
   })
 
   test('opening sanctuary fits the mobile viewport', async ({ page }) => {
@@ -522,5 +531,40 @@ test.describe('Mobile Responsive - Touch Targets', () => {
 
     const box = await fleeButton(page).boundingBox()
     expect(box.height).toBeGreaterThanOrEqual(44)
+  })
+
+  // The per-card tutorial tip used to float under the card, where on the
+  // 2-column grid it clipped off the side or covered the next row. Below md
+  // the banner shows it inline instead, and the floating tooltips are hidden.
+  test('tutorial tip shows inline in the banner, fully on screen', async ({ page }) => {
+    await page.addInitScript(key => {
+      try { localStorage.removeItem(key) } catch { /* ignore */ }
+    }, TUTORIAL_KEY)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Descend' }).click()
+    await page.locator('.tutorial-recommended').first().waitFor({ timeout: 15000 })
+    const intro = page.getByRole('button', { name: 'Dismiss trial intro' })
+    if (await intro.isVisible()) await intro.click()
+    await expect(intro).toHaveCount(0)
+
+    const tip = page.getByTestId('tutorial-inline-tip')
+    const tipOnScreen = async () => {
+      await expect(tip).toBeVisible()
+      const box = await tip.boundingBox()
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(MOBILE_VIEWPORT.width)
+      expect(box.y + box.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height)
+      for (const t of await page.getByRole('tooltip').all()) await expect(t).toBeHidden()
+      return (await tip.textContent()).trim()
+    }
+
+    const first = await tipOnScreen()
+    expect(first).toMatch(/Pick up the weapon/)
+
+    await page.locator('.tutorial-recommended').first().click()
+    await expect(tip).not.toHaveText(first)
+    const second = await tipOnScreen()
+    expect(second.length).toBeGreaterThan(0)
   })
 })

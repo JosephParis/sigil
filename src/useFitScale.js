@@ -35,7 +35,10 @@ export function useFitScale(ref, computeScale, apply) {
       // clientHeight rather than innerHeight: excludes any scrollbar, and is
       // the visual viewport the browser is actually giving the page after its
       // own chrome has taken its cut.
+      // Less the safe-area insets, which the body pads past (index.css).
+      const body = getComputedStyle(document.body)
       const available = document.documentElement.clientHeight
+        - (parseFloat(body.paddingTop) || 0) - (parseFloat(body.paddingBottom) || 0)
       apply(computeScale(content, available))
     }
 
@@ -50,6 +53,9 @@ export function useFitScale(ref, computeScale, apply) {
     // usable height changes underneath a page that never scrolled.
     window.visualViewport?.addEventListener('resize', schedule)
     window.addEventListener('orientationchange', schedule)
+    // A page restored from the back/forward cache keeps its old scale but may
+    // come back to a different viewport (toolbars shown, rotated meanwhile).
+    window.addEventListener('pageshow', schedule)
     schedule()
 
     return () => {
@@ -57,6 +63,7 @@ export function useFitScale(ref, computeScale, apply) {
       window.removeEventListener('resize', schedule)
       window.visualViewport?.removeEventListener('resize', schedule)
       window.removeEventListener('orientationchange', schedule)
+      window.removeEventListener('pageshow', schedule)
       if (frame) cancelAnimationFrame(frame)
     }
   }, [ref, computeScale, apply])

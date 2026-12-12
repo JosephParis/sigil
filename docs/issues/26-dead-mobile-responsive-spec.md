@@ -89,8 +89,9 @@ Grep confirms the selector has no counterpart in the app:
 
 - `/Begin/` — 22 occurrences in `visual/mobile-responsive.spec.js`, 1 in
   `visual/MOBILE_TESTS_README.md`, **0 in `src/`**
-- `"Skip tutorial"` (the next line in each test) does still exist, at
-  `src/games/scoundrel/components/SanctuaryView.jsx:209`
+- `"Skip tutorial"` (the next line in each test) did still exist, then at
+  `src/games/scoundrel/components/SanctuaryView.jsx:209` (since moved into
+  the three-dots menu in `TopBar.jsx`)
 
 So the tests are only half-stale: the tutorial step is still valid, the entry
 point is not.

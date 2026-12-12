@@ -36,8 +36,8 @@ export function HomeView({ open, seed, seedChosen, onResume, onOpenRules, onOpen
   ]
 
   return (
-    <div className="fixed inset-0 z-40 bg-dungeon flex flex-col items-center justify-center px-4 overflow-y-auto animate-fade-in">
-      <div className="w-full max-w-md py-10 text-center">
+    <div className="fixed inset-0 z-40 bg-dungeon flex flex-col items-center px-4 overflow-y-auto overscroll-contain animate-fade-in">
+      <div className="w-full max-w-md my-auto py-10 text-center">
         <h1 className="font-display text-rune text-5xl sm:text-6xl tracking-[0.2em]">
           SIGIL
         </h1>

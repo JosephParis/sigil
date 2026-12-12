@@ -91,7 +91,7 @@ function SigilTracker({ count, target, celebrate, onCelebrated }) {
 // fills remaining viewport height and scrolls internally.
 export function SideRail({ children }) {
   return (
-    <aside className="md:sticky md:top-20 md:self-start md:h-[calc(100vh-6rem)] flex flex-col gap-4 min-h-0">
+    <aside className="md:sticky md:top-20 md:self-start md:h-[calc(100dvh-6rem)] flex flex-col gap-4 min-h-0">
       {children}
     </aside>
   )

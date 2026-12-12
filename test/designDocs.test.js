@@ -117,12 +117,12 @@ describe('the pre-rework mechanics are not presented as current', () => {
 })
 
 describe('REWORK.md matches the kit code it specifies', () => {
-  it('the starting kit really is the low ten', () => {
-    expect(REWORK).toMatch(/diamonds 2 to 6 and hearts 2 to 6/)
+  it('the starting kit really is the low twelve', () => {
+    expect(REWORK).toMatch(/diamonds 2 to 7 and hearts 2 to 7/)
     const kit = buildStartingKit()
-    expect(kit).toHaveLength(10)
-    expect(kit.filter(c => c.suit === 'D').map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
-    expect(kit.filter(c => c.suit === 'H').map(c => c.rank)).toEqual([2, 3, 4, 5, 6])
+    expect(kit).toHaveLength(12)
+    expect(kit.filter(c => c.suit === 'D').map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
+    expect(kit.filter(c => c.suit === 'H').map(c => c.rank)).toEqual([2, 3, 4, 5, 6, 7])
   })
 
   it('the documented Inscribe rank cap is the one the Forge uses', () => {

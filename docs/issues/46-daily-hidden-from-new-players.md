@@ -12,7 +12,8 @@ branch: issue-43-46-prod-findings
 
 Found in the production check on 2026-11-11 (issue 13). A first visit to
 sigildeck.com opens the tutorial's sanctuary, which shows *Descend* and
-*Skip tutorial* and nothing else. *Play today's Daily* appears only once the
+*Skip tutorial* and nothing else (*Skip tutorial* has since moved into the
+three-dots menu). *Play today's Daily* appears only once the
 tutorial is skipped or finished. So a post that says "try today's Daily" sends
 new players to a page where it isn't offered.
 
@@ -29,7 +30,7 @@ never played. It needs a decision, not just a fix.
    for the Daily, changes nothing for anyone else, and is a few lines beside
    the existing seed-link handling.)*
 3. **Offer it on the tutorial's opening screen**, as a quieter link beside
-   *Skip tutorial*.
+   *Descend* (*Skip tutorial* is no longer there; it is in the three-dots menu).
 4. Both 2 and 3.
 
 ## Decided (Joey, 2026-11-11)

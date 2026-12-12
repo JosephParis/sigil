@@ -290,11 +290,11 @@ test.describe('rules reference tabs', () => {
 
   test('the Trials tab lists only Trials the dungeon can roll', async ({ page }) => {
     const modal = await openRulesTab(page, 'Trials')
-    const rollable = Object.values(THEMES).filter(t => !t.experimental && t.id !== 'tutorial')
+    const rollable = Object.values(THEMES).filter(t => !t.experimental && !t.disabled && t.id !== 'tutorial')
     for (const t of rollable) {
       await expect(modal.getByText(t.name, { exact: true }).first()).toBeVisible()
     }
-    for (const t of Object.values(THEMES).filter(t => t.experimental)) {
+    for (const t of Object.values(THEMES).filter(t => t.experimental || t.disabled)) {
       await expect(modal.getByText(t.name, { exact: true })).toHaveCount(0)
     }
     // Untiered like The Quiet, but only a first run plays it; it must not be

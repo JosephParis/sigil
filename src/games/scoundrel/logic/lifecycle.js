@@ -77,7 +77,7 @@ export function createRun(rng = Math.random, options = {}) {
     tutorialLessons: [],
     boons: [],
     // The player's kit: weapons and potions they own and edit across the run.
-    // Seeded as the low ten (diamonds 2-6, hearts 2-6). Persists across descents
+    // Seeded as the low twelve (diamonds 2-7, hearts 2-7). Persists across descents
     // (never in a reset list, so the { ...state } spreads carry it forward).
     kit: buildStartingKit(),
     // Count of kit edits applied this run (Inscribe / Upgrade / Remove).
@@ -139,10 +139,9 @@ export function createRun(rng = Math.random, options = {}) {
     // share a startedAt millisecond; re-recording the same run reuses it, so
     // idempotency holds. Legacy runs lack it and fall back to the old key.
     runSeed: Math.random().toString(36).slice(2, 10),
-    // Wall-clock time spent paused (home/pause menu open), in ms. Subtracted
-    // from the run's duration at record time so idling in the menu doesn't
-    // inflate playtime. pausedAt holds the start of the current pause, or null.
-    pausedMs: 0,
+    // Time spent playing, in ms, kept by runClock.js. pausedAt is when the
+    // home/pause menu was opened, or null; the clock is stopped while it is set.
+    playedMs: 0,
     pausedAt: null,
     themesFaced: [],
     runRoomsEntered: 0,
@@ -329,6 +328,10 @@ export function descend(state) {
       ? (state.descents || [])
       : [...(state.descents || []), {
           descent: (state.sigilsEarned || 0) + 1,
+          // The rolled Trial, so analytics can attribute the descent to it.
+          // `themes` is what applies (a compound Trial's children), which is
+          // why it cannot stand in: a Long Night would count as two others.
+          theme: themeId,
           themes: themes.map(t => t.id),
           startHp,
           maxHp,

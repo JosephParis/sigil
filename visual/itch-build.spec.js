@@ -234,13 +234,13 @@ function measureStage(page) {
 test('a screen taller than the frame is scaled to fit it', async ({ page }) => {
   // itch fixes the iframe at the configured viewport and does not scroll its
   // document, so anything past the fold is gone -- no scrollbar, no indication.
-  // The sanctuary runs ~870px at 1280 wide and DESCEND sits at the bottom of it.
+  // DESCEND sits at the bottom of the sanctuary (~870px tall until issue 48).
   //
-  // 600 is deliberately shorter than any embed height that would be configured,
+  // 400 is deliberately shorter than any embed height that would be configured,
   // so the scale has to engage. The assertion that matters is the rendered
   // height landing on the frame: content taller than the frame is the failure
   // being fixed, and content shorter than it would mean the fit overshot.
-  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.setViewportSize({ width: 1280, height: 400 })
   await openGame(page)
 
   const stage = await measureStage(page)
@@ -265,7 +265,7 @@ test('nothing scrolls, at any frame height', async ({ page }) => {
   // The point of scaling rather than scrolling. A scroll offset that can exist
   // is a scroll offset that can be wrong when a modal opens over it, and asking
   // a player to scroll a game is the thing being avoided in the first place.
-  for (const height of [600, 720, 900]) {
+  for (const height of [400, 600, 720, 900]) {
     await page.setViewportSize({ width: 1280, height })
     await openGame(page)
 

@@ -24,6 +24,8 @@ import { useRunAnalytics } from './analytics'
 import { isDevToolsEnabled, isCrashTestRequested } from './flags'
 import { audio } from './audio'
 import { settings } from './settings'
+import { isTerminal, legacyPlayedMs, runKeyOf } from './runClock'
+import { useRunClock } from './useRunClock'
 import { newSeed, normalizeSeed, formatSeed, parseChallenge, dailySeed, todayUtc } from './seed'
 import { GAME_VERSION } from './constants'
 
@@ -114,14 +116,9 @@ function loadSavedGame() {
     // at its end instead of loading with undefined fields. No SAVE_VERSION
     // bump: these are additive and a bump would discard the live run.
     if (typeof state.runStartedAt !== 'number') state.runStartedAt = Date.now()
-    // The pause menu isn't open on load, so treat a save written mid-pause as
-    // resumed: fold the open interval into pausedMs and clear pausedAt. Time the
-    // tab spent closed while paused is correctly excluded from playtime.
-    if (typeof state.pausedMs !== 'number') state.pausedMs = 0
-    if (state.pausedAt) {
-      state.pausedMs += Math.max(0, Date.now() - state.pausedAt)
-      state.pausedAt = null
-    }
+    if (typeof state.playedMs !== 'number') state.playedMs = legacyPlayedMs(state, parsed.savedAt)
+    // The pause menu isn't open on load, so a save written mid-pause is resumed.
+    state.pausedAt = null
     if (!Array.isArray(state.themesFaced)) state.themesFaced = []
     if (typeof state.runRoomsEntered !== 'number') state.runRoomsEntered = state.roomsEntered || 0
     if (typeof state.monstersSlain !== 'number') state.monstersSlain = 0
@@ -147,6 +144,22 @@ function saveGame(state) {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: serializable, savedAt: Date.now() }))
   } catch {
     // Quota exceeded or storage disabled. Silently skip.
+  }
+}
+
+// Put the played time on the stored run as the page goes away. savedAt is left
+// alone: this is not a move, and a device merely being put down must not beat a
+// newer run synced from another one. Skipped when storage holds anything other
+// than the save this page wrote (discarded, or another tab's).
+function savePlayedMs(runKey, playedMs, savedAt) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SAVE_KEY))
+    if (!stored?.state || (stored.savedAt || 0) !== savedAt || runKeyOf(stored.state) !== runKey) return
+    if (isTerminal(stored.state)) return
+    stored.state.playedMs = playedMs
+    localStorage.setItem(SAVE_KEY, JSON.stringify(stored))
+  } catch {
+    // Storage disabled. At worst the time since the last move is lost.
   }
 }
 
@@ -305,7 +318,7 @@ export default function Scoundrel() {
     throw new Error('Deliberate crash from ?crash=1 (error boundary test hook)')
   }
   const [opening] = useState(openingGame)
-  const [game, setGame] = useState(opening.game)
+  const [game, setGameState] = useState(opening.game)
   const [seedNotice, setSeedNotice] = useState(opening.notice)
   // The link notice is about the screen the player landed on. Once the run
   // moves on (they descend, or finish the run they were told about) it has
@@ -340,6 +353,11 @@ export default function Scoundrel() {
   // never interrupted by a stale copy from another device.
   const lastSaveAtRef = useRef(readSaveSavedAt())
 
+  // Declared ahead of the sync flush below, so on the way out the played time
+  // is in storage before it is sent.
+  const onHide = useCallback((runKey, ms) => savePlayedMs(runKey, ms, lastSaveAtRef.current), [])
+  const { setGame, adoptGame } = useRunClock(game, setGameState, onHide)
+
   // Reflect a merged cloud profile into live React state. Storage was already
   // updated by applyCloudState; this only pulls the pieces the running UI holds
   // in state (the ascension ceiling and, when newer, the active run) forward.
@@ -354,10 +372,10 @@ export default function Scoundrel() {
       const loaded = loadSavedGame()
       if (loaded) {
         lastSaveAtRef.current = merged.save.savedAt
-        setGame(loaded)
+        adoptGame(loaded)
       }
     }
-  }, [])
+  }, [adoptGame])
 
   const handleLogin = useCallback(async (u, credential) => {
     setUser(u)
@@ -542,7 +560,7 @@ export default function Scoundrel() {
     wasTutorialRef.current = game.tutorial
   }, [game.tutorial, game.phase])
 
-  // Open the home/pause menu and stop the run timer by stamping pausedAt (unless
+  // Open the home/pause menu and stop the run clock by stamping pausedAt (unless
   // a run is already terminal, where the duration is fixed, or already paused).
   const openHome = useCallback(() => {
     setHomeOpen(true)
@@ -551,17 +569,13 @@ export default function Scoundrel() {
       if (terminal || g.pausedAt) return g
       return { ...g, pausedAt: Date.now() }
     })
-  }, [])
+  }, [setGame])
 
-  // Close the menu and resume the timer, folding the elapsed pause into pausedMs.
+  // Close the menu and restart the clock.
   const resumeHome = useCallback(() => {
     setHomeOpen(false)
-    setGame(g =>
-      g.pausedAt
-        ? { ...g, pausedMs: (g.pausedMs || 0) + Math.max(0, Date.now() - g.pausedAt), pausedAt: null }
-        : g
-    )
-  }, [])
+    setGame(g => (g.pausedAt ? { ...g, pausedAt: null } : g))
+  }, [setGame])
 
   useEffect(() => {
     const anyOpen = rulesOpen || retireOpen || creditsOpen || devOpen || tutorialReplayOpen || loginOpen || cardLibraryOpen || historyOpen || leaderboardOpen || homeOpen || settingsOpen || feedbackOpen
@@ -633,7 +647,7 @@ export default function Scoundrel() {
   }
 
   return (
-    <div className="min-h-dvh text-parchment flex flex-col items-center">
+    <div className="min-h-safe text-parchment flex flex-col items-center">
       <TopBar
         game={game}
         user={user}
@@ -642,6 +656,7 @@ export default function Scoundrel() {
         onOpenCredits={() => setCreditsOpen(true)}
         onOpenDev={() => setDevOpen(true)}
         onReplayTutorial={() => setTutorialReplayOpen(true)}
+        onSkipTutorial={skipTutorial}
         onOpenLogin={() => setLoginOpen(true)}
         onSignOut={handleSignOut}
         onOpenCardLibrary={() => setCardLibraryOpen(true)}
@@ -714,7 +729,7 @@ export default function Scoundrel() {
             <button onClick={() => setSeedNotice(null)} aria-label="Dismiss" className="text-slate-500 hover:text-parchment transition">✕</button>
           </div>
         )}
-        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} onSkipTutorial={skipTutorial} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} />}
+        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} />}
         {game.phase === 'descent' && <DescentView game={game} setGame={setGame} />}
         {(game.phase === 'gameover' || game.phase === 'victory') && (
           <OutcomeView

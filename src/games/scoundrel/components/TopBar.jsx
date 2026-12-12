@@ -3,10 +3,10 @@ import { audio, useMuted } from '../audio'
 import { isDevToolsEnabled } from '../flags'
 import { IS_STANDALONE } from '../../../buildTarget.js'
 
-export function TopBar({ game, user, onOpenRules, onRetire, onOpenCredits, onOpenDev, onReplayTutorial, onOpenLogin, onSignOut, onOpenCardLibrary, onOpenHistory, onOpenLeaderboard, onOpenHome, onOpenSettings, onOpenFeedback }) {
+export function TopBar({ game, user, onOpenRules, onRetire, onOpenCredits, onOpenDev, onReplayTutorial, onSkipTutorial, onOpenLogin, onSignOut, onOpenCardLibrary, onOpenHistory, onOpenLeaderboard, onOpenHome, onOpenSettings, onOpenFeedback }) {
   const runActive = game.phase === 'sanctuary' || game.phase === 'descent'
   return (
-    <header className="fixed top-0 left-0 right-0 z-30 border-b border-stone-800/80 bg-dungeon/85 backdrop-blur-md flex justify-center">
+    <header className="app-header fixed top-0 left-0 right-0 z-30 border-b border-stone-800/80 bg-dungeon/85 backdrop-blur-md flex justify-center">
       <div className="w-full max-w-4xl px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <button
@@ -45,6 +45,8 @@ export function TopBar({ game, user, onOpenRules, onRetire, onOpenCredits, onOpe
           </button>
           <OverflowMenu
             runActive={runActive}
+            tutorial={!!game.tutorial}
+            onSkipTutorial={onSkipTutorial}
             user={user}
             onRetire={onRetire}
             onOpenCredits={onOpenCredits}
@@ -125,7 +127,7 @@ function SpeakerIcon({ muted }) {
 // onOpenCardLibrary is still wired from index.jsx for the parked Card library
 // item below, so it reads as unused until that item comes back.
 // eslint-disable-next-line no-unused-vars
-function OverflowMenu({ runActive, user, onRetire, onOpenCredits, onOpenDev, onOpenLogin, onSignOut, onOpenCardLibrary, onOpenHistory, onOpenLeaderboard, onOpenSettings, onOpenFeedback, onOpenHome, onOpenRules, onReplayTutorial }) {
+function OverflowMenu({ runActive, tutorial, onSkipTutorial, user, onRetire, onOpenCredits, onOpenDev, onOpenLogin, onSignOut, onOpenCardLibrary, onOpenHistory, onOpenLeaderboard, onOpenSettings, onOpenFeedback, onOpenHome, onOpenRules, onReplayTutorial }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const muted = useMuted()
@@ -360,6 +362,21 @@ function OverflowMenu({ runActive, user, onRetire, onOpenCredits, onOpenDev, onO
               <span>Dev tools</span>
             </button>
           )}
+          {/* Lives in the menu rather than beside Descend, where testers
+              tapped it by accident. Only while the tutorial is running. */}
+          {tutorial && (
+            <button
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onSkipTutorial()
+              }}
+              className={itemClass}
+            >
+              <span className="text-slate-400 w-4 text-center">⏭</span>
+              <span>Skip tutorial</span>
+            </button>
+          )}
           {runActive && (
             <>
               <div className="h-px bg-stone-800" />
@@ -386,7 +403,7 @@ export function RetireModal({ open, sigilsEarned, sigilTarget, onConfirm, onCanc
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onCancel}
     >
       <div
@@ -429,7 +446,7 @@ export function TutorialReplayModal({ open, onConfirm, onCancel }) {
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onCancel}
     >
       <div

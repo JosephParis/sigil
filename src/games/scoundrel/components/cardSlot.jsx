@@ -338,14 +338,14 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
                 label that wrapped would grow the button back over the preview.
                 Narrowest case is two columns at 320px. */}
             <span className="flex items-center justify-center gap-1 h-full whitespace-nowrap text-[10px] sm:text-xs">
-              <HelperIcon kind="bare" /> Bare hands · take {bareDamage.value}
+              <HelperIcon kind="bare" /> Bare hands · take {bareDamage ? bareDamage.value : '?'}
             </span>
           </button>
         </>
       )}
       {tutorialTip && (
         <div
-          className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
+          className="hidden md:block absolute top-full left-1/2 -translate-x-1/2 mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
           role="tooltip"
         >
           {tutorialTip}

@@ -2,6 +2,7 @@
 // they coerce the string/bigint counts Postgres returns and map game ids to the
 // same human names the game itself uses.
 
+import { formatDuration } from '../utils/duration'
 import { BOONS } from '../games/scoundrel/boons'
 import { getTheme } from '../games/scoundrel/themes'
 import { getBoss } from '../games/scoundrel/bosses'
@@ -20,8 +21,7 @@ export const cardLabel = (suit, rank, boss) =>
 export const fmtDuration = (sec) => {
   const s = num(sec)
   if (s <= 0) return '–'
-  const m = Math.floor(s / 60)
-  return m > 0 ? `${m}m ${s % 60}s` : `${s}s`
+  return formatDuration(s * 1000)
 }
 
 export const fmtDate = (ms) => {

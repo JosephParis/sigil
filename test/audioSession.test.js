@@ -1,81 +1,95 @@
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect, vi, afterEach } from 'vitest'
 
-// iOS/iPadOS silent-mode regression guard.
+// How the game shares the speaker on iOS/iPadOS (issue 50).
 //
-// WebKit runs Web Audio under the `ambient` audio session by default, and
-// ambient audio is killed by the ringer switch even though the media volume
-// reads full -- so the game was completely silent on iPad while sounding fine
-// on Android and desktop, with nothing in the console. The fix is one line in
-// audio.js declaring the `playback` session, and it is invisible on every
-// platform that has no such concept, which is exactly the kind of line a later
-// tidy-up deletes as dead code. Hence this file.
-//
-// Two things matter and both are asserted below: that we ask at all, and that
-// we ask *before* Howler builds the AudioContext -- WebKit latches the category
-// at context creation, so setting it afterwards is a silent no-op and the bug
-// comes straight back. Both events land in one shared log so their order is
-// really being compared.
+// `playback` plays through the silent switch but stops the player's music or
+// podcast; `ambient` mixes with it but the switch mutes the game. It was always
+// `playback`, even muted. Now `ambient` unless the player opts in and the game
+// can be heard. The type has to be set before the AudioContext exists, so both
+// events land in one log and their order is really compared.
 
-/**
- * Import audio.js fresh against a stubbed navigator.
- * @param {(log: string[]) => object} makeNavigator
- * @returns {Promise<string[]>} the event log, in the order it happened
- */
-async function importAudioWith(makeNavigator) {
+async function load({ stored = {}, session = 'ok' } = {}) {
   const log = []
+  const store = new Map(Object.entries(stored))
   vi.resetModules()
   vi.doMock('howler', () => ({
-    Howl: class { constructor(opts) { this.opts = opts } },
-    // Howler.mute() is what first creates the AudioContext (with none built
-    // yet it runs Howler's setupAudioContext), so it marks that moment.
+    Howl: class { constructor(opts) { this.opts = opts } volume() {} play() {} },
+    // Howler.mute() is what first creates the AudioContext.
     Howler: { mute: () => log.push('context') },
   }))
-  vi.stubGlobal('navigator', makeNavigator(log))
-  try {
-    await import('../src/games/scoundrel/audio.js')
-  } finally {
-    vi.unstubAllGlobals()
-    vi.doUnmock('howler')
-  }
-  return log
+  vi.stubGlobal('localStorage', { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) })
+  vi.stubGlobal('navigator', session === 'none' ? {} : {
+    audioSession: Object.defineProperty({}, 'type', {
+      set(v) { if (session === 'hostile') throw new TypeError('nope'); log.push(`session:${v}`) },
+      get() { return 'auto' },
+    }),
+  })
+  const { audio } = await import('../src/games/scoundrel/audio.js')
+  const type = () => log.filter(e => e.startsWith('session:')).at(-1)
+  return { audio, log, type, store }
 }
 
-/** A navigator exposing the Safari 16.4+ Audio Session API. */
-const withAudioSession = log => ({
-  audioSession: Object.defineProperty({}, 'type', {
-    set(v) { log.push(`session:${v}`) },
-    get() { return 'auto' },
-  }),
-})
+const OPTED_IN = { 'scoundrel:playInSilentMode': 'true' }
+
+afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('howler') })
 
 describe('audio session', () => {
-  test('claims the playback session so silent mode does not mute the game', async () => {
-    const log = await importAudioWith(withAudioSession)
-
-    expect(
-      log,
-      'audio.js must set navigator.audioSession.type = "playback" or iOS mutes everything',
-    ).toContain('session:playback')
+  test('a default launch mixes with other audio, and never asks for the focus', async () => {
+    const { log, type } = await load()
+    expect(type()).toBe('session:ambient')
+    expect(log).not.toContain('session:playback')
   })
 
-  test('claims it before the AudioContext exists, or the category will not stick', async () => {
-    const log = await importAudioWith(withAudioSession)
-
-    expect(log.indexOf('session:playback')).toBeGreaterThanOrEqual(0)
-    expect(log.indexOf('context')).toBeGreaterThanOrEqual(0)
-    expect(log.indexOf('session:playback')).toBeLessThan(log.indexOf('context'))
+  test.each([['default', {}], ['opted in', OPTED_IN]])('asks before the AudioContext exists (%s)', async (_, stored) => {
+    const { log } = await load({ stored })
+    expect(log.findIndex(e => e.startsWith('session:'))).toBe(0)
+    expect(log.indexOf('context')).toBeGreaterThan(0)
   })
 
-  test('a browser without the API still loads', async () => {
-    await expect(importAudioWith(() => ({}))).resolves.toContain('context')
+  test('opted in and audible plays through silent mode', async () => {
+    expect((await load({ stored: OPTED_IN })).type()).toBe('session:playback')
   })
 
-  test('a session that refuses the type does not take the module down', async () => {
-    const hostile = () => ({
-      audioSession: Object.defineProperty({}, 'type', {
-        set() { throw new TypeError('nope') },
-      }),
-    })
-    await expect(importAudioWith(hostile)).resolves.toContain('context')
+  test.each([
+    ['muted', { 'scoundrel:muted': 'true' }],
+    ['both volumes at zero', { 'scoundrel:musicVolume': '0', 'scoundrel:sfxVolume': '0' }],
+  ])('opted in but %s leaves other audio alone', async (_, stored) => {
+    const { log } = await load({ stored: { ...OPTED_IN, ...stored } })
+    expect(log).not.toContain('session:playback')
+  })
+
+  test('one channel still audible counts as audible', async () => {
+    expect((await load({ stored: { ...OPTED_IN, 'scoundrel:musicVolume': '0' } })).type()).toBe('session:playback')
+  })
+
+  test('the setting applies at once and persists', async () => {
+    const { audio, type, store } = await load()
+    audio.setPlayInSilentMode(true)
+    expect(type()).toBe('session:playback')
+    expect(store.get('scoundrel:playInSilentMode')).toBe('true')
+    audio.setPlayInSilentMode(false)
+    expect(type()).toBe('session:ambient')
+    expect(store.get('scoundrel:playInSilentMode')).toBe('false')
+  })
+
+  test('mute and the volume sliders re-apply it', async () => {
+    const { audio, type } = await load({ stored: OPTED_IN })
+    audio.setMuted(true)
+    expect(type()).toBe('session:ambient')
+    audio.setMuted(false)
+    expect(type()).toBe('session:playback')
+    audio.setMusicVolume(0)
+    expect(type()).toBe('session:playback')
+    audio.setSfxVolume(0)
+    expect(type()).toBe('session:ambient')
+    audio.setMusicVolume(0.5)
+    expect(type()).toBe('session:playback')
+  })
+
+  test.each(['none', 'hostile'])('a browser whose audioSession is %s still loads and toggles', async session => {
+    const { audio, log } = await load({ session })
+    expect(log).toContain('context')
+    expect(() => audio.setPlayInSilentMode(true)).not.toThrow()
+    expect(audio.playsInSilentMode).toBe(true)
   })
 })

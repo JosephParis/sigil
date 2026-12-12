@@ -133,7 +133,7 @@ export function OutcomeView({ game, onBeginAgain, onClaimName, onReplaySeed, onO
   return (
     <div className="flex flex-col items-center text-center animate-fade-in pt-2 short:pt-0">
       <div className="space-y-2 short:space-y-1 sm:space-y-3">
-        <div className={`font-display text-4xl sm:text-5xl ${won ? 'text-rune' : 'text-blood'}`}>
+        <div className={`font-display text-4xl short:max-sm:text-3xl sm:text-5xl ${won ? 'text-rune' : 'text-blood'}`}>
           {headline}
         </div>
         <div className="rune-divider mx-auto max-w-xs text-[10px] short:hidden">
@@ -172,13 +172,13 @@ export function OutcomeView({ game, onBeginAgain, onClaimName, onReplaySeed, onO
 
       <div className="w-full max-w-4xl grid grid-cols-[1.4fr_1fr] lg:grid-cols-2 gap-3 short:gap-2 sm:gap-5 items-start text-left">
         <div className="panel p-4 short:p-3 sm:p-6">
-          <RunSummary record={record} showDeck={false} />
+          <RunSummary record={record} showDeck={false} fold />
         </div>
 
         <div className="space-y-3 short:space-y-2 sm:space-y-5">
           {deck.length > 0 && (
             <div className="panel p-4 short:p-3 sm:p-6">
-              <EndingKitSection deck={deck} />
+              <EndingKitSection deck={deck} fold />
             </div>
           )}
           <LogPanel lines={game.log} collapsible />

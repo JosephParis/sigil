@@ -16,7 +16,7 @@ import { AscensionPickerPanel, AscensionBadge } from './ascensions'
 import { audio } from '../audio'
 import { rankLabel, SUIT_GLYPH } from '../logic'
 
-export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily }) {
+export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily }) {
   const isOpeningVisit = game.sigilsEarned === 0
   const needsBoon = !isOpeningVisit && !game.boonChosen && game.boonOffers.length > 0
   // Sequence is boon → forge edits → descend. The Forge grants a batch of edits
@@ -81,16 +81,22 @@ export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked
             onSelect={(level) => { audio.sfx('cardFlip'); setGame(g => setRunAscension(g, level)) }}
           />
         )}
-        {game.seed && onPlayDaily && (
-          <DailyPanel game={game} onPlayDaily={onPlayDaily} onLeaveDaily={onLeaveDaily} />
-        )}
-        {game.seed && !daily && (
-          <SeedPanel
-            seed={game.seed}
-            chosen={game.seedChosen}
-            challenge={activeChallenge(game)}
-            onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}
-          />
+        {/* Side by side from md: up: stacked, they cost the height DESCEND
+            needs (issue 48). */}
+        {game.seed && (
+          <div className={`grid gap-3 ${daily || !onPlayDaily ? '' : 'md:grid-cols-2'}`}>
+            {onPlayDaily && (
+              <DailyPanel game={game} onPlayDaily={onPlayDaily} onLeaveDaily={onLeaveDaily} />
+            )}
+            {!daily && (
+              <SeedPanel
+                seed={game.seed}
+                chosen={game.seedChosen}
+                challenge={activeChallenge(game)}
+                onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}
+              />
+            )}
+          </div>
         )}
         {!showAscensionPicker && <RulesInlinePanel onOpenFull={onOpenRules} />}
       </>
@@ -205,7 +211,7 @@ export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked
           </PhaseRail>
         </div>
 
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 short:space-y-3 min-w-0">
         {actionSlot}
 
         {showDescend && (
@@ -215,14 +221,6 @@ export function SanctuaryView({ game, setGame, onSkipTutorial, ascensionUnlocked
               disabled={false}
               reason={null}
             />
-            {game.tutorial && onSkipTutorial && (
-              <button
-                onClick={onSkipTutorial}
-                className="absolute right-0 bottom-0 px-4 py-2 rounded-md border border-stone-700 hover:border-stone-500 text-slate-400 hover:text-slate-200 text-sm font-medium transition"
-              >
-                Skip tutorial
-              </button>
-            )}
           </div>
         )}
       </div>

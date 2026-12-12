@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../utils/duration'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { CardSuitFan } from './forge'
@@ -19,14 +20,6 @@ const OUTCOME_COLOR = {
   victory: 'text-rune',
   death: 'text-blood',
   retired: 'text-slate-400',
-}
-
-function formatDuration(ms) {
-  const total = Math.floor((ms || 0) / 1000)
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  if (m <= 0) return `${s}s`
-  return `${m}m ${s}s`
 }
 
 // Inline list with a rune separator between entries, e.g. "A ✦ B ✦ C".
@@ -144,6 +137,28 @@ export function Section({ title, children }) {
   )
 }
 
+// A list that starts shut on a phone, where ten Trials and nine Boons in half
+// a narrow screen ran to 300px (issue 49). Same slim row as the log's.
+// `fold` is the media query under which it starts shut; none means always open.
+const PHONE = '(max-width: 767px)'
+const SHORT_PHONE = '(max-width: 767px) and (max-height: 760px)'
+
+function FoldSection({ title, count, fold, children }) {
+  const [open, setOpen] = useState(() => !fold || !window.matchMedia(fold).matches)
+  if (open) return <Section title={title}>{children}</Section>
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-expanded="false"
+      className="w-full flex items-center justify-between gap-2 text-left"
+    >
+      <span className="text-rune text-[10px] font-semibold uppercase tracking-[0.2em]">{title}</span>
+      <span className="text-[10px] text-slate-500 whitespace-nowrap">{count} · show</span>
+    </button>
+  )
+}
+
 function Stat({ label, value }) {
   return (
     <div className="flex flex-col">
@@ -156,16 +171,20 @@ function Stat({ label, value }) {
 // The run's final kit as a read-only card fan, in the same visual language
 // as the in-game "Your kit" view. Exported so the end-of-run screen can place
 // it in its own column instead of stacking it under the rest of the summary.
-export function EndingKitSection({ deck }) {
+export function EndingKitSection({ deck, fold = false }) {
   if (!deck || deck.length === 0) return null
   return (
-    <Section title={`Ending kit · ${deck.length} cards`}>
+    <FoldSection
+      title={fold && window.matchMedia(SHORT_PHONE).matches ? 'Kit' : `Ending kit · ${deck.length} cards`}
+      count={deck.length}
+      fold={fold ? SHORT_PHONE : null}
+    >
       <CardSuitFan cards={deck} readOnly />
-    </Section>
+    </FoldSection>
   )
 }
 
-export function RunSummary({ record, showDeck = true }) {
+export function RunSummary({ record, showDeck = true, fold = false }) {
   if (!record) return null
   const {
     outcome, sigilsEarned, sigilTarget, mode, ascension, ascensionName,
@@ -205,21 +224,21 @@ export function RunSummary({ record, showDeck = true }) {
       </div>
 
       {themesFaced?.length > 0 && (
-        <Section title="Trials faced">
+        <FoldSection title="Trials faced" count={themesFaced.length} fold={fold ? PHONE : null}>
           <ThemeList themes={themesFaced} />
-        </Section>
+        </FoldSection>
       )}
 
       {boons?.length > 0 && (
-        <Section title="Boons">
+        <FoldSection title="Boons" count={boons.length} fold={fold ? PHONE : null}>
           <BoonList boons={boons} />
-        </Section>
+        </FoldSection>
       )}
 
       {bossesDefeated?.length > 0 && (
-        <Section title="Bosses defeated">
+        <FoldSection title="Bosses defeated" count={bossesDefeated.length} fold={fold ? PHONE : null}>
           <RuneList items={bossesDefeated.map(b => b.name)} />
-        </Section>
+        </FoldSection>
       )}
 
       {showDeck && <EndingKitSection deck={deck} />}

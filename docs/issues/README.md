@@ -1,6 +1,6 @@
 # Launch-readiness backlog
 
-46 issues, scoped against one milestone: **sending the game to the first batch of
+50 issues, scoped against one milestone: **sending the game to the first batch of
 users.** Issues 01–25 came from a read-only audit of the codebase, API layer, and
 markdown docs; issue 26 surfaced when the full test suite was actually run, and
 issue 28 came from playing it. **Issues 29–36 came from a second full read on
@@ -18,6 +18,7 @@ the part of 40's seed plan Joey approved: play a seed from run history, and
 the seed on screen during a descent. **Issue 42** is the Daily Descent.
 **Issues 43–46 came from the production check of 2026-11-11** (issue 13), the
 first time the Daily and the name rules ran against the real database.
+**Issues 47–50 came from Joey playing the installed app (2026-11-29).**
 
 Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 
@@ -29,7 +30,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/audio.test.js` | vitest | 13 pass |
 | `test/pseudonym.test.js` | vitest | 6 pass |
 | `test/combat.test.js` | vitest | 78 pass |
-| `test/lifecycle.test.js` | vitest | 57 pass |
+| `test/lifecycle.test.js` | vitest | 58 pass |
 | `test/dedupeKeys.test.js` | vitest | 40 pass |
 | `test/sanctuary.test.js` | vitest | 40 pass |
 | `test/history.test.js` | vitest | 37 pass |
@@ -40,7 +41,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/leaderboard.handler.test.js` | vitest | 33 pass |
 | `test/merge.profiles.test.js` | vitest | 14 pass |
 | `test/save.handler.test.js` | vitest | 14 pass |
-| `test/stats.handler.test.js` | vitest | 14 pass |
+| `test/stats.handler.test.js` | vitest | 18 pass |
 | `test/feedback.handler.test.js` | vitest | 14 pass |
 | `test/schemaRetry.test.js` | vitest | 8 pass |
 | `test/auth.handler.test.js` | vitest | 11 pass |
@@ -51,7 +52,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/boardFreshness.test.js` | vitest | 6 pass |
 | `test/leaderboard.test.js` | vitest | 5 pass |
 | `test/designDocs.test.js` | vitest | 15 pass |
-| `test/audioSession.test.js` | vitest | 4 pass |
+| `test/audioSession.test.js` | vitest | 11 pass |
 | `test/profileShape.test.js` | vitest | 16 pass |
 | `test/nameSync.test.js` | vitest | 15 pass |
 | `test/analyticsEvents.test.js` | vitest | 16 pass |
@@ -78,12 +79,28 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `dev-tools-gate.prod.spec.js` | prod | 6 pass |
 | `error-boundary.prod.spec.js` | prod | 8 pass |
 | `mobile-responsive.spec.js` | dev | 31 pass |
-| `visual/mobile-no-scroll.spec.js` | dev | 35 pass |
+| `visual/mobile-no-scroll.spec.js` | dev | 162 pass |
+| `visual/safe-area.spec.js` | dev | 41 pass |
+| `visual/opening-and-outcome-fit.spec.js` | dev | 75 pass |
+| `visual/audio-sharing.spec.js` | dev | 2 pass |
+| `visual/run-clock.spec.js` | dev | 11 pass |
 | `visual/device-lab.spec.js` | dev | 4 pass |
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 814 unit + 245 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 861 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-12-08** on issue 52 (+5 unit: 4 in `stats.handler`, 1 in
+`lifecycle`), lint and build clean. `play-seed-from-history`'s same-version
+test had been failing on `main` since the 0.5 bump (its fixture hardcoded
+0.4); the fixture now uses `GAME_VERSION`. That spec was re-run alone after
+the fix rather than the whole suite.
+**Re-measured 2026-11-30** on issue 51 (+32 unit in `runClock`, +11 e2e in
+`visual/run-clock.spec.js`), lint and build clean.
+**Re-measured 2026-11-29** on issues 47–50 (+7 unit in `audioSession`; +127 e2e
+in `mobile-no-scroll`, +118 in three new specs), lint and build clean. Two old
+tests changed: `itch-build` needed a shorter frame now the opening visit fits
+600px, and a class-name check in `mobile-responsive-simple` became a check of
+what the class does.
 **Re-measured 2026-11-28** (+9 unit: 8 in the new `schemaRetry`, 1 in
 `feedback.handler`), lint and build clean. The `feedback.handler` failures noted
 below were the rate limiter's 1% sweep adding a query to an exact count; that
@@ -482,6 +499,13 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [44](44-board-description-anonymous.md) | The board says unnamed runs are listed as Anonymous; they go up under the assigned name | copy | S | **done** |
 | [45](45-board-stale-after-run.md) | Right after a run, the board can still show your previous best | product | S | **done** |
 | [46](46-daily-hidden-from-new-players.md) | A brand-new player cannot see the Daily Descent until the tutorial is skipped | product | S | **done** |
+| [47](47-ios-installed-safe-area.md) | Installed on iOS, the status bar covers the top bar | mobile | M | **done** |
+| [48](48-opening-visit-scrolls.md) | Starting a new game scrolls since the seed and Daily panels were added | mobile | M | **done** |
+| [49](49-outcome-scrolls.md) | The end-of-game screen scrolls because of the share panel | mobile | M | **done** |
+| [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
+| [51](51-run-time-counts-time-away.md) | A run's time counts time away from the game, and shows as hundreds of minutes | product | M | **done** |
+| [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | done |
+| [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | open |
 
 ### P3 — quality, performance, accessibility
 
@@ -511,7 +535,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 
 ## Pick order
 
-No issues are open: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
+**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is open** (the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11): next pick. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —
 it beats any largest-effort-first default, including an unattended run's.
 

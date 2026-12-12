@@ -100,7 +100,7 @@ function load() {
     const frame = document.createElement('iframe')
     frame.width = vp.width
     frame.height = vp.height
-    frame.src = `/?lab=${Date.now()}`
+    frame.src = `/?lab=${Date.now()}${vp.touch ? '&touch' : ''}`
     const verdict = document.createElement('div')
     verdict.className = 'verdict'
     verdict.textContent = 'loading…'

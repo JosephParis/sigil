@@ -17,13 +17,15 @@ const LEADERBOARD_API = '/api/leaderboard'
 export const ANONYMOUS_NAME = 'Anonymous'
 
 // mm:ss, the conventional shape for a time to beat. Hours are rare but a long
-// grind shouldn't render as "97:41", so they get their own segment.
+// grind shouldn't render as "97:41", so they get their own segment, and days do too.
 export function formatTime(ms) {
   const total = Math.max(0, Math.floor((ms || 0) / 1000))
-  const h = Math.floor(total / 3600)
+  const d = Math.floor(total / 86400)
+  const h = Math.floor((total % 86400) / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = total % 60
   const pad = n => String(n).padStart(2, '0')
+  if (d > 0) return `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
 }
 

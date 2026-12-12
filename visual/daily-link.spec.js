@@ -32,7 +32,8 @@ test.describe('the Daily link (issue 46)', () => {
     await open(page, '/?daily')
     await expect(page.getByTestId('daily-date')).toBeVisible()
     await expect(page.getByTestId('opening-seed')).toHaveText(formatSeed(TODAY_SEED))
-    await expect(page.getByRole('button', { name: 'Skip tutorial' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'More options' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Skip tutorial' })).toHaveCount(0)
 
     const state = await saved(page)
     expect(state.daily).toBe(TODAY)
@@ -45,7 +46,8 @@ test.describe('the Daily link (issue 46)', () => {
 
   test('a first visit without it still opens the tutorial', async ({ page }) => {
     await open(page, '/')
-    await expect(page.getByRole('button', { name: 'Skip tutorial' })).toBeVisible()
+    await page.getByRole('button', { name: 'More options' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Skip tutorial' })).toBeVisible()
     expect((await saved(page))?.daily ?? null).toBeNull()
   })
 

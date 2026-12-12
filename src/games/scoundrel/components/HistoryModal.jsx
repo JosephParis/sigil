@@ -114,11 +114,11 @@ export function HistoryModal({ open, onClose, user, onPlaySeed }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="panel max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 my-4 sm:my-auto relative shadow-2xl"
+        className="panel max-w-3xl w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 sm:p-8 my-4 sm:my-auto relative shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <button

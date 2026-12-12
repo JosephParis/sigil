@@ -500,6 +500,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
 | [51](51-run-time-counts-time-away.md) | A run's time counts time away from the game, and shows as hundreds of minutes | product | M | **done** |
 | [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | done |
+| [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | open |
 
 ### P3 — quality, performance, accessibility
 
@@ -529,7 +530,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 
 ## Pick order
 
-**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). No issue is open. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
+**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is open** (the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11): next pick. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —
 it beats any largest-effort-first default, including an unattended run's.
 

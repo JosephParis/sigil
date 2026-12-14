@@ -58,6 +58,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/analyticsEvents.test.js` | vitest | 16 pass |
 | `test/flags.test.js` | vitest | 5 pass |
 | `test/seed.test.js` | vitest | 53 pass |
+| `test/syncFlush.test.js` | vitest | 10 pass |
 | `visual/copy-accuracy.spec.js` | dev | 22 pass |
 | `visual/seeds.spec.js` | dev | 7 pass |
 | `visual/seed-challenges.spec.js` | dev | 9 pass |
@@ -84,11 +85,19 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/opening-and-outcome-fit.spec.js` | dev | 75 pass |
 | `visual/audio-sharing.spec.js` | dev | 2 pass |
 | `visual/run-clock.spec.js` | dev | 11 pass |
+| `visual/unload-sync.spec.js` | dev | 2 pass |
 | `visual/device-lab.spec.js` | dev | 4 pass |
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 861 unit + 501 e2e passed, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 938 unit + 519 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-12-14** on issue 53 (+10 unit in the new `syncFlush`, +2 e2e
+in the new `visual/unload-sync.spec.js`), lint and build clean. The full e2e
+run (517 before the new spec) passed 511. Of the rest: `audio-sharing`'s one
+failure came from a hot reload mid-run and passed alone; `seed-boards`' stale
+Daily test had failed on `main` since #35 (its pattern read the Dismiss
+button's glyph) and is fixed; `device-lab`'s three failed on `page.goto`
+timeouts, and two of them again alone, the known flake.
 **Re-measured 2026-12-08** on issue 52 (+5 unit: 4 in `stats.handler`, 1 in
 `lifecycle`), lint and build clean. `play-seed-from-history`'s same-version
 test had been failing on `main` since the 0.5 bump (its fixture hardcoded
@@ -253,6 +262,8 @@ the seed shows in the desktop descent sidebar).
 attempts, a daily board ranked by sigils then time; its prod checks are on 13).
 **40** (what a seed promises is in `DESIGN.md` §7 and held by tests over a full
 run, every ascension, special monsters on and off, and card by card).
+**53** (the tab-hide cloud sync fits the browser's 64 KB keepalive cap with
+any amount of history, and sends nothing when no sync is pending).
 
 **All P0 blockers are closed.** Live at **https://sigildeck.com** since
 2026-08-06, with the privacy mailbox, auth and DNS all verified against the
@@ -505,7 +516,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [50](50-audio-stops-other-apps.md) | Game audio stops the music or podcast a player has on, on iOS | audio | M | **done** |
 | [51](51-run-time-counts-time-away.md) | A run's time counts time away from the game, and shows as hundreds of minutes | product | M | **done** |
 | [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | done |
-| [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | open |
+| [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | done |
 
 ### P3 — quality, performance, accessibility
 
@@ -535,7 +546,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 
 ## Pick order
 
-**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is open** (the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11): next pick. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
+**52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is done** (2026-12-14, the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11). Nothing is open. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —
 it beats any largest-effort-first default, including an unattended run's.
 

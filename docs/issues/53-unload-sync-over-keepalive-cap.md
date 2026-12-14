@@ -4,7 +4,8 @@ title: "The tab-hide cloud sync fails silently once a player has about 30 runs"
 priority: P2
 area: bug
 effort: S
-status: open
+status: done
+branch: dawn/2026-12-14
 ---
 
 Found by the unattended audit of 2026-12-11 (read-only; no code changed).
@@ -46,9 +47,36 @@ Found by the unattended audit of 2026-12-11 (read-only; no code changed).
 
 ## Acceptance criteria
 
-- [ ] With 200 stored runs, the body `flushSync` sends is under 64 KB
-- [ ] A flush with no pending sync sends nothing
-- [ ] The server still converges: a trimmed flush never removes stored runs
-- [ ] `test/` covers the size bound and the no-pending case
+- [x] With 200 stored runs, the body `flushSync` sends is under 64 KB
+- [x] A flush with no pending sync sends nothing
+- [x] The server still converges: a trimmed flush never removes stored runs
+- [x] `test/` covers the size bound and the no-pending case
 
 GAME_VERSION unchanged: this changes sync delivery, not balance.
+
+## Resolution (2026-12-14, unattended)
+
+- `buildSyncBody` in `src/utils/cloudSync.js` builds the request. An
+  ordinary sync still sends every run. A keepalive one keeps the newest runs
+  that fit `KEEPALIVE_BODY_BUDGET` (48 KB, not 60: the run mirror's
+  `historyStore.reconcile` drain is keepalive on the same event and shares
+  the 64 KB). If an empty history still does not fit (an outsized active
+  save) it sends the full snapshot without keepalive instead of throwing.
+- `flushSync` sends only when a sync is pending: one waiting on its
+  debounce, or a debounced one still in flight as an ordinary request,
+  which an unload would cancel. A second flush (pagehide after
+  visibilitychange) finds nothing pending and sends nothing.
+- A leaderboard-name change now schedules a sync itself (`index.jsx`
+  subscribes to `settings`). It moves no game state, so before this it only
+  reached the server through the old unconditional tab-hide flush, which
+  the no-pending rule would otherwise have taken away.
+- `visual/unload-sync.spec.js` (2 tests) drives the running app: a close
+  with nothing pending sends nothing, and a rename then close sends one
+  request under the cap carrying the new name and the newest run. The second
+  fails with the `settings` subscription removed.
+- `test/syncFlush.test.js` (10 tests): the 200-run bound, newest-first
+  trimming, the no-keepalive fallback, server convergence through
+  `mergeProfiles`, and the flush cases.
+- Not checked against a real `/api/save`: the spec answers the route
+  itself, and Playwright does not expose the `keepalive` flag, so the cap is
+  held by body size (measured against the browsers on 12-11).

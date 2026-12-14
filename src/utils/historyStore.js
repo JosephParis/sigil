@@ -86,6 +86,13 @@ function readRaw(accountId) {
   }
 }
 
+// Whether this player's history holds a finished attempt at one day's Daily
+// Descent. Synchronous, read straight from storage: the leaderboard asks it
+// once as it opens, to pick which board to show first.
+export function hasDailyRun(accountId, date) {
+  return Boolean(date) && readRaw(accountId).some(r => r?.daily === date)
+}
+
 function writeRaw(accountId, records) {
   try {
     const trimmed = records.slice(-MAX_RUNS)

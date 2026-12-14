@@ -17,6 +17,9 @@
 // A run with no seed (an old save, or a test that passes its own rng) falls
 // back to state.rng exactly as before.
 
+import { SIGIL_TARGET } from './constants.js'
+import { formatTime } from '../../utils/leaderboard.js'
+
 // Crockford base32: no I, L, O or U, so a code read aloud or copied by hand
 // cannot be misread. 8 characters is 32^8, about a trillion seeds.
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
@@ -158,12 +161,38 @@ export function playRoll(state) {
 // seconds, `by` the sharer's leaderboard name. Both are the sharer's own
 // claim, shown only to whoever opens the link; the seed board is where times
 // are checked against what the server actually recorded.
+//
+// `s` is how many sigils the run set, so a death can be a challenge too: the
+// friend's mark is then sigils first, then time, as the daily board ranks.
+// A link without `s` (issue 39's) was always a victory.
 export function seedLink(seed, version, origin = globalThis.location?.origin || '', challenge = null) {
   const params = new URLSearchParams({ seed: formatSeed(seed) })
   if (version) params.set('v', version)
-  if (challenge?.durationMs > 0) params.set('t', String(Math.round(challenge.durationMs / 1000)))
-  if (challenge?.by) params.set('by', challenge.by)
+  setChallengeParams(params, challenge)
   return `${origin}/?${params.toString()}`
+}
+
+// A challenge on today's Daily: /?daily&d=<date>&t=..&s=..&by=... The date
+// pins it to the day it was set, since a bare /?daily means whatever today's
+// is; opened on a later day, the link still plays that day's Daily, without a
+// time that was set on another dungeon. With no challenge this is dailyLink.
+export function dailyChallengeLink(date, challenge, origin = globalThis.location?.origin || '') {
+  const params = new URLSearchParams()
+  if (isDailyDate(date)) params.set('d', date)
+  setChallengeParams(params, challenge)
+  if (!params.has('t')) return dailyLink(origin)
+  return `${origin}/?daily&${params.toString()}`
+}
+
+function setChallengeParams(params, challenge) {
+  if (!(challenge?.durationMs > 0)) return
+  params.set('t', String(Math.round(challenge.durationMs / 1000)))
+  if (validSigils(challenge.sigils)) params.set('s', String(challenge.sigils))
+  if (challenge.by) params.set('by', challenge.by)
+}
+
+function validSigils(n) {
+  return Number.isInteger(n) && n >= 0 && n <= SIGIL_TARGET
 }
 
 // The challenge a run carries, if it is for the seed being played.
@@ -180,9 +209,84 @@ const MAX_CHALLENGE_SECONDS = 10 * 60 * 60
 // Read a challenge off a link's params, or null when it does not carry a
 // usable one. A name with no time is not a challenge; a time with no name is
 // (the sharer may have played unlisted).
+//
+// `s` is kept only as a whole number from 0 to the sigil target; anything else
+// is dropped and the link reads as an older one, a time with no sigil count.
 export function parseChallenge(params) {
   const t = Number.parseInt(params.get('t') ?? '', 10)
   if (!Number.isFinite(t) || t <= 0 || t > MAX_CHALLENGE_SECONDS) return null
   const by = String(params.get('by') ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_CHALLENGER_NAME).trim()
-  return { durationMs: t * 1000, by: by || null }
+  const challenge = { durationMs: t * 1000, by: by || null }
+  const rawSigils = params.get('s')
+  const sigils = rawSigils !== null && /^\d{1,2}$/.test(rawSigils) ? Number(rawSigils) : null
+  if (validSigils(sigils)) challenge.sigils = sigils
+  return challenge
+}
+
+// The challenge on a /?daily link, or null. Only one set on `today` counts:
+// the Daily the link opens is always today's.
+export function parseDailyChallenge(params, today = todayUtc()) {
+  if (params.get('d') !== today) return null
+  return parseChallenge(params)
+}
+
+// How many sigils a challenge's run set: an older link without a count was
+// always a victory.
+export function challengeSigils(challenge) {
+  return validSigils(challenge?.sigils) ? challenge.sigils : SIGIL_TARGET
+}
+
+export function challengerName(challenge) {
+  return challenge?.by || 'your friend'
+}
+
+// A time in a sentence: 2:31, not the board's column-aligned 02:31.
+export function spoken(ms) {
+  return formatTime(ms).replace(/^0(?=\d:)/, '')
+}
+
+export function sigilCount(n) {
+  return `${n} of ${SIGIL_TARGET} sigils`
+}
+
+// How the run went against the result it was challenged with. `mine` is the
+// sigils this run set (the target, for a win).
+//
+// Against a friend's win only a win counts, so those lines are about time.
+// Against a death, sigils come first. On the Daily a tie on sigils goes to
+// the faster run, as its board ranks. On a seed it does not: the seed board
+// ranks escapes alone, so two deaths on the same sigil are simply level.
+export function challengeVerdict(challenge, { won, mine, durationMs, daily = false }) {
+  const name = challengerName(challenge)
+  const theirs = spoken(challenge.durationMs)
+  const theirSigils = challengeSigils(challenge)
+  const stillThere = daily ? 'The Daily is still there.' : 'The seed is still there.'
+  if (theirSigils >= SIGIL_TARGET) {
+    if (!won) return `${name}’s ${theirs} stands. ${stillThere}`
+  } else {
+    if (mine > theirSigils) {
+      return won
+        ? `You escaped, past ${name}’s ${sigilCount(theirSigils)}.`
+        : `You went further than ${name}: ${mine} sigils to their ${theirSigils}.`
+    }
+    if (mine < theirSigils) return `${name}’s ${sigilCount(theirSigils)} stands. ${stillThere}`
+    if (!daily) return `You matched ${name}: ${sigilCount(theirSigils)} each.`
+  }
+  const diff = challenge.durationMs - durationMs
+  if (diff > 0) return `You beat ${name}’s ${theirs} by ${spoken(diff)}.`
+  if (diff === 0) return `Dead level with ${name}: ${theirs} each.`
+  return `${name} still holds it: ${theirs} to your ${spoken(durationMs)}.`
+}
+
+// A Daily challenge from another day, or null. The link still opens today's
+// Daily, and the player is told the friend's time was for a different dungeon.
+export function parseStaleDailyChallenge(params, today = todayUtc()) {
+  const date = params.get('d')
+  if (!isDailyDate(date) || date === today) return null
+  const challenge = parseChallenge(params)
+  return challenge ? { by: challenge.by, date } : null
+}
+
+export function staleDailyMessage({ by, date }) {
+  return `${by ? `${by}’s` : 'A friend’s'} challenge was for ${formatDaily(date)}’s Daily. Here’s today’s.`
 }

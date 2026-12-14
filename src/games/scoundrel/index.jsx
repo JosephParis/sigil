@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRun, retireRun, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS, ASCENSION_MAX, fixInscribedSuit } from './logic'
 import { TopBar, RetireModal, TutorialReplayModal } from './components/TopBar'
 import { CreditsModal, DevModal, SettingsModal } from './components/modals'
@@ -17,7 +17,7 @@ import {
   exchangeCredential, getSessionToken, clearSessionToken,
   syncNow, scheduleSync, flushSync,
 } from '../../utils/cloudSync'
-import { historyStore } from '../../utils/historyStore'
+import { historyStore, hasDailyRun } from '../../utils/historyStore'
 import { buildRunRecord } from './history'
 import { deviceSeed } from './assignedName'
 import { useRunAnalytics } from './analytics'
@@ -26,7 +26,10 @@ import { audio } from './audio'
 import { settings } from './settings'
 import { isTerminal, legacyPlayedMs, runKeyOf } from './runClock'
 import { useRunClock } from './useRunClock'
-import { newSeed, normalizeSeed, formatSeed, parseChallenge, dailySeed, todayUtc } from './seed'
+import {
+  newSeed, normalizeSeed, formatSeed, parseChallenge, parseDailyChallenge, parseStaleDailyChallenge, staleDailyMessage,
+  dailySeed, todayUtc, activeChallenge,
+} from './seed'
 import { GAME_VERSION } from './constants'
 
 // -- Save / load -------------------------------------------------------
@@ -219,19 +222,26 @@ function freshRun(sharedSeed = null, challenge = null) {
 // so an attempt begun at 23:58 UTC counts for that day. Entered, not minted:
 // a player who has seen the dungeon has a head start, so the main board
 // leaves dailies out, as it does any entered seed.
-function dailyRun(date = todayUtc()) {
+//
+// `challenge` is a friend's result on the day, from their link, or the one the
+// last attempt carried; it is kept only while it is for this day's seed.
+function dailyRun(date = todayUtc(), challenge = null) {
+  const seed = dailySeed(date)
   return createRun(Math.random, {
     tutorial: false,
     unlockedBoons: loadLibrary(),
     ascension: 0,
-    seed: dailySeed(date),
+    seed,
     seedChosen: true,
     daily: date,
+    challenge: challenge && (!challenge.seed || challenge.seed === seed) ? challenge : null,
   })
 }
 
 // A shared link: /?seed=K7Q2-M9XD&v=0.4, plus &t=<seconds>&by=<name> when it
-// is a challenge (issue 39). Read once per page load and taken out
+// is a challenge (issue 39), and &s=<sigils> when the run that set it died.
+// /?daily&d=<date>&t=..&s=..&by=.. is a challenge on that day's Daily, kept
+// only when the day is today. Read once per page load and taken out
 // of the address bar, so a reload does not try to start the run again. Cached
 // at module scope because StrictMode runs state initializers twice, and the
 // second read would find the address bar already cleaned. Other params (the
@@ -245,10 +255,12 @@ function takeLaunchLink() {
     const raw = params.get('seed')
     // /?daily opens today's Daily (issue 46). It wins over a seed in the same
     // link: it is the more specific ask, and both cannot be played at once.
-    if (params.has('daily')) launchLink = { daily: true }
+    if (params.has('daily')) {
+      launchLink = { daily: true, challenge: parseDailyChallenge(params), stale: parseStaleDailyChallenge(params) }
+    }
     else if (raw === null) return launchLink
     else launchLink = { seed: normalizeSeed(raw), version: params.get('v'), challenge: parseChallenge(params) }
-    for (const key of ['daily', 'seed', 'v', 't', 'by']) params.delete(key)
+    for (const key of ['daily', 'seed', 'v', 't', 's', 'by', 'd']) params.delete(key)
     const qs = params.toString()
     window.history.replaceState(
       window.history.state, '',
@@ -294,7 +306,9 @@ function openingGame() {
     }
     // Past the tutorial for this run only, as a seed link is: the player came
     // for the Daily. The tutorial is still waiting for their next own run.
-    return { game: dailyRun(), notice: null }
+    // A challenge set on another day's Daily is not carried over, but the
+    // player is told why their friend's time is missing.
+    return { game: dailyRun(todayUtc(), link.challenge), notice: null, staleDaily: link.stale || null }
   }
   if (!link.seed) {
     return { game: saved || freshRun(), notice: 'That link’s seed could not be read, so this is your own dungeon.' }
@@ -320,6 +334,9 @@ export default function Scoundrel() {
   const [opening] = useState(openingGame)
   const [game, setGameState] = useState(opening.game)
   const [seedNotice, setSeedNotice] = useState(opening.notice)
+  // A friend's Daily challenge link from another day: said on the Daily panel
+  // until dismissed.
+  const [staleDaily, setStaleDaily] = useState(opening.staleDaily || null)
   // The link notice is about the screen the player landed on. Once the run
   // moves on (they descend, or finish the run they were told about) it has
   // been read, and on a phone the descent has no room to spare for it.
@@ -343,7 +360,12 @@ export default function Scoundrel() {
   const [leaderboardSeed, setLeaderboardSeed] = useState(null)
   // Set when it was opened for one day's Daily Descent (issue 42).
   const [leaderboardDaily, setLeaderboardDaily] = useState(null)
-  const closeLeaderboard = () => { setLeaderboardOpen(false); setLeaderboardSeed(null); setLeaderboardDaily(null) }
+  // The name on the challenge link the player came in on, when it was opened
+  // from that challenge: the board marks that player's row.
+  const [leaderboardInviter, setLeaderboardInviter] = useState(null)
+  const closeLeaderboard = () => {
+    setLeaderboardOpen(false); setLeaderboardSeed(null); setLeaderboardDaily(null); setLeaderboardInviter(null)
+  }
   const [homeOpen, setHomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -641,6 +663,29 @@ export default function Scoundrel() {
     return null
   }
 
+  // From the opening visit: the run's seed board, or the Daily's (today's,
+  // unless this run is a daily begun on another day), with the friend who sent
+  // the challenge link marked.
+  // A go at today's Daily, finished or under way, opens the board on its tab.
+  // Read from history once per opening, not on every render.
+  const boardAccount = user?.sub || 'guest'
+  const playedToday = useMemo(() => {
+    if (!leaderboardOpen) return false
+    const today = todayUtc()
+    return game.daily === today || hasDailyRun(boardAccount, today)
+  }, [leaderboardOpen, boardAccount, game.daily])
+
+  const openSeedBoard = () => {
+    setLeaderboardSeed(game.seed)
+    setLeaderboardInviter(activeChallenge(game)?.by || null)
+    setLeaderboardOpen(true)
+  }
+  const openDailyBoard = () => {
+    setLeaderboardDaily(game.daily || todayUtc())
+    setLeaderboardInviter(game.daily ? activeChallenge(game)?.by || null : null)
+    setLeaderboardOpen(true)
+  }
+
   const confirmRetire = () => {
     setGame(g => retireRun(g))
     setRetireOpen(false)
@@ -706,6 +751,8 @@ export default function Scoundrel() {
         user={user}
         seed={leaderboardSeed}
         daily={leaderboardDaily}
+        playedToday={playedToday}
+        inviter={leaderboardInviter}
         onClose={closeLeaderboard}
       />
       <HomeView
@@ -729,7 +776,7 @@ export default function Scoundrel() {
             <button onClick={() => setSeedNotice(null)} aria-label="Dismiss" className="text-slate-500 hover:text-parchment transition">✕</button>
           </div>
         )}
-        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} />}
+        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} onOpenSeedBoard={openSeedBoard} onOpenDailyBoard={openDailyBoard} staleDailyNotice={staleDaily ? staleDailyMessage(staleDaily) : null} onDismissStaleDaily={() => setStaleDaily(null)} />}
         {game.phase === 'descent' && <DescentView game={game} setGame={setGame} />}
         {(game.phase === 'gameover' || game.phase === 'victory') && (
           <OutcomeView
@@ -739,11 +786,11 @@ export default function Scoundrel() {
             // Same seed, and the same friend's time if there was one: a second
             // go is the point of a challenge.
             onReplaySeed={() => setGame(freshRun(game.seed, game.challenge))}
-            onOpenSeedBoard={() => { setLeaderboardSeed(game.seed); setLeaderboardOpen(true) }}
+            onOpenSeedBoard={openSeedBoard}
             // Another go at the Daily is always today's: an attempt that ran
             // past midnight UTC offers the new day's.
-            onPlayDaily={() => setGame(dailyRun())}
-            onOpenDailyBoard={() => { setLeaderboardDaily(game.daily); setLeaderboardOpen(true) }}
+            onPlayDaily={() => setGame(dailyRun(todayUtc(), game.challenge))}
+            onOpenDailyBoard={openDailyBoard}
           />
         )}
       </main>

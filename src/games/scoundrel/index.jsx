@@ -436,8 +436,16 @@ export default function Scoundrel() {
     scheduleSync(user?.sub)
   }, [game, ascensionUnlocked, user])
 
+  // A leaderboard-name change is synced state that moves no game state, so it
+  // schedules its own sync: the tab-hide flush only sends a pending one.
+  useEffect(() => {
+    const unsubscribe = settings.subscribe(() => scheduleSync(user?.sub))
+    return () => { unsubscribe() }
+  }, [user])
+
   // Flush a pending sync when the tab is hidden or closed so the last few
-  // actions of a session are not lost before the debounce fires.
+  // actions of a session are not lost before the debounce fires. It sends
+  // nothing when no sync is pending, and fits the keepalive cap (issue 53).
   useEffect(() => {
     if (!user?.sub) return
     const flush = () => flushSync(user.sub)

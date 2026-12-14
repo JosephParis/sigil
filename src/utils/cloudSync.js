@@ -272,6 +272,53 @@ export async function exchangeCredential(credential) {
 }
 
 let pendingTimer = null
+// The debounced sync whose response has not come back yet, if any.
+let unconfirmed = null
+
+// Browsers cap keepalive request bodies at 64 KB, counted across every
+// keepalive request the page has in flight, and refuse a larger one outright
+// (Chromium "Failed to fetch", WebKit "Load failed"). The tab-hide drain of the
+// run mirror (historyStore.reconcile) is keepalive too and fires on the same
+// event, so the save sync stays well under the cap to leave it room.
+export const KEEPALIVE_BODY_BUDGET = 48 * 1024
+
+function byteLength(text) {
+  return new TextEncoder().encode(text).length
+}
+
+/**
+ * The request body for one sync, and whether it can travel as keepalive.
+ *
+ * A normal sync sends the whole snapshot. A keepalive one (tab hide / unload)
+ * must fit KEEPALIVE_BODY_BUDGET, and a player with ~30 runs of history is
+ * already past it, so it keeps only the newest runs that fit. Nothing is lost:
+ * the server unions history by run key (api/_lib/merge.js), so runs left out
+ * stay stored, and every ordinary sync still sends them all. Only when even an
+ * empty history does not fit (an outsized active save) does it give up on
+ * keepalive and send the full snapshot as a normal request, which may not
+ * survive the unload but no longer throws before it starts.
+ */
+export function buildSyncBody(accountId, { keepalive = false } = {}) {
+  const snapshot = snapshotLocalState(accountId)
+  const encode = history => JSON.stringify({ data: { ...snapshot, history } })
+  const full = encode(snapshot.history)
+  if (!keepalive || byteLength(full) <= KEEPALIVE_BODY_BUDGET) return { body: full, keepalive }
+
+  const history = (Array.isArray(snapshot.history) ? snapshot.history : [])
+    .slice()
+    .sort((x, y) => (x?.startedAt || 0) - (y?.startedAt || 0))
+  const newest = n => (n > 0 ? history.slice(-n) : [])
+  if (byteLength(encode([])) > KEEPALIVE_BODY_BUDGET) return { body: full, keepalive: false }
+  // Largest n whose body fits: fits(0) holds, fits(history.length) does not.
+  let lo = 0
+  let hi = history.length
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (byteLength(encode(newest(mid))) <= KEEPALIVE_BODY_BUDGET) lo = mid
+    else hi = mid
+  }
+  return { body: encode(newest(lo)), keepalive: true }
+}
 
 /**
  * Push the local snapshot, merge server-side, and apply the result locally. The
@@ -282,11 +329,12 @@ export async function syncNow(accountId, { keepalive = false } = {}) {
   const token = getSessionToken()
   if (!token || !accountId) return null
   try {
+    const request = buildSyncBody(accountId, { keepalive })
     const res = await fetch(SAVE_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ data: snapshotLocalState(accountId) }),
-      keepalive,
+      body: request.body,
+      keepalive: request.keepalive,
     })
     if (res.status === 401) {
       // Session expired or secret rotated: drop it so the app reverts cleanly to
@@ -308,15 +356,32 @@ export function scheduleSync(accountId) {
   if (pendingTimer) clearTimeout(pendingTimer)
   pendingTimer = setTimeout(() => {
     pendingTimer = null
-    syncNow(accountId)
+    // An ordinary request is cancelled if the page unloads under it, so until
+    // it settles a flush still has something to carry.
+    const request = syncNow(accountId)
+    unconfirmed = request
+    request.finally(() => { if (unconfirmed === request) unconfirmed = null })
   }, SYNC_DEBOUNCE_MS)
 }
 
-/** Flush any pending debounced sync immediately (e.g. on tab hide/unload). */
+/** True while a change has not yet been handed to a request that will land. */
+export function hasPendingSync() {
+  return !!pendingTimer || !!unconfirmed
+}
+
+/**
+ * Send a pending debounced sync now (tab hide / unload), as keepalive so it can
+ * outlive the page. That covers a sync still waiting on its debounce and one
+ * already in flight as an ordinary request, which an unload would cancel.
+ * With neither there is nothing to send: every change schedules a sync, so the
+ * server already has this device's state. That also keeps the usual
+ * visibilitychange + pagehide pair on close from sending two snapshots that
+ * compete for the same keepalive allowance.
+ */
 export function flushSync(accountId) {
-  if (pendingTimer) {
-    clearTimeout(pendingTimer)
-    pendingTimer = null
-  }
+  if (!hasPendingSync()) return Promise.resolve(null)
+  if (pendingTimer) clearTimeout(pendingTimer)
+  pendingTimer = null
+  unconfirmed = null
   return syncNow(accountId, { keepalive: true })
 }

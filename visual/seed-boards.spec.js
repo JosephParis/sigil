@@ -185,7 +185,8 @@ test.describe('seed boards', () => {
     await expect(page.getByTestId('daily-date')).toBeVisible()
     await expect(page.getByTestId('challenge-target')).toHaveCount(0)
     const notice = page.getByTestId('daily-stale-challenge')
-    await expect(notice).toHaveText(/^Cassandra’s challenge was for .*2020.*’s Daily\. Here’s today’s\.$/)
+    // The copy only: the notice also holds the ✕ of its Dismiss button.
+    await expect(notice.locator('span').first()).toHaveText(/^Cassandra’s challenge was for .*2020.*’s Daily\. Here’s today’s\.$/)
     await notice.getByRole('button', { name: 'Dismiss' }).click()
     await expect(notice).toHaveCount(0)
   })

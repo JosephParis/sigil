@@ -16,7 +16,7 @@ import { AscensionPickerPanel, AscensionBadge } from './ascensions'
 import { audio } from '../audio'
 import { rankLabel, SUIT_GLYPH } from '../logic'
 
-export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily }) {
+export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily, onOpenSeedBoard, onOpenDailyBoard, staleDailyNotice = null, onDismissStaleDaily }) {
   const isOpeningVisit = game.sigilsEarned === 0
   const needsBoon = !isOpeningVisit && !game.boonChosen && game.boonOffers.length > 0
   // Sequence is boon → forge edits → descend. The Forge grants a batch of edits
@@ -86,13 +86,22 @@ export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateS
         {game.seed && (
           <div className={`grid gap-3 ${daily || !onPlayDaily ? '' : 'md:grid-cols-2'}`}>
             {onPlayDaily && (
-              <DailyPanel game={game} onPlayDaily={onPlayDaily} onLeaveDaily={onLeaveDaily} />
+              <DailyPanel
+                game={game}
+                challenge={daily ? activeChallenge(game) : null}
+                onPlayDaily={onPlayDaily}
+                onLeaveDaily={onLeaveDaily}
+                onOpenDailyBoard={onOpenDailyBoard}
+                staleNotice={daily ? staleDailyNotice : null}
+                onDismissStale={onDismissStaleDaily}
+              />
             )}
             {!daily && (
               <SeedPanel
                 seed={game.seed}
                 chosen={game.seedChosen}
                 challenge={activeChallenge(game)}
+                onOpenSeedBoard={onOpenSeedBoard}
                 onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}
               />
             )}

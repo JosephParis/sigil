@@ -74,10 +74,11 @@ test.describe('seed challenges', () => {
     await expect(page.getByTestId('challenge-verdict')).toHaveText(/^Cassandra still holds it: 14:00 to your 20:0\d\.$/)
   })
 
-  test('a death leaves the time standing, and offers no dare', async ({ page }) => {
+  test('a death leaves a winning time standing, and still dares a friend with its sigils', async ({ page }) => {
     await finishedRun(page, { phase: 'gameover', minutes: 5, challenge: { durationMs: 14 * MIN, by: null } })
     await expect(page.getByTestId('challenge-verdict')).toHaveText('your friend’s 14:00 stands. The seed is still there.')
-    await expect(page.getByRole('button', { name: 'Challenge a friend' })).toHaveCount(0)
+    // The fixture died with sigils set, which is a result worth daring someone with.
+    await expect(page.getByRole('button', { name: 'Challenge a friend' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Play this seed again' })).toBeVisible()
   })
 

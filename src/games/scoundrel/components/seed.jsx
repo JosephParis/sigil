@@ -1,10 +1,12 @@
 // Run seeds on screen (issue 38): see the seed, copy a link to it, and play
 // someone else's. The logic lives in seed.js; this file only shows it.
 import { useState } from 'react'
-import { formatSeed, normalizeSeed, seedLink, activeChallenge, formatDaily, todayUtc, dailyLink } from '../seed'
-import { GAME_VERSION } from '../constants'
+import {
+  formatSeed, normalizeSeed, seedLink, activeChallenge, formatDaily, todayUtc, dailyLink,
+  dailyChallengeLink, challengeSigils, challengerName, spoken, sigilCount, challengeVerdict,
+} from '../seed'
+import { GAME_VERSION, SIGIL_TARGET } from '../constants'
 import { IS_STANDALONE, HOME_URL } from '../../../buildTarget.js'
-import { formatTime } from '../../../utils/leaderboard'
 import { useEffectiveName, useAnonymous } from '../settings'
 
 // The standalone build runs inside a portal's iframe, on the portal's origin,
@@ -13,14 +15,74 @@ function shareUrl(seed, version, challenge = null) {
   return seedLink(seed, version || GAME_VERSION, IS_STANDALONE ? HOME_URL : undefined, challenge)
 }
 
-function challengerName(challenge) {
-  return challenge.by || 'your friend'
+// What a friend's link asks the player to beat, on the opening visit. A win
+// is a time to beat; a death is a sigil count to pass, then a time. `where`
+// names the dungeon ("this seed", "today’s Daily"). `onOpenBoard` adds a way
+// to the board, where the friend's row is what the server recorded rather
+// than what the link says.
+function ChallengeBanner({ challenge, where, onOpenBoard }) {
+  const name = challengerName(challenge)
+  const sigils = challengeSigils(challenge)
+  return (
+    <div className="mt-2 flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
+      <p className="text-[13px] text-parchment" data-testid="challenge-target">
+        {sigils >= SIGIL_TARGET
+          ? <>Beat {name}’s <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span> on {where}.</>
+          : <>{name} reached <span className="font-mono text-rune">{sigils}</span> of {SIGIL_TARGET} sigils in <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span>. Go further.</>}
+      </p>
+      {onOpenBoard && !IS_STANDALONE && (
+        <button
+          type="button"
+          onClick={onOpenBoard}
+          className="text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition"
+        >
+          See the board
+        </button>
+      )}
+    </div>
+  )
 }
 
-// A time in a sentence: 2:31, not the board's column-aligned 02:31.
-function spoken(ms) {
-  return formatTime(ms).replace(/^0(?=\d:)/, '')
+// "Challenge a friend": a link carrying this run's result, and a line to go
+// with it. The share sheet on phones, where a link goes to a chat app; the
+// clipboard everywhere else, or when the sheet is refused.
+function DareButton({ makeLink, text, className }) {
+  const name = useEffectiveName()
+  const anonymous = useAnonymous()
+  const [shareState, setShareState] = useState('idle')
+  const dare = async () => {
+    const url = makeLink(anonymous ? null : name)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Sigil', text, url })
+        setShareState('shared')
+        return
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`)
+      setShareState('copied')
+    } catch {
+      setShareState('failed')
+    }
+  }
+  return (
+    <button type="button" onClick={dare} className={className}>
+      {shareState === 'copied' ? 'Challenge copied'
+        : shareState === 'shared' ? 'Challenge sent'
+        : shareState === 'failed' ? 'Could not copy'
+        : 'Challenge a friend'}
+    </button>
+  )
 }
+
+// A death with no sigil is nothing to chase; any sigil, or a win, is.
+function canDare(won, sigils) {
+  return won || sigils > 0
+}
+
 
 // Copy the share link, falling back to the bare code where the clipboard is
 // unavailable (an insecure origin, or a browser that refuses the write).
@@ -132,7 +194,12 @@ const dailyBtn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 
 // daily: which day it is, and a way back to the player's own dungeon. The
 // day's seed is shown here rather than in SeedPanel, since it is not one to
 // swap for a friend's.
-export function DailyPanel({ game, onPlayDaily, onLeaveDaily }) {
+//
+// `challenge` is a friend's result on today's Daily, from their link.
+// `onOpenDailyBoard` opens today's board, or is absent where there is none.
+// `staleNotice` says a friend's challenge link was for another day's Daily.
+export function DailyPanel({ game, challenge = null, onPlayDaily, onLeaveDaily, onOpenDailyBoard, staleNotice = null, onDismissStale }) {
+  const boardLink = onOpenDailyBoard && !IS_STANDALONE
   if (game.daily) {
     return (
       <section className="panel panel-warm p-4" data-testid="daily-panel">
@@ -156,7 +223,27 @@ export function DailyPanel({ game, onPlayDaily, onLeaveDaily }) {
           Everyone plays this dungeon today, on default rules. Try it as often as you like
           {IS_STANDALONE ? '.' : '; your best attempt goes on the daily board.'} A new one opens at 00:00 UTC.
         </p>
-        <CopyDailyButton className="mt-1.5 text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition" />
+        {staleNotice && (
+          <div role="status" data-testid="daily-stale-challenge" className="mt-2 flex items-start justify-between gap-3 text-[12px] text-slate-300">
+            <span>{staleNotice}</span>
+            {onDismissStale && (
+              <button type="button" onClick={onDismissStale} aria-label="Dismiss" className="text-slate-500 hover:text-parchment transition">✕</button>
+            )}
+          </div>
+        )}
+        {challenge && <ChallengeBanner challenge={challenge} where="today’s Daily" onOpenBoard={onOpenDailyBoard} />}
+        <div className="mt-1.5 flex items-baseline gap-3 flex-wrap">
+          <CopyDailyButton className="text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition" />
+          {boardLink && !challenge && (
+            <button
+              type="button"
+              onClick={onOpenDailyBoard}
+              className="text-[12px] text-slate-400 hover:text-parchment underline underline-offset-2 transition"
+            >
+              Daily board
+            </button>
+          )}
+        </div>
       </section>
     )
   }
@@ -167,6 +254,18 @@ export function DailyPanel({ game, onPlayDaily, onLeaveDaily }) {
           <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Daily Descent</div>
           <p className="mt-1 text-[11px] text-slate-500 leading-snug">
             One dungeon for everyone today, ranked by sigils, then time.
+            {boardLink && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  onClick={onOpenDailyBoard}
+                  className="text-slate-400 hover:text-parchment underline underline-offset-2 transition"
+                >
+                  Daily board
+                </button>
+              </>
+            )}
           </p>
         </div>
         <button
@@ -184,17 +283,39 @@ export function DailyPanel({ game, onPlayDaily, onLeaveDaily }) {
 // End of a daily attempt: the day, another go, and the board. If the day has
 // turned over since the attempt began, the next go is the new day's Daily, and
 // the button says so.
-export function DailyOutcomePanel({ game, onPlayDaily, onOpenDailyBoard }) {
+//
+// A friend's challenge on the day gets a verdict, and while it is still the
+// same day the attempt can dare someone else (a link for another day's Daily
+// would open today's, a different dungeon).
+export function DailyOutcomePanel({ game, record, onPlayDaily, onOpenDailyBoard }) {
   if (!game.daily) return null
   const sameDay = todayUtc() === game.daily
   const sigils = game.sigilsEarned || 0
+  const won = game.phase === 'victory'
+  const challenge = activeChallenge(game)
+  const durationMs = record?.durationMs || 0
+  const mine = won ? SIGIL_TARGET : sigils
   return (
     <div className="mb-3 short:mb-2 sm:mb-4 max-w-md w-full flex flex-col items-center gap-2" data-testid="daily-outcome">
       <p className="text-[13px] text-parchment">
         Daily Descent, {formatDaily(game.daily)}: {sigils} {sigils === 1 ? 'sigil' : 'sigils'}.
         {sigils === 0 && ' Set one to make the board.'}
       </p>
+      {challenge && (
+        <p className="text-[13px] text-parchment" data-testid="challenge-verdict">
+          {challengeVerdict(challenge, { won, mine, durationMs, daily: true })}
+        </p>
+      )}
       <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
+        {sameDay && durationMs > 0 && canDare(won, mine) && (
+          <DareButton
+            className={`${dailyBtn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
+            makeLink={by => dailyChallengeLink(game.daily, { durationMs, sigils: mine, by }, IS_STANDALONE ? HOME_URL : undefined)}
+            text={won
+              ? `I escaped today’s Sigil Daily in ${spoken(durationMs)}. Can you beat it?`
+              : `I reached ${sigilCount(mine)} on today’s Sigil Daily in ${spoken(durationMs)}. Can you go further?`}
+          />
+        )}
         <button
           type="button"
           onClick={onPlayDaily}
@@ -222,7 +343,9 @@ export function DailyOutcomePanel({ game, onPlayDaily, onOpenDailyBoard }) {
 // Opening-visit panel: the seed this run will play, and a field to play a
 // friend's instead. Gone after the first descent, like the mode picker, since
 // the seed locks in when the dungeon is first rolled.
-export function SeedPanel({ seed, chosen, challenge = null, onEnter }) {
+//
+// `onOpenSeedBoard` puts a way to the seed's board under a friend's challenge.
+export function SeedPanel({ seed, chosen, challenge = null, onEnter, onOpenSeedBoard }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -260,10 +383,14 @@ export function SeedPanel({ seed, chosen, challenge = null, onEnter }) {
         </span>
         <CopySeedButton seed={seed} className="text-[12px]" />
       </div>
+      {/* The seed board lists escapes only, so a friend who died on the seed
+          is not on it: no way to the board for that challenge. */}
       {challenge && (
-        <p className="mt-2 text-[13px] text-parchment" data-testid="challenge-target">
-          Beat {challengerName(challenge)}’s <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span> on this seed.
-        </p>
+        <ChallengeBanner
+          challenge={challenge}
+          where="this seed"
+          onOpenBoard={challengeSigils(challenge) >= SIGIL_TARGET ? onOpenSeedBoard : null}
+        />
       )}
       <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
         {chosen
@@ -306,76 +433,36 @@ export function SeedPanel({ seed, chosen, challenge = null, onEnter }) {
   )
 }
 
-// How the run went against the time it was challenged with.
-function challengeVerdict(challenge, won, durationMs) {
-  const name = challengerName(challenge)
-  const theirs = spoken(challenge.durationMs)
-  if (!won) return `${name}’s ${theirs} stands. The seed is still there.`
-  const diff = challenge.durationMs - durationMs
-  if (diff > 0) return `You beat ${name}’s ${theirs} by ${spoken(diff)}.`
-  if (diff === 0) return `Dead level with ${name}: ${theirs} each.`
-  return `${name} still holds it: ${theirs} to your ${spoken(durationMs)}.`
-}
-
 // End-of-run block for a seeded run (issue 39): the result against a friend's
 // time, a link that dares someone to beat yours, another go at the same seed,
 // and that seed's board.
 export function SeedChallengePanel({ game, record, onReplaySeed, onOpenSeedBoard }) {
-  const name = useEffectiveName()
-  const anonymous = useAnonymous()
-  const [shareState, setShareState] = useState('idle')
   // A daily has its own panel (DailyOutcomePanel): its race is the daily
   // board, not a friend's time on the seed.
   if (!game.seed || game.tutorial || game.daily) return null
 
   const won = game.phase === 'victory'
   const challenge = activeChallenge(game)
-
-  const dare = async () => {
-    const url = shareUrl(game.seed, record.gameVersion, {
-      durationMs: record.durationMs,
-      by: anonymous ? null : name,
-    })
-    const text = `I escaped Sigil in ${spoken(record.durationMs)} on seed ${formatSeed(game.seed)}. Can you beat it?`
-    // The share sheet on phones, where a link goes to a chat app; the clipboard
-    // everywhere else, or when the sheet is refused.
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Sigil', text, url })
-        setShareState('shared')
-        return
-      } catch (err) {
-        if (err?.name === 'AbortError') return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`)
-      setShareState('copied')
-    } catch {
-      setShareState('failed')
-    }
-  }
+  const mine = won ? SIGIL_TARGET : (game.sigilsEarned || 0)
+  const durationMs = record.durationMs
 
   const btn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 short:max-md:text-[11px] transition'
   return (
     <div className="mb-3 short:mb-2 sm:mb-4 max-w-md w-full flex flex-col items-center gap-2" data-testid="seed-challenge">
       {challenge && (
         <p className="text-[13px] text-parchment" data-testid="challenge-verdict">
-          {challengeVerdict(challenge, won, record.durationMs)}
+          {challengeVerdict(challenge, { won, mine, durationMs })}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
-        {won && (
-          <button
-            type="button"
-            onClick={dare}
+        {durationMs > 0 && canDare(won, mine) && (
+          <DareButton
             className={`${btn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
-          >
-            {shareState === 'copied' ? 'Challenge copied'
-              : shareState === 'shared' ? 'Challenge sent'
-              : shareState === 'failed' ? 'Could not copy'
-              : 'Challenge a friend'}
-          </button>
+            makeLink={by => shareUrl(game.seed, record.gameVersion, { durationMs, sigils: mine, by })}
+            text={won
+              ? `I escaped Sigil in ${spoken(durationMs)} on seed ${formatSeed(game.seed)}. Can you beat it?`
+              : `I reached ${sigilCount(mine)} in ${spoken(durationMs)} on seed ${formatSeed(game.seed)}. Can you go further?`}
+          />
         )}
         <button
           type="button"

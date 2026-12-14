@@ -19,6 +19,8 @@ import {
   newSeed, normalizeSeed, formatSeed, streamFor, rngFor, playRoll, seedLink, SEED_LENGTH,
   parseChallenge, activeChallenge, MAX_CHALLENGER_NAME,
   dailySeed, isDailyDate, todayUtc, formatDaily, dailyLink,
+  dailyChallengeLink, parseDailyChallenge, challengeSigils, challengeVerdict,
+  parseStaleDailyChallenge, staleDailyMessage,
 } from '../src/games/scoundrel/seed'
 import { seededRng } from './support/state'
 
@@ -458,5 +460,134 @@ describe('challenges (issue 39)', () => {
 
   it('carries no challenge without a seed to pin it to', () => {
     expect(createRun(seededRng(1), { challenge: { durationMs: 1, by: 'C' } }).challenge).toBeNull()
+  })
+})
+
+describe('challenge results: sigils and the Daily', () => {
+  const params = q => new URLSearchParams(q)
+  const ORIGIN = 'https://sigildeck.com'
+
+  it('a win carries all ten sigils with its time', () => {
+    const url = new URL(seedLink(SEED, '0.4', ORIGIN, { durationMs: 872400, sigils: SIGIL_TARGET, by: 'Cassandra' }))
+    expect(url.searchParams.get('s')).toBe(String(SIGIL_TARGET))
+    expect(parseChallenge(url.searchParams)).toEqual({ durationMs: 872000, by: 'Cassandra', sigils: SIGIL_TARGET })
+  })
+
+  it('a death carries how far it got', () => {
+    const url = new URL(seedLink(SEED, '0.4', ORIGIN, { durationMs: 300000, sigils: 4, by: 'Cassandra' }))
+    expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
+    expect(url.searchParams.get('t')).toBe('300')
+    expect(url.searchParams.get('s')).toBe('4')
+    const c = parseChallenge(url.searchParams)
+    expect(c).toEqual({ durationMs: 300000, by: 'Cassandra', sigils: 4 })
+    expect(challengeSigils(c)).toBe(4)
+  })
+
+  it('reads an older link without a sigil count as a win', () => {
+    const c = parseChallenge(params('t=872&by=Cassandra'))
+    expect(c).toEqual({ durationMs: 872000, by: 'Cassandra' })
+    expect(challengeSigils(c)).toBe(SIGIL_TARGET)
+  })
+
+  it('drops a sigil count that is not a whole number from 0 to the target, keeping the time', () => {
+    for (const bad of ['-1', '11', '99', '4.5', 'abc', '', '1e1', ' 4', '004']) {
+      const c = parseChallenge(params(`t=600&s=${encodeURIComponent(bad)}`))
+      expect(c, bad).toEqual({ durationMs: 600000, by: null })
+    }
+    expect(parseChallenge(params('t=600&s=0')).sigils).toBe(0)
+    expect(parseChallenge(params('t=600&s=10')).sigils).toBe(10)
+    // A sigil count is not a challenge without a time.
+    expect(parseChallenge(params('s=4&by=Cassandra'))).toBeNull()
+  })
+
+  it('never writes a sigil count it would not read back', () => {
+    const url = new URL(seedLink(SEED, '0.4', ORIGIN, { durationMs: 60000, sigils: 12 }))
+    expect(url.searchParams.has('s')).toBe(false)
+  })
+
+  it('builds a Daily challenge pinned to its day, and a plain Daily link without one', () => {
+    const link = dailyChallengeLink('2026-12-13', { durationMs: 754000, sigils: 6, by: 'Cassandra' }, ORIGIN)
+    expect(link.startsWith(`${ORIGIN}/?daily&`)).toBe(true)
+    const url = new URL(link)
+    expect(url.searchParams.has('daily')).toBe(true)
+    expect(url.searchParams.has('seed')).toBe(false)
+    expect(url.searchParams.get('d')).toBe('2026-12-13')
+    expect(url.searchParams.get('t')).toBe('754')
+    expect(url.searchParams.get('s')).toBe('6')
+    expect(url.searchParams.get('by')).toBe('Cassandra')
+    expect(dailyChallengeLink('2026-12-13', null, ORIGIN)).toBe(dailyLink(ORIGIN))
+  })
+
+  it('keeps a Daily challenge only on the day it was set', () => {
+    const url = new URL(dailyChallengeLink('2026-12-13', { durationMs: 754000, sigils: 6, by: 'Cassandra' }, ORIGIN))
+    expect(parseDailyChallenge(url.searchParams, '2026-12-13')).toEqual({ durationMs: 754000, by: 'Cassandra', sigils: 6 })
+    expect(parseDailyChallenge(url.searchParams, '2026-12-14')).toBeNull()
+    // No day on it at all (a hand-edited link) is no challenge either.
+    expect(parseDailyChallenge(params('daily&t=754&s=6'), '2026-12-13')).toBeNull()
+    expect(parseDailyChallenge(params('daily'), '2026-12-13')).toBeNull()
+  })
+
+  it('a Daily challenge stays on a run of that day\'s seed', () => {
+    const date = '2026-12-13'
+    const s = createRun(seededRng(1), { seed: dailySeed(date), seedChosen: true, daily: date, challenge: { durationMs: 754000, sigils: 6, by: 'C' } })
+    expect(activeChallenge(s)).toEqual({ durationMs: 754000, sigils: 6, by: 'C', seed: dailySeed(date) })
+  })
+})
+
+describe('challenge verdicts', () => {
+  const MIN = 60000
+  const died = { durationMs: 10 * MIN, sigils: 4, by: 'Cassandra' }
+
+  it('on a seed, two deaths on the same sigil are level whatever the clocks say', () => {
+    expect(challengeVerdict(died, { won: false, mine: 4, durationMs: 6 * MIN }))
+      .toBe('You matched Cassandra: 4 of 10 sigils each.')
+    expect(challengeVerdict(died, { won: false, mine: 4, durationMs: 14 * MIN }))
+      .toBe('You matched Cassandra: 4 of 10 sigils each.')
+  })
+
+  it('on the Daily, a tie on sigils goes to the faster run', () => {
+    expect(challengeVerdict(died, { won: false, mine: 4, durationMs: 6 * MIN, daily: true }))
+      .toBe('You beat Cassandra’s 10:00 by 4:00.')
+    expect(challengeVerdict(died, { won: false, mine: 4, durationMs: 14 * MIN, daily: true }))
+      .toBe('Cassandra still holds it: 10:00 to your 14:00.')
+  })
+
+  it('sigils come before time against a death, on either', () => {
+    expect(challengeVerdict(died, { won: false, mine: 5, durationMs: 20 * MIN }))
+      .toBe('You went further than Cassandra: 5 sigils to their 4.')
+    expect(challengeVerdict(died, { won: false, mine: 3, durationMs: MIN, daily: true }))
+      .toBe('Cassandra’s 4 of 10 sigils stands. The Daily is still there.')
+    expect(challengeVerdict(died, { won: true, mine: SIGIL_TARGET, durationMs: 20 * MIN }))
+      .toBe('You escaped, past Cassandra’s 4 of 10 sigils.')
+  })
+
+  it('against a win, only time decides, on a seed as before', () => {
+    const won = { durationMs: 10 * MIN, by: 'Cassandra' }
+    expect(challengeVerdict(won, { won: true, mine: SIGIL_TARGET, durationMs: 8 * MIN })).toBe('You beat Cassandra’s 10:00 by 2:00.')
+    expect(challengeVerdict(won, { won: false, mine: 9, durationMs: 8 * MIN })).toBe('Cassandra’s 10:00 stands. The seed is still there.')
+  })
+})
+
+describe('a Daily challenge from another day', () => {
+  const params = q => new URLSearchParams(q)
+
+  it('is recognised, so the player can be told, and is not a challenge', () => {
+    const q = params('daily&d=2026-12-12&t=754&s=4&by=Cassandra')
+    expect(parseDailyChallenge(q, '2026-12-13')).toBeNull()
+    expect(parseStaleDailyChallenge(q, '2026-12-13')).toEqual({ by: 'Cassandra', date: '2026-12-12' })
+  })
+
+  it('is nothing to say on its own day, without a time, or with a date that is not one', () => {
+    expect(parseStaleDailyChallenge(params('daily&d=2026-12-13&t=754'), '2026-12-13')).toBeNull()
+    expect(parseStaleDailyChallenge(params('daily&d=2026-12-12'), '2026-12-13')).toBeNull()
+    expect(parseStaleDailyChallenge(params('daily&d=2026-02-30&t=754'), '2026-12-13')).toBeNull()
+    expect(parseStaleDailyChallenge(params('daily'), '2026-12-13')).toBeNull()
+  })
+
+  it('names who sent it, or a friend', () => {
+    expect(staleDailyMessage({ by: 'Cassandra', date: '2026-12-12' }))
+      .toBe(`Cassandra’s challenge was for ${formatDaily('2026-12-12')}’s Daily. Here’s today’s.`)
+    expect(staleDailyMessage({ by: null, date: '2026-12-12' }))
+      .toBe(`A friend’s challenge was for ${formatDaily('2026-12-12')}’s Daily. Here’s today’s.`)
   })
 })

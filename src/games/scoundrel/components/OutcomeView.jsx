@@ -167,7 +167,7 @@ export function OutcomeView({ game, onBeginAgain, onClaimName, onReplaySeed, onO
         />
       )}
 
-      <DailyOutcomePanel game={game} onPlayDaily={onPlayDaily} onOpenDailyBoard={onOpenDailyBoard} />
+      <DailyOutcomePanel game={game} record={record} onPlayDaily={onPlayDaily} onOpenDailyBoard={onOpenDailyBoard} />
       <SeedChallengePanel game={game} record={record} onReplaySeed={onReplaySeed} onOpenSeedBoard={onOpenSeedBoard} />
 
       <div className="w-full max-w-4xl grid grid-cols-[1.4fr_1fr] lg:grid-cols-2 gap-3 short:gap-2 sm:gap-5 items-start text-left">

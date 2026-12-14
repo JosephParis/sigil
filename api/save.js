@@ -26,14 +26,18 @@ const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null
 let ready = null
 function ensureSchema() {
   if (!ready) {
-    ready = sql`
+    ready = Promise.resolve(sql`
       create table if not exists profiles (
         account_id text primary key,
         email      text,
         data       jsonb not null default '{}'::jsonb,
         updated_at timestamptz not null default now()
       )
-    `
+    `)
+    // Settle the query once into a real promise. A bare Neon query re-runs
+    // on every await, so caching it alone saved nothing; and never cache a
+    // failure, or one database blip would fail every later request here.
+    ready.catch(() => { ready = null })
   }
   return ready
 }

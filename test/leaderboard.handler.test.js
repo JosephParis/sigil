@@ -94,7 +94,10 @@ describe('GET /api/leaderboard — moderation', () => {
 
   it('creates the blocklist table before querying it', async () => {
     // The board is public and runs on a cold database on a fresh deployment;
-    // a missing relation here would 500 the whole page.
+    // a missing relation here would 500 the whole page. The setup runs once per
+    // warm instance, so an earlier test may already have triggered it: request
+    // the board here anyway, so this holds in any test order.
+    await get()
     expect(allQueries.some(q => q.text.includes('create table if not exists blocked_accounts')))
       .toBe(true)
   })

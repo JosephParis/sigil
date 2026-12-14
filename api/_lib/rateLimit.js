@@ -17,13 +17,17 @@ const SWEEP_PROBABILITY = 0.01
 let ready = null
 function ensureSchema(sql) {
   if (!ready) {
-    ready = sql`
+    ready = Promise.resolve(sql`
       create table if not exists rate_limits (
         bucket     text primary key,
         hits       integer not null default 0,
         expires_at timestamptz not null
       )
-    `
+    `)
+    // Settle the query once into a real promise. A bare Neon query re-runs
+    // on every await, so caching it alone saved nothing; and never cache a
+    // failure, or one database blip would fail every later request here.
+    ready.catch(() => { ready = null })
   }
   return ready
 }

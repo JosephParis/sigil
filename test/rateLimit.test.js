@@ -88,6 +88,18 @@ describe('checkRateLimit', () => {
     expect(await checkRateLimit(throwing, opts)).toEqual({ allowed: true, hits: null })
   })
 
+  it('recovers after a failed table setup instead of failing open forever', async () => {
+    // The setup is cached per warm instance. A cached failure would make every
+    // later request error, and the limiter fails open, so it would silently stop
+    // limiting until the instance died.
+    // A fresh module, so no earlier test has already cached a successful setup.
+    vi.resetModules()
+    const { checkRateLimit: fresh } = await import('../api/_lib/rateLimit.js')
+    const throwing = vi.fn(() => Promise.reject(new Error('db blip')))
+    expect(await fresh(throwing, opts)).toEqual({ allowed: true, hits: null })
+    expect(await fresh(fakeSql([{ hits: 4 }]), opts)).toEqual({ allowed: false, hits: 4 })
+  })
+
   it('treats a missing hits column as zero rather than throwing', async () => {
     expect(await checkRateLimit(fakeSql([]), opts)).toEqual({ allowed: true, hits: 0 })
   })

@@ -217,7 +217,9 @@ export function RunSummary({ record, showDeck = true, fold = false }) {
         <SeedLine seed={seed} version={gameVersion} chosen={seedChosen} />
       </Section>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 py-2 short:py-1 sm:py-3 border-y border-stone-800">
+      {/* The last column (the time, "14m 48s") takes the width it needs, so
+          it never spills past the card on a phone. */}
+      <div className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:gap-3 py-2 short:py-1 sm:py-3 border-y border-stone-800">
         <Stat label="Rooms" value={roomsEntered || 0} />
         <Stat label="Slain" value={monstersSlain || 0} />
         <Stat label="Time" value={formatDuration(durationMs)} />

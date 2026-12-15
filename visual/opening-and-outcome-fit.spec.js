@@ -32,8 +32,8 @@ const SHARES = {
   'victory-full': ['Challenge a friend', 'Play this seed again', 'Seed board'],
   'victory-challenge': ['Challenge a friend', 'Play this seed again', 'Seed board'],
   'death-full': ['Play this seed again', 'Seed board'],
-  'daily-victory': ['Try the Daily again', 'Daily board', 'Copy Daily link'],
-  'daily-death': ['Try the Daily again', 'Daily board', 'Copy Daily link'],
+  'daily-victory': ['Try the Daily again', 'Daily board', 'Share Daily'],
+  'daily-death': ['Try the Daily again', 'Daily board', 'Share Daily'],
 }
 
 for (const vp of VIEWPORTS) {

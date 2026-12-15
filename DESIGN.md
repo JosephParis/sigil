@@ -315,8 +315,8 @@ roll, and `specialMonsters` widens the Tier 4 and 5 pools.
 - **The link `/?daily`** (issue 46, Joey, 2026-11-11) opens today's Daily
   directly, past the tutorial for that run only, as a seed link does. It has
   no date, so it means today's wherever it is opened. It never replaces a run
-  in progress (today's Daily in progress carries on). *Copy Daily link* on
-  the Daily's panels copies it, rather than the seed, which would put a
+  in progress (today's Daily in progress carries on). *Share Daily* on
+  the Daily's panels shares it, rather than the seed, which would put a
   friend's run off the board. The first visit without it still opens the
   tutorial, which does not offer the Daily.
 - **Not built:** streaks or any count of days played, a daily for other modes

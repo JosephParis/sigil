@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { VIEWPORTS, SCREENS } from './fixtures/devices.js'
+import { VIEWPORTS, SCREENS, HANDLE_KEY, SAVE_KEY, TUTORIAL_KEY } from './fixtures/devices.js'
+import { DESCENT } from './fixtures/descent.js'
 
 // No screen may scroll the page on a phone.
 //
@@ -25,6 +26,7 @@ import { VIEWPORTS, SCREENS } from './fixtures/devices.js'
 const READY = {
   tutorial: p => p.getByRole('heading', { name: 'Tutorial' }),
   'sanctuary-pre': p => p.getByRole('button', { name: 'DESCEND' }),
+  'opening-died-invite': p => p.getByRole('button', { name: 'DESCEND' }),
   'sanctuary-mid': p => p.getByRole('button', { name: 'DESCEND' }),
   descent: p => p.getByRole('button', { name: /Flee the room/i }),
   'victory-anon': p => p.getByRole('button', { name: 'ASCEND' }),
@@ -39,6 +41,49 @@ const READY = {
   death: p => p.getByRole('button', { name: 'BEGIN AGAIN' }),
 }
 
+// The opening visit shows boards in miniature (today's Daily, and the board a
+// friend's challenge is on). The dev server has no /api, so without this they
+// would hide themselves and the tallest opening would go unmeasured. Each board
+// is served in its tallest shape: the top three, then the inviter (the
+// fixtures' challenge is from Rookwarden) and the player pinned below.
+// `inviterOff` leaves the inviter off every board, so a board says so in a
+// note under its rows.
+async function serveBoards(page, { inviterOff = null } = {}) {
+  const names = ['Mirelle', 'Ashgrave', 'Dawnrunner', 'Pellwick', 'Orrin', 'Tamsin', 'Vesper', 'Brannoc', 'Rookwarden', 'Ilse']
+    .filter(n => n !== inviterOff)
+  const row = (rank, playerName, extra = {}) => ({
+    rank, playerName, ascension: 0, sigilsEarned: 10 - Math.floor(rank / 3), durationMs: 600000 + rank * 7000,
+    endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false, ...extra,
+  })
+  await page.route('**/api/leaderboard**', route => route.fulfill({
+    json: {
+      limit: 25, selfInPage: false,
+      entries: names.map((n, i) => row(i + 1, n)),
+      self: row(14, 'Cinderwick', { you: true }),
+    },
+  }))
+}
+
+// The tallest opening the mini boards make, measured on the shortest phones
+// only: a friend who died on the seed (so the seed board, which lists escapes
+// only, carries a note under its rows), with the player pinned on both boards.
+const SHORTEST = [...VIEWPORTS].filter(vp => vp.width < 700).sort((a, b) => a.height - b.height).slice(0, 2).map(vp => vp.id)
+const LOCAL_SCREENS = [{
+  id: 'opening-died-invite',
+  name: 'Opening (friend died on the seed)',
+  viewports: SHORTEST,
+  boards: { inviterOff: 'Rookwarden' },
+  storage: {
+    [TUTORIAL_KEY]: 'true',
+    [HANDLE_KEY]: '',
+    [SAVE_KEY]: JSON.stringify({ version: 1, state: {
+      ...DESCENT, phase: 'sanctuary', sigilsEarned: 0, room: [], deck: [], descents: [], roomsEntered: 0,
+      weapon: null, carriedWeapon: null, kit: [], log: [], seed: 'K7Q2M9XD', seedChosen: true,
+      challenge: { seed: 'K7Q2M9XD', durationMs: 300000, sigils: 4, by: 'Rookwarden' },
+    } }),
+  },
+}]
+
 async function seed(page, storage) {
   await page.addInitScript(store => {
     localStorage.clear()
@@ -51,14 +96,17 @@ for (const vp of VIEWPORTS) {
   // Touch, always: the 44px minimum tap target only applies to a coarse
   // pointer, so without it every phone here measured shorter than it is.
   test.use({ hasTouch: true })
-  for (const screen of SCREENS) {
+  for (const screen of [...SCREENS, ...LOCAL_SCREENS.filter(s => s.viewports.includes(vp.id))]) {
     const label = `${vp.name} ${vp.width}x${vp.height}`
     test(`${screen.name} fits ${label}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await seed(page, screen.storage)
+      await serveBoards(page, screen.boards)
       await page.goto('/', { waitUntil: 'networkidle' })
       const ready = READY[screen.id]
       await ready(page).first().waitFor()
+      // The tallest shape is the point of this one: the note must be up.
+      if (screen.id === 'opening-died-invite') await page.getByTestId('mini-inviter-missing').waitFor()
       await page.evaluate(() => document.fonts.ready)
       // Cards deal in on an animation; measuring mid-flight reads the wrong
       // height in both directions.

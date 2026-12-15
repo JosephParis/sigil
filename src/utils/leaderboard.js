@@ -140,3 +140,33 @@ export function pickMiniRows(entries, { inviter = null, self = null, myName = nu
   pinned.sort((a, b) => a.rank - b.rank)
   return { top: head, pinned, inviter: inviterRow, me, inviterIsMe }
 }
+
+/**
+ * The one line a mini board leads with, on the button that opens the full
+ * board: the fact most worth a tap, from what the board already returned.
+ * A challenge link's friend comes first (where they rank, or why they are not
+ * listed), then the player's own rank, then the leader. An empty board says
+ * so.
+ *
+ * `picked` is pickMiniRows' result for the same board. `inviterEscaped` is
+ * false for a friend who died on a seed, whose run the seed board (escapes
+ * only) cannot list. `limit` is the size of the page fetched.
+ */
+export function miniTeaser({ daily = false, entries = [], picked = {}, inviter = null, inviterEscaped = true, limit = 25 } = {}) {
+  const where = daily ? 'today’s Daily' : 'this seed'
+  const { inviter: inviterRow = null, me = null, inviterIsMe = false } = picked
+  const empty = !Array.isArray(entries) || entries.length === 0
+  if (inviter && !inviterIsMe) {
+    if (inviterRow) return `${entryDisplayName(inviterRow)} is #${inviterRow.rank} on ${where}`
+    if (!inviterEscaped) return `${inviter}’s run isn’t ranked here (only escapes)`
+    // An empty board has no top to be outside of.
+    if (!empty) return `${inviter} isn’t in the top ${limit} on ${where}`
+  }
+  if (me) return `You’re #${me.rank} on ${where}`
+  const leader = empty ? null : entries[0]
+  if (!leader) return 'No runs yet — be the first'
+  const score = daily
+    ? `${leader.sigilsEarned ?? 0} ${leader.sigilsEarned === 1 ? 'sigil' : 'sigils'}`
+    : formatTime(leader.durationMs)
+  return `Leader: ${entryDisplayName(leader)} · ${score}`
+}

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { entryDisplayName, ANONYMOUS_NAME, pickMiniRows } from '../src/utils/leaderboard.js'
+import { entryDisplayName, ANONYMOUS_NAME, pickMiniRows, miniTeaser } from '../src/utils/leaderboard.js'
 
 // The name column on the public board.
 //
@@ -132,5 +132,47 @@ describe('pickMiniRows', () => {
     expect(ranks(pickMiniRows(board.slice(0, 2)).top)).toEqual([1, 2])
     expect(pickMiniRows([], { inviter: 'Cassandra' })).toEqual({ top: [], pinned: [], inviter: null, me: null, inviterIsMe: false })
     expect(pickMiniRows(undefined).top).toEqual([])
+  })
+})
+
+// The line on the mini board's button: the friend first, then the player,
+// then the leader.
+describe('miniTeaser', () => {
+  const row = (rank, playerName, extra = {}) => ({ rank, playerName, sigilsEarned: 10 - rank, durationMs: 180000 + rank * 1000, you: false, ...extra })
+  const board = ['Mirelle', 'Ashgrave', 'Dawnrunner', 'Pellwick', 'Orrin', 'Tamsin', 'Vesper', 'Brannoc', 'Cassandra'].map((n, i) => row(i + 1, n))
+  const teaser = (entries, opts = {}) => miniTeaser({ entries, picked: pickMiniRows(entries, opts), ...opts })
+
+  test('a friend on the board: where they rank', () => {
+    expect(teaser(board, { inviter: 'cassandra' })).toBe('Cassandra is #9 on this seed')
+    expect(teaser(board, { inviter: 'Cassandra', daily: true })).toBe('Cassandra is #9 on today’s Daily')
+  })
+
+  test('a friend who died on a seed: why they are not listed', () => {
+    expect(teaser(board, { inviter: 'Rookwarden', inviterEscaped: false })).toBe('Rookwarden’s run isn’t ranked here (only escapes)')
+  })
+
+  test('a friend outside the page: outside its top', () => {
+    expect(teaser(board, { inviter: 'Nobodyhere', limit: 25 })).toBe('Nobodyhere isn’t in the top 25 on this seed')
+  })
+
+  test('no friend, or the link is the player’s own: the player’s rank', () => {
+    const mine = board.map(e => (e.rank === 4 ? { ...e, you: true } : e))
+    expect(teaser(mine, { daily: true })).toBe('You’re #4 on today’s Daily')
+    expect(teaser(mine, { inviter: 'Pellwick' })).toBe('You’re #4 on this seed')
+    expect(teaser(board, { self: row(12, 'Me'), daily: true })).toBe('You’re #12 on today’s Daily')
+  })
+
+  test('otherwise the leader: sigils on the Daily, time on a seed', () => {
+    expect(teaser(board, { daily: true })).toBe('Leader: Mirelle · 9 sigils')
+    expect(teaser([row(1, 'Mirelle', { sigilsEarned: 1 })], { daily: true })).toBe('Leader: Mirelle · 1 sigil')
+    expect(teaser(board)).toBe('Leader: Mirelle · 03:01')
+  })
+
+  test('an empty board asks for the first run', () => {
+    expect(teaser([], { daily: true })).toBe('No runs yet — be the first')
+    expect(teaser([], { inviter: 'Rookwarden', inviterEscaped: false })).toBe('Rookwarden’s run isn’t ranked here (only escapes)')
+    // A friend who escaped is not "outside the top" of a board with no runs.
+    expect(teaser([], { inviter: 'Cassandra' })).toBe('No runs yet — be the first')
+    expect(teaser([], { inviter: 'Cassandra', daily: true })).toBe('No runs yet — be the first')
   })
 })

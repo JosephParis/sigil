@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import { fetchLeaderboard, entryDisplayName, formatTime, pickMiniRows } from '../../../utils/leaderboard'
+import { fetchLeaderboard, entryDisplayName, formatTime, pickMiniRows, miniTeaser } from '../../../utils/leaderboard'
 import { deviceSeed } from '../assignedName'
 import { boardFreshness } from '../../../utils/historyStore'
 import { IS_STANDALONE } from '../../../buildTarget.js'
 import { useEffectiveName } from '../settings'
 
-// A few rows of one board on the opening visit: three, or two on the
-// shortest phones. Pinned at the bottom, the friend whose challenge link
-// brought the player here and the player's own best, when either ranks below
-// the top; the top of the board fills the rows above. "Full board" opens the
-// leaderboard on the same board.
+// One board on the opening visit, as a teaser: a button leading with the
+// board's most telling line (where a friend's challenge stands, the player's
+// rank, or the leader) and an arrow, which opens the full leaderboard on the
+// same board; under it a few rows, three, or two on the shortest phones.
+// Pinned at the bottom, the friend whose challenge link brought the player
+// here and the player's own best, when either ranks below the top; the top of
+// the board fills the rows above. A tap on the rows opens the board too.
 //
 // The same request as the full board's, so the edge cache serves both. It is
 // fetched once per board; a board that cannot be reached hides itself, since
@@ -19,9 +21,10 @@ import { useEffectiveName } from '../settings'
 const BOARD_LIMIT = 25
 
 // Rows on show. On the shortest phones (an SE with Safari's toolbars up) three
-// rows on each board push DESCEND off the screen, so there it is two, a note
-// under the rows takes one of them, and the divider above pinned rows goes.
-// Above 600px three fit; mobile-no-scroll.spec.js measures both.
+// rows on each board push DESCEND off the screen, so there it is two (one
+// under a two-line teaser about a missing friend), and the divider above
+// pinned rows goes. Above 600px three fit;
+// mobile-no-scroll.spec.js measures both.
 const ROWS = 3
 const SHORT_ROWS = 2
 const SHORT_QUERY = '(max-height: 600px)'
@@ -74,6 +77,45 @@ function MiniRow({ entry, daily, inviter }) {
   )
 }
 
+// The board's button: what it is, the teaser line, and an arrow. A tap
+// target on every pointer, and plainly a button.
+// Its name is its visible text, then "open leaderboard" for screen readers.
+function TeaserButton({ daily, teaser, onOpen }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      disabled={!onOpen}
+      aria-haspopup="dialog"
+      data-testid="mini-open"
+      className="group w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 rounded-md border border-stone-700 bg-stone-800/40 text-left transition hover:border-rune/60 hover:bg-rune/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rune/70 active:bg-rune/20 disabled:opacity-60"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[9px] uppercase tracking-[0.25em] text-slate-500 leading-tight">
+          {daily ? 'Today’s Daily board' : 'This seed’s board'}
+          <span className="sr-only">: </span>
+        </span>
+        <span data-testid="mini-teaser" className="block line-clamp-2 break-words text-[13px] text-parchment leading-snug">
+          {teaser}
+        </span>
+        <span className="sr-only"> — open leaderboard</span>
+      </span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        className="w-5 h-5 shrink-0 text-slate-400 transition group-hover:text-rune group-hover:translate-x-0.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M7.5 4.5 13 10l-5.5 5.5" />
+      </svg>
+    </button>
+  )
+}
+
 // `seed` or `daily` (YYYY-MM-DD) picks the board. `inviter` is the name on a
 // challenge link; `inviterEscaped` is false for a friend who died on a seed,
 // whose run the seed board (escapes only) cannot list. `onOpenFull` opens the
@@ -112,81 +154,73 @@ export function MiniBoard({ user, seed = null, daily = null, inviter = null, inv
   // A result for another board is as good as none: show the new one loading.
   const status = state.key === key ? state.status : 'loading'
   if (status === 'error') return null
+  const isDaily = Boolean(daily)
 
   if (status === 'loading') {
     return (
       <div className="mt-2" data-testid="mini-board" aria-busy="true">
-        <div className="space-y-1">
+        <TeaserButton daily={isDaily} teaser="Loading…" onOpen={onOpenFull} />
+        <div className="mt-1 space-y-1">
           {Array.from({ length: budget }, (_, i) => (
             <div key={i} className="h-7 rounded border border-stone-800 bg-stone-800/30" />
           ))}
         </div>
-        <div className="h-4 mt-1" />
       </div>
     )
   }
 
   const data = state.data
-  const limit = data.limit || BOARD_LIMIT
-  const isDaily = Boolean(daily)
   const self = data.self && !data.selfInPage ? data.self : null
   const picked = pickMiniRows(data.entries, { inviter, self, myName, budget })
+  // A friend the board cannot show gets the long teaser, two lines on a
+  // phone; on the shortest phones that line costs a row.
   const inviterMissing = Boolean(inviter) && !picked.inviter && !picked.inviterIsMe
-  const missingNote = inviterMissing && (
-    <p className="text-[11px] text-slate-500 leading-snug" data-testid="mini-inviter-missing">
-      {inviterEscaped
-        ? `${inviter} isn’t in the top ${limit} on this board.`
-        : `${inviter}’s run isn’t on the board — only escapes are ranked here.`}
-    </p>
-  )
+  const rows = inviterMissing && budget < ROWS
+    ? pickMiniRows(data.entries, { inviter, self, myName, budget: budget - 1 })
+    : picked
+  const teaser = miniTeaser({
+    daily: isDaily,
+    entries: data.entries,
+    picked: rows,
+    inviter,
+    inviterEscaped,
+    limit: data.limit || BOARD_LIMIT,
+  })
+  const header = <TeaserButton daily={isDaily} teaser={teaser} onOpen={onOpenFull} />
 
   if (data.entries.length === 0) {
     return (
       <div className="mt-2" data-testid="mini-board">
-        <p className="text-[12px] text-slate-500" data-testid="mini-empty">No runs yet — be the first.</p>
-        {!inviterEscaped && <div className="mt-1">{missingNote}</div>}
+        {header}
       </div>
     )
   }
 
-  // The note under the rows costs a row of the budget. It shares the line of
-  // the "Full board" link, which is a full tap target tall on a phone anyway.
-  const rows = inviterMissing
-    ? pickMiniRows(data.entries, { inviter, self, myName, budget: budget - 1 })
-    : picked
   const short = budget < ROWS
   return (
     <div className="mt-2" data-testid="mini-board">
-      {rows.top.length > 0 && (
-        <ol className="space-y-1" aria-label={isDaily ? 'Top of the Daily board' : 'Top of this seed’s board'}>
-          {rows.top.map(entry => (
-            <MiniRow key={`top-${entry.rank}`} entry={entry} daily={isDaily} inviter={entry === rows.inviter} />
-          ))}
-        </ol>
-      )}
-      {rows.pinned.length > 0 && (
-        <>
-          {rows.top.length > 0 && (short
-            ? <div className="h-1" aria-hidden="true" />
-            : <div className="my-1 border-t border-stone-800" aria-hidden="true" />)}
-          <ol className="space-y-1">
-            {rows.pinned.map(entry => (
-              <MiniRow key={`pin-${entry.rank}-${entry.you ? 'you' : 'them'}`} entry={entry} daily={isDaily} inviter={entry === rows.inviter} />
+      {header}
+      {/* The rows open the board too, for a thumb that lands on them; the
+          button above is the control for keys and screen readers. */}
+      <div className={`mt-1 ${onOpenFull ? 'cursor-pointer' : ''}`} onClick={onOpenFull}>
+        {rows.top.length > 0 && (
+          <ol className="space-y-1" aria-label={isDaily ? 'Top of the Daily board' : 'Top of this seed’s board'}>
+            {rows.top.map(entry => (
+              <MiniRow key={`top-${entry.rank}`} entry={entry} daily={isDaily} inviter={entry === rows.inviter} />
             ))}
           </ol>
-        </>
-      )}
-      <div className="mt-1 flex items-start justify-between gap-3 text-[11px]">
-        <div className="min-w-0">{missingNote}</div>
-        {onOpenFull && (
-          <button
-            type="button"
-            onClick={onOpenFull}
-            aria-label={isDaily ? 'Full Daily board' : 'Full seed board'}
-            className="shrink-0 text-slate-400 hover:text-parchment underline underline-offset-2 transition"
-          >
-            Full board
-          </button>
+        )}
+        {rows.pinned.length > 0 && (
+          <>
+            {rows.top.length > 0 && (short
+              ? <div className="h-1" aria-hidden="true" />
+              : <div className="my-1 border-t border-stone-800" aria-hidden="true" />)}
+            <ol className="space-y-1">
+              {rows.pinned.map(entry => (
+                <MiniRow key={`pin-${entry.rank}-${entry.you ? 'you' : 'them'}`} entry={entry} daily={isDaily} inviter={entry === rows.inviter} />
+              ))}
+            </ol>
+          </>
         )}
       </div>
     </div>

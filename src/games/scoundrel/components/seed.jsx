@@ -330,7 +330,7 @@ export function SeedPanel({ seed, chosen, user = null, challenge = null, onEnter
           <button
             type="button"
             onClick={() => { setOpen(true); setError('') }}
-            className="text-[12px] text-slate-400 hover:text-parchment underline underline-offset-2 transition"
+            className={`${dailyBtn} border-stone-700 text-slate-300 hover:text-parchment hover:border-rune/60`}
           >
             Play a friend's seed
           </button>

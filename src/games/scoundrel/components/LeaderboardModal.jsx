@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchLeaderboard, entryDisplayName, formatTime, sameName } from '../../../utils/leaderboard'
 import { getMode } from '../constants'
 import { useEffectiveName } from '../settings'
@@ -155,6 +155,17 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inv
     return () => window.removeEventListener(BOARD_FRESH_EVENT, onFresh)
   }, [])
 
+  // Focus moves into the board when it opens and back to whatever opened it
+  // (a mini board's button, say) when it closes. Escape is index.jsx's.
+  const closeRef = useRef(null)
+  useEffect(() => {
+    const opener = document.activeElement
+    closeRef.current?.focus()
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [])
+
   const tabs = [
     ...(asked ? [{ id: TAB_ASKED, label: asked.daily ? `Daily ${formatDaily(asked.daily)}` : 'This seed' }] : []),
     { id: TAB_ALL, label: 'All-time' },
@@ -180,9 +191,13 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inv
     >
       <div
         className="panel max-w-2xl w-full max-h-[90dvh] flex flex-col p-6 sm:p-8 my-4 sm:my-auto relative shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Leaderboard"
         onClick={e => e.stopPropagation()}
       >
         <button
+          ref={closeRef}
           onClick={onClose}
           className="absolute top-3 right-3 w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 text-parchment text-xl leading-none flex items-center justify-center border border-stone-700"
           aria-label="Close leaderboard"

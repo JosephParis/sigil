@@ -46,8 +46,8 @@ const READY = {
 // would hide themselves and the tallest opening would go unmeasured. Each board
 // is served in its tallest shape: the top three, then the inviter (the
 // fixtures' challenge is from Rookwarden) and the player pinned below.
-// `inviterOff` leaves the inviter off every board, so a board says so in a
-// note under its rows.
+// `inviterOff` leaves the inviter off every board, so a board's teaser says
+// so.
 async function serveBoards(page, { inviterOff = null } = {}) {
   const names = ['Mirelle', 'Ashgrave', 'Dawnrunner', 'Pellwick', 'Orrin', 'Tamsin', 'Vesper', 'Brannoc', 'Rookwarden', 'Ilse']
     .filter(n => n !== inviterOff)
@@ -66,7 +66,7 @@ async function serveBoards(page, { inviterOff = null } = {}) {
 
 // The tallest opening the mini boards make, measured on the shortest phones
 // only: a friend who died on the seed (so the seed board, which lists escapes
-// only, carries a note under its rows), with the player pinned on both boards.
+// only, says so in its teaser), with the player pinned on both boards.
 const SHORTEST = [...VIEWPORTS].filter(vp => vp.width < 700).sort((a, b) => a.height - b.height).slice(0, 2).map(vp => vp.id)
 const LOCAL_SCREENS = [{
   id: 'opening-died-invite',
@@ -105,8 +105,8 @@ for (const vp of VIEWPORTS) {
       await page.goto('/', { waitUntil: 'networkidle' })
       const ready = READY[screen.id]
       await ready(page).first().waitFor()
-      // The tallest shape is the point of this one: the note must be up.
-      if (screen.id === 'opening-died-invite') await page.getByTestId('mini-inviter-missing').waitFor()
+      // The tallest shape is the point of this one: the boards must be up.
+      if (screen.id === 'opening-died-invite') await page.getByText('Rookwarden’s run isn’t ranked here (only escapes)').waitFor()
       await page.evaluate(() => document.fonts.ready)
       // Cards deal in on an animation; measuring mid-flight reads the wrong
       // height in both directions.

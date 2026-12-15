@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchLeaderboard, entryDisplayName, formatTime } from '../../../utils/leaderboard'
+import { fetchLeaderboard, entryDisplayName, formatTime, sameName } from '../../../utils/leaderboard'
 import { getMode } from '../constants'
 import { useEffectiveName } from '../settings'
 import { deviceSeed } from '../assignedName'
@@ -111,8 +111,10 @@ function Row({ entry, daily = false, inviter = false }) {
 // any other day, like a seed, gets a tab of its own ahead of the two.
 //
 // `inviter` is the name a challenge link came with. On the board it was
-// opened for, the row listed under that name is marked.
-export function LeaderboardModal({ open, onClose, user, seed = null, daily = null, playedToday = false, inviter = null }) {
+// opened for, the row listed under that name is marked. `inviterEscaped` is
+// false for a friend who died on a seed, whose run the seed board (escapes
+// only) cannot list.
+export function LeaderboardModal({ open, onClose, user, seed = null, daily = null, playedToday = false, inviter = null, inviterEscaped = true }) {
   if (!open) return null
   return (
     <LeaderboardBody
@@ -122,6 +124,7 @@ export function LeaderboardModal({ open, onClose, user, seed = null, daily = nul
       daily={daily}
       playedToday={playedToday}
       inviter={inviter}
+      inviterEscaped={inviterEscaped}
     />
   )
 }
@@ -130,7 +133,7 @@ const TAB_ASKED = 'asked'
 const TAB_ALL = 'all'
 const TAB_TODAY = 'today'
 
-function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter }) {
+function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inviterEscaped }) {
   // Fixed while the modal is open, so a board left up past midnight UTC keeps
   // the day it opened on.
   const [today] = useState(() => todayUtc())
@@ -229,6 +232,7 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter }) {
             daily={board.daily || null}
             fresh={fresh}
             inviter={tab === inviterTab ? inviter : null}
+            inviterEscaped={inviterEscaped}
           />
         </div>
       </div>
@@ -236,11 +240,7 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter }) {
   )
 }
 
-function sameName(a, b) {
-  return Boolean(a && b) && a.trim().toLowerCase() === b.trim().toLowerCase()
-}
-
-function Board({ user, seed, daily, fresh, inviter }) {
+function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
   const [state, setState] = useState({ status: 'loading' })
   // What a run finished now is credited to: the chosen name, else the assigned
   // one, else nothing when the player opted out (issue 44).
@@ -279,7 +279,10 @@ function Board({ user, seed, daily, fresh, inviter }) {
   // The inviter is found by the name the server listed, never by what their
   // link claimed, so a marked row is their recorded result.
   const isInviter = entry => !entry.you && sameName(entry.playerName, inviter)
-  const inviterMissing = Boolean(inviter) && data && !data.entries.some(isInviter)
+  // A link of the player's own names them: their row is already marked.
+  const inviterIsMe = Boolean(inviter) && (sameName(inviter, listedAs)
+    || [...(data?.entries || []), data?.self].some(e => e?.you && sameName(e.playerName, inviter)))
+  const inviterMissing = Boolean(inviter) && data && !inviterIsMe && !data.entries.some(isInviter)
 
   return (
     <>
@@ -335,7 +338,9 @@ function Board({ user, seed, daily, fresh, inviter }) {
       )}
       {inviterMissing && (
         <p className="mt-3 text-center text-[12px] text-slate-500" data-testid="board-inviter-missing">
-          {inviter} isn’t in the top {data.limit || BOARD_LIMIT} on this board.
+          {inviterEscaped
+            ? <>{inviter} isn’t in the top {data.limit || BOARD_LIMIT} on this board.</>
+            : <>{inviter}’s run isn’t on the board — only escapes are ranked here.</>}
         </p>
       )}
     </>

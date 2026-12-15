@@ -93,3 +93,50 @@ export async function fetchLeaderboard({ accountId, deviceId, limit, seed, daily
     return { ok: false, reason: 'unavailable' }
   }
 }
+
+/**
+ * Whether two handles name the same player: case and surrounding space aside.
+ * A challenge link's `by` is matched this way against the names the board
+ * lists, so the row it finds is what the server recorded.
+ */
+export function sameName(a, b) {
+  return Boolean(a && b) && a.trim().toLowerCase() === b.trim().toLowerCase()
+}
+
+/**
+ * The rows a mini board shows, `budget` of them at most: pinned rows first,
+ * in rank order, the inviter's row and the player's own when either falls
+ * outside the top; the top of the board fills the slots left. Nothing pinned
+ * is the top three; the player pinned, the top two and them; both pinned, the
+ * leader and both. A row already in the top is never pinned again.
+ *
+ * `inviter` is the name a challenge link came with; its row is found among
+ * the board's entries by name, never taken from the link. `self` is the
+ * server's report of the player's best run, which may sit below the page.
+ * `myName` is the name the player's runs are listed under: a link from the
+ * player themself names them, so their own row is the inviter's
+ * (`inviterIsMe`), and there is no one else to look for.
+ *
+ * @returns {{ top: object[], pinned: object[], inviter: object|null, me: object|null, inviterIsMe: boolean }}
+ */
+export function pickMiniRows(entries, { inviter = null, self = null, myName = null, budget = 3 } = {}) {
+  const list = Array.isArray(entries) ? entries : []
+  const me = list.find(e => e.you) || (self ? { ...self, you: true } : null)
+  const inviterIsMe = Boolean(inviter) && (sameName(inviter, myName) || sameName(inviter, me?.playerName))
+  const inviterRow = !inviter ? null
+    : inviterIsMe ? me
+      : list.find(e => !e.you && sameName(e.playerName, inviter)) || null
+  const wanted = [...new Set([inviterRow, me].filter(Boolean))]
+  // Each row pinned shrinks the top by one, which can push another wanted row
+  // out of it; settle once the count stops growing (at most twice).
+  let pinned = []
+  let head
+  for (;;) {
+    head = list.slice(0, Math.max(0, budget - pinned.length))
+    const outside = wanted.filter(e => !head.includes(e))
+    if (outside.length === pinned.length) break
+    pinned = outside
+  }
+  pinned.sort((a, b) => a.rank - b.rank)
+  return { top: head, pinned, inviter: inviterRow, me, inviterIsMe }
+}

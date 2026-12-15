@@ -28,9 +28,9 @@ import { isTerminal, legacyPlayedMs, runKeyOf } from './runClock'
 import { useRunClock } from './useRunClock'
 import {
   newSeed, normalizeSeed, formatSeed, parseChallenge, parseDailyChallenge, parseStaleDailyChallenge, staleDailyMessage,
-  dailySeed, todayUtc, activeChallenge,
+  dailySeed, todayUtc, activeChallenge, challengeSigils,
 } from './seed'
-import { GAME_VERSION } from './constants'
+import { GAME_VERSION, SIGIL_TARGET } from './constants'
 
 // -- Save / load -------------------------------------------------------
 // Bump SAVE_VERSION whenever the shape of game state in logic.js changes
@@ -363,8 +363,11 @@ export default function Scoundrel() {
   // The name on the challenge link the player came in on, when it was opened
   // from that challenge: the board marks that player's row.
   const [leaderboardInviter, setLeaderboardInviter] = useState(null)
+  // False when that friend died on the seed: the seed board lists escapes only.
+  const [leaderboardInviterEscaped, setLeaderboardInviterEscaped] = useState(true)
   const closeLeaderboard = () => {
     setLeaderboardOpen(false); setLeaderboardSeed(null); setLeaderboardDaily(null); setLeaderboardInviter(null)
+    setLeaderboardInviterEscaped(true)
   }
   const [homeOpen, setHomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -684,8 +687,10 @@ export default function Scoundrel() {
   }, [leaderboardOpen, boardAccount, game.daily])
 
   const openSeedBoard = () => {
+    const challenge = activeChallenge(game)
     setLeaderboardSeed(game.seed)
-    setLeaderboardInviter(activeChallenge(game)?.by || null)
+    setLeaderboardInviter(challenge?.by || null)
+    setLeaderboardInviterEscaped(!challenge || challengeSigils(challenge) >= SIGIL_TARGET)
     setLeaderboardOpen(true)
   }
   const openDailyBoard = () => {
@@ -761,6 +766,7 @@ export default function Scoundrel() {
         daily={leaderboardDaily}
         playedToday={playedToday}
         inviter={leaderboardInviter}
+        inviterEscaped={leaderboardInviterEscaped}
         onClose={closeLeaderboard}
       />
       <HomeView
@@ -784,7 +790,7 @@ export default function Scoundrel() {
             <button onClick={() => setSeedNotice(null)} aria-label="Dismiss" className="text-slate-500 hover:text-parchment transition">✕</button>
           </div>
         )}
-        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} onOpenSeedBoard={openSeedBoard} onOpenDailyBoard={openDailyBoard} staleDailyNotice={staleDaily ? staleDailyMessage(staleDaily) : null} onDismissStaleDaily={() => setStaleDaily(null)} />}
+        {game.phase === 'sanctuary' && <SanctuaryView game={game} setGame={setGame} ascensionUnlocked={ascensionUnlocked} celebrateSigil={sigilCelebrate} onSigilCelebrated={() => setSigilCelebrate(false)} onOpenRules={() => setRulesOpen(true)} onPlayDaily={() => setGame(dailyRun())} onLeaveDaily={() => setGame(freshRun())} onOpenSeedBoard={openSeedBoard} onOpenDailyBoard={openDailyBoard} staleDailyNotice={staleDaily ? staleDailyMessage(staleDaily) : null} onDismissStaleDaily={() => setStaleDaily(null)} user={user} />}
         {game.phase === 'descent' && <DescentView game={game} setGame={setGame} />}
         {(game.phase === 'gameover' || game.phase === 'victory') && (
           <OutcomeView

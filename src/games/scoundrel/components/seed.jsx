@@ -8,6 +8,7 @@ import {
 import { GAME_VERSION, SIGIL_TARGET } from '../constants'
 import { IS_STANDALONE, HOME_URL } from '../../../buildTarget.js'
 import { useEffectiveName, useAnonymous } from '../settings'
+import { MiniBoard } from './MiniBoard'
 
 // The standalone build runs inside a portal's iframe, on the portal's origin,
 // where a ?seed= link would not reach the game. It links to the real site.
@@ -17,28 +18,29 @@ function shareUrl(seed, version, challenge = null) {
 
 // What a friend's link asks the player to beat, on the opening visit. A win
 // is a time to beat; a death is a sigil count to pass, then a time. `where`
-// names the dungeon ("this seed", "today’s Daily"). `onOpenBoard` adds a way
-// to the board, where the friend's row is what the server recorded rather
-// than what the link says.
-function ChallengeBanner({ challenge, where, onOpenBoard }) {
+// names the dungeon ("this seed", "today’s Daily"). `board` is the board it
+// is on ({ seed } or { daily }), shown under it in miniature with the friend's
+// row marked: that row is what the server recorded, not what the link says.
+function ChallengeBanner({ challenge, where, board, user, onOpenBoard }) {
   const name = challengerName(challenge)
   const sigils = challengeSigils(challenge)
   return (
-    <div className="mt-2 flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
+    <div className="mt-2">
       <p className="text-[13px] text-parchment" data-testid="challenge-target">
         {sigils >= SIGIL_TARGET
           ? <>Beat {name}’s <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span> on {where}.</>
           : <>{name} reached <span className="font-mono text-rune">{sigils}</span> of {SIGIL_TARGET} sigils in <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span>. Go further.</>}
       </p>
-      {onOpenBoard && !IS_STANDALONE && (
-        <button
-          type="button"
-          onClick={onOpenBoard}
-          className="text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition"
-        >
-          See the board
-        </button>
-      )}
+      {/* The seed board lists escapes only, so a friend who died on the seed
+          is not on it, and the board says so. */}
+      <MiniBoard
+        user={user}
+        seed={board.seed || null}
+        daily={board.daily || null}
+        inviter={challenge.by || null}
+        inviterEscaped={Boolean(board.daily) || sigils >= SIGIL_TARGET}
+        onOpenFull={onOpenBoard}
+      />
     </div>
   )
 }
@@ -195,11 +197,14 @@ const dailyBtn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 
 // day's seed is shown here rather than in SeedPanel, since it is not one to
 // swap for a friend's.
 //
+// Either way the Daily's board is on show in miniature, with a link to the
+// full one: under a friend's challenge, or on its own.
+//
 // `challenge` is a friend's result on today's Daily, from their link.
-// `onOpenDailyBoard` opens today's board, or is absent where there is none.
+// `onOpenDailyBoard` opens the Daily's full board.
 // `staleNotice` says a friend's challenge link was for another day's Daily.
-export function DailyPanel({ game, challenge = null, onPlayDaily, onLeaveDaily, onOpenDailyBoard, staleNotice = null, onDismissStale }) {
-  const boardLink = onOpenDailyBoard && !IS_STANDALONE
+// `user` marks the player's own row on the board.
+export function DailyPanel({ game, user = null, challenge = null, onPlayDaily, onLeaveDaily, onOpenDailyBoard, staleNotice = null, onDismissStale }) {
   if (game.daily) {
     return (
       <section className="panel panel-warm p-4" data-testid="daily-panel">
@@ -231,18 +236,11 @@ export function DailyPanel({ game, challenge = null, onPlayDaily, onLeaveDaily, 
             )}
           </div>
         )}
-        {challenge && <ChallengeBanner challenge={challenge} where="today’s Daily" onOpenBoard={onOpenDailyBoard} />}
+        {challenge
+          ? <ChallengeBanner challenge={challenge} where="today’s Daily" board={{ daily: game.daily }} user={user} onOpenBoard={onOpenDailyBoard} />
+          : <MiniBoard user={user} daily={game.daily} onOpenFull={onOpenDailyBoard} />}
         <div className="mt-1.5 flex items-baseline gap-3 flex-wrap">
           <CopyDailyButton className="text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition" />
-          {boardLink && !challenge && (
-            <button
-              type="button"
-              onClick={onOpenDailyBoard}
-              className="text-[12px] text-slate-400 hover:text-parchment underline underline-offset-2 transition"
-            >
-              Daily board
-            </button>
-          )}
         </div>
       </section>
     )
@@ -254,18 +252,6 @@ export function DailyPanel({ game, challenge = null, onPlayDaily, onLeaveDaily, 
           <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Daily Descent</div>
           <p className="mt-1 text-[11px] text-slate-500 leading-snug">
             One dungeon for everyone today, ranked by sigils, then time.
-            {boardLink && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  onClick={onOpenDailyBoard}
-                  className="text-slate-400 hover:text-parchment underline underline-offset-2 transition"
-                >
-                  Daily board
-                </button>
-              </>
-            )}
           </p>
         </div>
         <button
@@ -276,6 +262,7 @@ export function DailyPanel({ game, challenge = null, onPlayDaily, onLeaveDaily, 
           Play today’s Daily
         </button>
       </div>
+      <MiniBoard user={user} daily={todayUtc()} onOpenFull={onOpenDailyBoard} />
     </section>
   )
 }
@@ -344,8 +331,9 @@ export function DailyOutcomePanel({ game, record, onPlayDaily, onOpenDailyBoard 
 // friend's instead. Gone after the first descent, like the mode picker, since
 // the seed locks in when the dungeon is first rolled.
 //
-// `onOpenSeedBoard` puts a way to the seed's board under a friend's challenge.
-export function SeedPanel({ seed, chosen, challenge = null, onEnter, onOpenSeedBoard }) {
+// A friend's challenge brings the seed's board with it, in miniature, and
+// `onOpenSeedBoard` opens the full one. `user` marks the player's own row.
+export function SeedPanel({ seed, chosen, user = null, challenge = null, onEnter, onOpenSeedBoard }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -383,13 +371,13 @@ export function SeedPanel({ seed, chosen, challenge = null, onEnter, onOpenSeedB
         </span>
         <CopySeedButton seed={seed} className="text-[12px]" />
       </div>
-      {/* The seed board lists escapes only, so a friend who died on the seed
-          is not on it: no way to the board for that challenge. */}
       {challenge && (
         <ChallengeBanner
           challenge={challenge}
           where="this seed"
-          onOpenBoard={challengeSigils(challenge) >= SIGIL_TARGET ? onOpenSeedBoard : null}
+          board={{ seed }}
+          user={user}
+          onOpenBoard={onOpenSeedBoard}
         />
       )}
       <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">

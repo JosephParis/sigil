@@ -3,8 +3,9 @@ import { DESCENT, SAVE_KEY, TUTORIAL_KEY } from './fixtures/descent.js'
 import { dailySeed, todayUtc } from '../src/games/scoundrel/seed.js'
 
 // Finding the other boards: the leaderboard's All-time / Today's Daily tabs,
-// the Daily board link on the opening visit, and a challenge link that names
-// how far the friend got and leads to their row on the board.
+// the mini boards on the opening visit (today's Daily always, and the board a
+// friend's challenge is on), and a challenge link that names how far the
+// friend got and marks their row on the board.
 //
 // The dev server has no /api, so every board is served by page.route, and
 // each request is recorded to check which board was asked for.
@@ -19,34 +20,48 @@ const entry = (rank, playerName, extra = {}) => ({
   endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false, ...extra,
 })
 
+const BOARDS = {
+  daily: [entry(1, 'Dawnrunner', { sigilsEarned: 7 }), entry(2, 'Cassandra', { sigilsEarned: 4 })],
+  seed: [entry(1, 'Mirelle'), entry(2, 'Cassandra', { durationMs: 872000 })],
+  main: [entry(1, 'Swiftest')],
+}
+
 // Serve every board, recording what each request asked for. StrictMode runs
 // the fetch effect twice in dev, so the record collapses a request repeated
-// back to back into one.
-async function serveBoards(page) {
+// back to back into one. `boards` swaps in other entries (or a status code,
+// for a board that fails) per board; `self` is the player's best below the
+// page.
+async function serveBoards(page, { boards = {}, self = null } = {}) {
   const asked = []
+  const served = { ...BOARDS, ...boards }
   await page.route('**/api/leaderboard**', route => {
     const q = new URL(route.request().url()).searchParams
     const ask = { seed: q.get('seed'), daily: q.get('daily') }
     const last = asked.at(-1)
     if (!last || last.seed !== ask.seed || last.daily !== ask.daily) asked.push(ask)
-    const entries = ask.daily
-      ? [entry(1, 'Dawnrunner', { sigilsEarned: 7 }), entry(2, 'Cassandra', { sigilsEarned: 4 })]
-      : ask.seed
-        ? [entry(1, 'Mirelle'), entry(2, 'Cassandra', { durationMs: 872000 })]
-        : [entry(1, 'Swiftest')]
-    return route.fulfill({ json: { seed: ask.seed, daily: ask.daily, limit: 25, self: null, selfInPage: false, entries } })
+    const entries = ask.daily ? served.daily : ask.seed ? served.seed : served.main
+    if (typeof entries === 'number') return route.fulfill({ status: entries, body: '' })
+    return route.fulfill({ json: { seed: ask.seed, daily: ask.daily, limit: 25, self, selfInPage: false, entries } })
   })
   return asked
 }
 
-async function start(page, { query = '', game = null, records = null } = {}) {
+// The opening visit fetches today's Daily for its mini board. Wait for it to
+// land, then forget it, so a test can check what the full board asked for.
+async function settle(page, asked) {
+  await expect(page.getByTestId('daily-panel').getByTestId('mini-board').locator('li').first()).toBeVisible()
+  asked.length = 0
+}
+
+async function start(page, { query = '', game = null, records = null, handle = null } = {}) {
   await page.goto('/')
-  await page.evaluate(({ saveKey, tutorialKey, historyKey, game, records }) => {
+  await page.evaluate(({ saveKey, tutorialKey, historyKey, game, records, handle }) => {
     localStorage.clear()
     localStorage.setItem(tutorialKey, 'true')
+    if (handle) localStorage.setItem('scoundrel:leaderboardHandle', handle)
     if (game) localStorage.setItem(saveKey, JSON.stringify({ version: 1, state: game }))
     if (records) localStorage.setItem(historyKey, JSON.stringify(records))
-  }, { saveKey: SAVE_KEY, tutorialKey: TUTORIAL_KEY, historyKey: HISTORY_KEY, game, records })
+  }, { saveKey: SAVE_KEY, tutorialKey: TUTORIAL_KEY, historyKey: HISTORY_KEY, game, records, handle })
   await page.goto(`/${query}`)
   await page.getByRole('button', { name: 'Home menu' }).waitFor()
 }
@@ -60,6 +75,7 @@ test.describe('seed boards', () => {
   test('the main board has All-time and Today’s Daily tabs, and fetches only the one on show', async ({ page }) => {
     const asked = await serveBoards(page)
     await start(page)
+    await settle(page, asked)
     await openMainBoard(page)
 
     const allTime = page.getByRole('tab', { name: 'All-time' })
@@ -85,6 +101,7 @@ test.describe('seed boards', () => {
     await start(page, {
       records: [{ startedAt: Date.now() - 10 * MIN, endedAt: Date.now() - MIN, outcome: 'death', sigilsEarned: 2, seed: dailySeed(TODAY), daily: TODAY }],
     })
+    await settle(page, asked)
     await openMainBoard(page)
 
     await expect(page.getByRole('tab', { name: 'Today’s Daily' })).toHaveAttribute('aria-selected', 'true')
@@ -92,15 +109,43 @@ test.describe('seed boards', () => {
     expect(asked).toEqual([{ seed: null, daily: TODAY }])
   })
 
-  test('the opening visit has a link to today’s Daily board', async ({ page }) => {
-    const asked = await serveBoards(page)
+  test('the opening visit always shows today’s Daily board in miniature, with a way to the full one', async ({ page }) => {
+    const top = ['Dawnrunner', 'Cassandra', 'Mirelle', 'Pellwick'].map((n, i) => entry(i + 1, n, { sigilsEarned: 8 - i }))
+    const asked = await serveBoards(page, { boards: { daily: top }, self: entry(12, 'Rookwarden', { sigilsEarned: 6, you: true }) })
     await start(page)
-    await page.getByTestId('daily-panel').getByRole('button', { name: 'Daily board' }).click()
+    const mini = page.getByTestId('daily-panel').getByTestId('mini-board')
+    // Three rows: the player's best pinned below the top two.
+    await expect(mini.locator('li')).toHaveCount(3)
+    await expect(mini.getByTestId('mini-row')).toHaveCount(2)
+    await expect(mini.getByTestId('mini-row').first()).toContainText('Dawnrunner')
+    await expect(mini.getByTestId('mini-row').first()).toContainText('8 sigils')
+    await expect(mini.getByTestId('mini-you')).toContainText('#12')
+    await expect(mini.getByTestId('mini-you')).toContainText('You')
+    await expect(mini.getByTestId('mini-you')).toContainText('6 sigils')
+    expect(asked).toEqual([{ seed: null, daily: TODAY }])
+    // The old plain link is gone: the mini board's is the way in.
+    await expect(page.getByTestId('daily-panel').getByRole('button', { name: 'Daily board', exact: true })).toHaveCount(0)
 
+    asked.length = 0
+    await mini.getByRole('button', { name: 'Full Daily board' }).click()
     await expect(page.getByRole('tab', { name: 'Today’s Daily' })).toHaveAttribute('aria-selected', 'true')
     // Today's board is the standing tab, not a third one.
     await expect(page.getByRole('tab')).toHaveCount(2)
     expect(asked).toEqual([{ seed: null, daily: TODAY }])
+  })
+
+  test('an empty Daily board invites the first run', async ({ page }) => {
+    await serveBoards(page, { boards: { daily: [] } })
+    await start(page)
+    await expect(page.getByTestId('daily-panel').getByTestId('mini-empty')).toHaveText('No runs yet — be the first.')
+  })
+
+  test('a board that cannot be reached hides its mini board', async ({ page }) => {
+    const asked = await serveBoards(page, { boards: { daily: 503 } })
+    await start(page)
+    await expect.poll(() => asked.length).toBeGreaterThan(0)
+    await expect(page.getByTestId('mini-board')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Play today’s Daily' })).toBeVisible()
   })
 
   test('a seed board opened by name keeps its own tab, ahead of the other two', async ({ page }) => {
@@ -133,19 +178,78 @@ test.describe('seed boards', () => {
   })
 
   test('a death link says how far the friend got', async ({ page }) => {
+    await serveBoards(page, { boards: { seed: [entry(1, 'Mirelle')] } })
     await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Cassandra' })
     await expect(page.getByTestId('challenge-target')).toHaveText('Cassandra reached 4 of 10 sigils in 5:00. Go further.')
     expect(new URL(page.url()).search).toBe('')
-    // The seed board lists escapes only, so a death is not on it.
+    // The seed board lists escapes only, so a death is not on it, and it says so.
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveText('Cassandra’s run isn’t on the board — only escapes are ranked here.')
     await expect(page.getByRole('button', { name: 'See the board' })).toHaveCount(0)
+    // The full board says the same, not that she is outside its top.
+    await mini.getByRole('button', { name: 'Full seed board' }).click()
+    await expect(page.getByRole('heading', { name: /Seed K7Q2-M9XD/ })).toBeVisible()
+    await expect(page.getByTestId('board-inviter-missing')).toHaveText('Cassandra’s run isn’t on the board — only escapes are ranked here.')
   })
 
-  test('“See the board” opens the seed’s board with the inviter marked', async ({ page }) => {
+  test('an empty seed board still says why a friend who died is not on it', async ({ page }) => {
+    await serveBoards(page, { boards: { seed: [] } })
+    await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Cassandra' })
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-empty')).toHaveText('No runs yet — be the first.')
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveText('Cassandra’s run isn’t on the board — only escapes are ranked here.')
+  })
+
+  test('a link of the player’s own marks their row as theirs, with no note that they are missing', async ({ page }) => {
+    const board = ['Mirelle', 'Ashgrave', 'Dawnrunner', 'Pellwick', 'Orrin'].map((n, i) => entry(i + 1, n))
+    board.push(entry(6, 'Rookwarden', { you: true }))
+    await serveBoards(page, { boards: { seed: board } })
+    await start(page, { query: '?seed=K7Q2-M9XD&t=872&s=10&by=rookwarden', handle: 'Rookwarden' })
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-you')).toHaveCount(1)
+    await expect(mini.getByTestId('mini-you')).toContainText('#6')
+    await expect(mini.getByTestId('mini-you')).not.toContainText('Invited you')
+    await expect(mini.getByTestId('mini-inviter')).toHaveCount(0)
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveCount(0)
+    await mini.getByRole('button', { name: 'Full seed board' }).click()
+    await expect(page.getByRole('heading', { name: /Seed K7Q2-M9XD/ })).toBeVisible()
+    await expect(page.getByTestId('board-inviter-missing')).toHaveCount(0)
+  })
+
+  test('a link of the player’s own, before they are on the board, is not said to be missing', async ({ page }) => {
+    await serveBoards(page, { boards: { seed: [entry(1, 'Mirelle')] } })
+    await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Rookwarden', handle: 'Rookwarden' })
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-row')).toHaveCount(1)
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveCount(0)
+  })
+
+  test('the two mini boards’ links say which board each opens', async ({ page }) => {
+    await serveBoards(page)
+    await start(page, { query: '?seed=K7Q2-M9XD&t=872&s=10&by=Cassandra' })
+    await expect(page.getByRole('button', { name: 'Full Daily board' })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Full seed board' })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Full seed board' })).toHaveText('Full board')
+  })
+
+  test('a challenge shows the seed’s board in miniature with the inviter marked, and opens the full one', async ({ page }) => {
     const asked = await serveBoards(page)
     await start(page, { query: '?seed=K7Q2-M9XD&v=0.4&t=872&s=10&by=Cassandra' })
     await expect(page.getByTestId('challenge-target')).toHaveText('Beat Cassandra’s 14:32 on this seed.')
-    await page.getByTestId('seed-panel').getByRole('button', { name: 'See the board' }).click()
+    await expect(page.getByRole('button', { name: 'See the board' })).toHaveCount(0)
 
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.locator('li')).toHaveCount(2)
+    await expect(mini.locator('li').first()).toContainText('Mirelle')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('Cassandra')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('Invited you')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('14:32')
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveCount(0)
+    expect(asked).toContainEqual({ seed: SEED, daily: null })
+
+    asked.length = 0
+    await mini.getByRole('button', { name: 'Full seed board' }).click()
+    await expect(page.getByRole('tab', { name: 'This seed' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('heading', { name: /Seed K7Q2-M9XD/ })).toBeVisible()
     await expect(page.getByTestId('board-inviter')).toHaveCount(1)
     await expect(page.getByTestId('board-inviter')).toContainText('Cassandra')
@@ -159,14 +263,39 @@ test.describe('seed boards', () => {
     await expect(page.getByTestId('board-inviter')).toHaveCount(0)
   })
 
-  test('a Daily challenge from today shows on the Daily panel and leads to its board', async ({ page }) => {
+  test('an inviter below the top is pinned under it, with the player’s own row', async ({ page }) => {
+    const board = ['Mirelle', 'Ashgrave', 'Dawnrunner', 'Pellwick', 'Orrin', 'Tamsin', 'Vesper', 'Brannoc', 'Cassandra', 'Ilse']
+      .map((n, i) => entry(i + 1, n))
+    board[10] = entry(11, 'Rookwarden', { you: true })
+    await serveBoards(page, { boards: { seed: board } })
+    await start(page, { query: '?seed=K7Q2-M9XD&t=872&s=10&by=cassandra' })
+
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    // Both pinned leaves room for the leader only.
+    await expect(mini.getByTestId('mini-row')).toHaveCount(1)
+    await expect(mini.getByTestId('mini-inviter')).toContainText('#9')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('Cassandra')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('Invited you')
+    await expect(mini.getByTestId('mini-you')).toContainText('#11')
+    await expect(mini.getByTestId('mini-you')).toContainText('You')
+    await expect(mini.locator('li')).toHaveText([/#1/, /#9/, /#11/])
+  })
+
+  test('a Daily challenge from today shows on the Daily panel, with one mini board leading to the full one', async ({ page }) => {
     const asked = await serveBoards(page)
     await start(page, { query: `?daily&d=${TODAY}&t=754&s=4&by=Cassandra` })
     await expect(page.getByTestId('daily-date')).toBeVisible()
     await expect(page.getByTestId('challenge-target')).toHaveText('Cassandra reached 4 of 10 sigils in 12:34. Go further.')
     expect(new URL(page.url()).search).toBe('')
 
-    await page.getByTestId('daily-panel').getByRole('button', { name: 'See the board' }).click()
+    await expect(page.getByTestId('mini-board')).toHaveCount(1)
+    const mini = page.getByTestId('daily-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('Cassandra')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('4 sigils')
+    await expect(page.getByRole('button', { name: 'See the board' })).toHaveCount(0)
+
+    asked.length = 0
+    await mini.getByRole('button', { name: 'Full Daily board' }).click()
     await expect(page.getByRole('tab', { name: 'Today’s Daily' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('board-inviter')).toContainText('Cassandra')
     expect(asked).toEqual([{ seed: null, daily: TODAY }])
@@ -175,9 +304,11 @@ test.describe('seed boards', () => {
   test('an inviter who is not on the board is said to be outside the top of it', async ({ page }) => {
     await serveBoards(page)
     await start(page, { query: '?seed=K7Q2-M9XD&t=872&s=10&by=Nobodyhere' })
-    await page.getByTestId('seed-panel').getByRole('button', { name: 'See the board' }).click()
+    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
+    await expect(mini.getByTestId('mini-inviter-missing')).toHaveText('Nobodyhere isn’t in the top 25 on this board.')
+    await expect(mini.getByTestId('mini-inviter')).toHaveCount(0)
+    await mini.getByRole('button', { name: 'Full seed board' }).click()
     await expect(page.getByTestId('board-inviter-missing')).toHaveText('Nobodyhere isn’t in the top 25 on this board.')
-    await expect(page.getByTestId('board-inviter')).toHaveCount(0)
   })
 
   test('a Daily challenge from another day opens today’s Daily, and says so', async ({ page }) => {

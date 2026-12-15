@@ -16,7 +16,7 @@ import { AscensionPickerPanel, AscensionBadge } from './ascensions'
 import { audio } from '../audio'
 import { rankLabel, SUIT_GLYPH } from '../logic'
 
-export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily, onOpenSeedBoard, onOpenDailyBoard, staleDailyNotice = null, onDismissStaleDaily }) {
+export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily, onOpenSeedBoard, onOpenDailyBoard, staleDailyNotice = null, onDismissStaleDaily, user = null }) {
   const isOpeningVisit = game.sigilsEarned === 0
   const needsBoon = !isOpeningVisit && !game.boonChosen && game.boonOffers.length > 0
   // Sequence is boon → forge edits → descend. The Forge grants a batch of edits
@@ -88,6 +88,7 @@ export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateS
             {onPlayDaily && (
               <DailyPanel
                 game={game}
+                user={user}
                 challenge={daily ? activeChallenge(game) : null}
                 onPlayDaily={onPlayDaily}
                 onLeaveDaily={onLeaveDaily}
@@ -100,6 +101,7 @@ export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateS
               <SeedPanel
                 seed={game.seed}
                 chosen={game.seedChosen}
+                user={user}
                 challenge={activeChallenge(game)}
                 onOpenSeedBoard={onOpenSeedBoard}
                 onEnter={(code) => { audio.sfx('cardFlip'); setGame(g => setRunSeed(g, code)) }}

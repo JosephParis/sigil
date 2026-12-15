@@ -89,14 +89,33 @@ test.describe('seed challenges', () => {
     // path; force it in case a future runner grows one.
     await page.evaluate(() => { delete navigator.share; navigator.share = undefined })
     await page.getByRole('button', { name: 'Challenge a friend' }).click()
-    await expect(page.getByRole('button', { name: 'Challenge copied' })).toBeVisible()
+    await expect(page.getByTestId('share-toast')).toHaveText('Challenge copied')
 
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied).toMatch(/^I escaped Sigil in 12:0\d on seed K7Q2-M9XD\. Can you beat it\? http/)
+    expect(copied).toMatch(/^I escaped Sigil seed K7Q2-M9XD in 12:0\d\. Can you beat it\? http/)
     const url = new URL(copied.slice(copied.indexOf('http')))
     expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
     expect(Number(url.searchParams.get('t'))).toBeGreaterThanOrEqual(720)
     expect(url.searchParams.get('by')).toBeTruthy()
+  })
+
+  test('on a phone the dare opens the share sheet with the line and the link', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__shared = []
+      navigator.share = async (data) => { window.__shared.push(data) }
+      navigator.canShare = () => true
+    })
+    await finishedRun(page, { phase: 'victory', minutes: 12, challenge: null })
+    await page.getByRole('button', { name: 'Challenge a friend' }).click()
+    await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1)
+    const [shared] = await page.evaluate(() => window.__shared)
+    expect(shared.title).toBe('Sigil')
+    expect(shared.text).toMatch(/^I escaped Sigil seed K7Q2-M9XD in 12:0\d\. Can you beat it\?$/)
+    const url = new URL(shared.url)
+    expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
+    expect(Number(url.searchParams.get('t'))).toBeGreaterThanOrEqual(720)
+    // The sheet took it, so there is nothing to announce.
+    await expect(page.getByTestId('share-toast')).toHaveCount(0)
   })
 
   test('playing the seed again keeps the seed and the friend’s time', async ({ page }) => {

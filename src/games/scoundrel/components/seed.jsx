@@ -1,4 +1,4 @@
-// Run seeds on screen (issue 38): see the seed, copy a link to it, and play
+// Run seeds on screen (issue 38): see the seed, share a link to it, and play
 // someone else's. The logic lives in seed.js; this file only shows it.
 import { useState } from 'react'
 import {
@@ -9,6 +9,7 @@ import { GAME_VERSION, SIGIL_TARGET } from '../constants'
 import { IS_STANDALONE, HOME_URL } from '../../../buildTarget.js'
 import { useEffectiveName, useAnonymous } from '../settings'
 import { MiniBoard } from './MiniBoard'
+import { ShareButton } from './ShareButton'
 
 // The standalone build runs inside a portal's iframe, on the portal's origin,
 // where a ?seed= link would not reach the game. It links to the real site.
@@ -46,38 +47,29 @@ function ChallengeBanner({ challenge, where, board, user, onOpenBoard }) {
 }
 
 // "Challenge a friend": a link carrying this run's result, and a line to go
-// with it. The share sheet on phones, where a link goes to a chat app; the
-// clipboard everywhere else, or when the sheet is refused.
+// with it, through the share sheet (or the clipboard, link and line together).
 function DareButton({ makeLink, text, className }) {
   const name = useEffectiveName()
   const anonymous = useAnonymous()
-  const [shareState, setShareState] = useState('idle')
-  const dare = async () => {
-    const url = makeLink(anonymous ? null : name)
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Sigil', text, url })
-        setShareState('shared')
-        return
-      } catch (err) {
-        if (err?.name === 'AbortError') return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`)
-      setShareState('copied')
-    } catch {
-      setShareState('failed')
-    }
-  }
   return (
-    <button type="button" onClick={dare} className={className}>
-      {shareState === 'copied' ? 'Challenge copied'
-        : shareState === 'shared' ? 'Challenge sent'
-        : shareState === 'failed' ? 'Could not copy'
-        : 'Challenge a friend'}
-    </button>
+    <ShareButton
+      label="Challenge a friend"
+      copiedMessage="Challenge copied"
+      className={className}
+      getShare={() => {
+        const url = makeLink(anonymous ? null : name)
+        return { title: 'Sigil', text, url, copy: `${text} ${url}` }
+      }}
+    />
   )
+}
+
+// "Dec 15", straight from the date string: a share line reads the same
+// whatever language the sharer's browser is in.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+function shareDay(date) {
+  const [, m, d] = date.split('-')
+  return `${MONTHS[Number(m) - 1]} ${Number(d)}`
 }
 
 // A death with no sigil is nothing to chase; any sigil, or a win, is.
@@ -86,72 +78,51 @@ function canDare(won, sigils) {
 }
 
 
-// Copy the share link, falling back to the bare code where the clipboard is
-// unavailable (an insecure origin, or a browser that refuses the write).
-function CopySeedButton({ seed, version, className = '' }) {
-  const [state, setState] = useState('idle')
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl(seed, version))
-      setState('copied')
-    } catch {
-      setState('failed')
-    }
-  }
+// Share the link to a seed. The clipboard gets the bare link.
+function ShareSeedButton({ seed, version, className }) {
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className={`text-rune underline underline-offset-2 hover:text-amber-300 transition ${className}`}
-    >
-      {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy the code by hand' : 'Copy link'}
-    </button>
-  )
-}
-
-// Copy the link to today's Daily (issue 46), not the seed: a friend on the
-// bare seed would be playing it off the daily board.
-function CopyDailyButton({ className = '' }) {
-  const [state, setState] = useState('idle')
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(dailyLink(IS_STANDALONE ? HOME_URL : undefined))
-      setState('copied')
-    } catch {
-      setState('failed')
-    }
-  }
-  return (
-    <button
-      type="button"
-      onClick={copy}
+    <ShareButton
       className={className}
-    >
-      {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy failed: share sigildeck.com/?daily' : 'Copy Daily link'}
-    </button>
+      getShare={() => ({ title: 'Sigil', text: `Play my Sigil dungeon ${formatSeed(seed)}`, url: shareUrl(seed, version) })}
+    />
   )
 }
 
-// One line: the seed and a copy link. Used in the pause menu and the run
+// Share the link to today's Daily (issue 46), not the seed: a friend on the
+// bare seed would be playing it off the daily board.
+function ShareDailyButton({ className }) {
+  return (
+    <ShareButton
+      label="Share Daily"
+      className={className}
+      getShare={() => ({
+        title: 'Sigil Daily',
+        text: 'Play today’s Sigil Daily: one dungeon for everyone.',
+        url: dailyLink(IS_STANDALONE ? HOME_URL : undefined),
+      })}
+    />
+  )
+}
+
+// One line: the seed and a Share button. Used in the pause menu and the run
 // summary (the end-of-run screen and the history modal).
 export function SeedLine({ seed, version, chosen = false }) {
   if (!seed) return null
   return (
-    <p className="text-[12px] text-slate-400">
-      Seed{' '}
+    <p className="text-[12px] text-slate-400 flex items-center gap-x-1.5 flex-wrap">
+      Seed
       <span className="font-mono text-parchment tracking-wider select-all" data-testid="run-seed">
         {formatSeed(seed)}
       </span>
-      {chosen && <span className="text-slate-500"> (entered)</span>}
-      <span className="text-slate-600 mx-1.5">·</span>
-      <CopySeedButton seed={seed} version={version} />
+      {chosen && <span className="text-slate-500">(entered)</span>}
+      <ShareSeedButton seed={seed} version={version} className="my-2 [@media(max-height:600px)]:max-md:my-0 px-2.5 py-1 text-[12px] border-rune/60 text-rune hover:border-rune hover:bg-rune/10" />
     </p>
   )
 }
 
 // The seed in the descent's sidebar (issue 41), so a streamed or screenshot
 // run has it on screen. The sidebar only exists from md: up, so phones keep
-// their layout. No copy link here: the pause menu has one.
+// their layout. No Share button here: the pause menu has one.
 export function DescentSeed({ seed, chosen = false }) {
   if (!seed) return null
   return (
@@ -239,8 +210,8 @@ export function DailyPanel({ game, user = null, challenge = null, onPlayDaily, o
         {challenge
           ? <ChallengeBanner challenge={challenge} where="today’s Daily" board={{ daily: game.daily }} user={user} onOpenBoard={onOpenDailyBoard} />
           : <MiniBoard user={user} daily={game.daily} onOpenFull={onOpenDailyBoard} />}
-        <div className="mt-1.5 flex items-baseline gap-3 flex-wrap">
-          <CopyDailyButton className="text-[12px] text-rune underline underline-offset-2 hover:text-amber-300 transition" />
+        <div className="mt-2 flex items-center gap-3 flex-wrap">
+          <ShareDailyButton className={`${dailyBtn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`} />
         </div>
       </section>
     )
@@ -293,14 +264,14 @@ export function DailyOutcomePanel({ game, record, onPlayDaily, onOpenDailyBoard 
           {challengeVerdict(challenge, { won, mine, durationMs, daily: true })}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
+      <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-3.5 short:max-md:gap-x-1 [@media(max-height:600px)]:max-md:gap-1">
         {sameDay && durationMs > 0 && canDare(won, mine) && (
           <DareButton
             className={`${dailyBtn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
             makeLink={by => dailyChallengeLink(game.daily, { durationMs, sigils: mine, by }, IS_STANDALONE ? HOME_URL : undefined)}
             text={won
-              ? `I escaped today’s Sigil Daily in ${spoken(durationMs)}. Can you beat it?`
-              : `I reached ${sigilCount(mine)} on today’s Sigil Daily in ${spoken(durationMs)}. Can you go further?`}
+              ? `Sigil Daily, ${shareDay(game.daily)}: escaped in ${spoken(durationMs)}. Your turn.`
+              : `Sigil Daily, ${shareDay(game.daily)}: ${sigilCount(mine)} in ${spoken(durationMs)}. Your turn.`}
           />
         )}
         <button
@@ -320,7 +291,7 @@ export function DailyOutcomePanel({ game, record, onPlayDaily, onOpenDailyBoard 
           </button>
         )}
         {sameDay && (
-          <CopyDailyButton className={`${dailyBtn} border-stone-700 text-slate-300 hover:text-parchment hover:border-rune/60`} />
+          <ShareDailyButton className={`${dailyBtn} border-stone-700 text-slate-300 hover:text-parchment hover:border-rune/60`} />
         )}
       </div>
     </div>
@@ -365,11 +336,11 @@ export function SeedPanel({ seed, chosen, user = null, challenge = null, onEnter
           </button>
         )}
       </div>
-      <div className="mt-1 flex items-baseline gap-3 flex-wrap">
+      <div className="mt-2 flex items-center gap-x-3 gap-y-3.5 flex-wrap">
         <span className="font-mono text-rune text-lg tracking-widest select-all" data-testid="opening-seed">
           {formatSeed(seed)}
         </span>
-        <CopySeedButton seed={seed} className="text-[12px]" />
+        <ShareSeedButton seed={seed} className={`${dailyBtn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`} />
       </div>
       {challenge && (
         <ChallengeBanner
@@ -380,7 +351,7 @@ export function SeedPanel({ seed, chosen, user = null, challenge = null, onEnter
           onOpenBoard={onOpenSeedBoard}
         />
       )}
-      <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
+      <p className="mt-2 text-[11px] text-slate-500 leading-snug">
         {chosen
           ? 'Same seed, same dungeon. Runs on an entered seed are kept off the main leaderboard.'
           : 'Share it and a friend plays the same dungeon. Locks in when you descend.'}
@@ -442,14 +413,14 @@ export function SeedChallengePanel({ game, record, onReplaySeed, onOpenSeedBoard
           {challengeVerdict(challenge, { won, mine, durationMs })}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-1.5 short:max-md:gap-1">
+      <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-3.5 short:max-md:gap-x-1 [@media(max-height:600px)]:max-md:gap-1">
         {durationMs > 0 && canDare(won, mine) && (
           <DareButton
             className={`${btn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
             makeLink={by => shareUrl(game.seed, record.gameVersion, { durationMs, sigils: mine, by })}
             text={won
-              ? `I escaped Sigil in ${spoken(durationMs)} on seed ${formatSeed(game.seed)}. Can you beat it?`
-              : `I reached ${sigilCount(mine)} in ${spoken(durationMs)} on seed ${formatSeed(game.seed)}. Can you go further?`}
+              ? `I escaped Sigil seed ${formatSeed(game.seed)} in ${spoken(durationMs)}. Can you beat it?`
+              : `I reached ${sigilCount(mine)} on Sigil seed ${formatSeed(game.seed)} in ${spoken(durationMs)}. Go further?`}
           />
         )}
         <button

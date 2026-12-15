@@ -83,11 +83,13 @@ test.describe('the Daily link (issue 46)', () => {
     expect((await saved(page)).daily).toBe(TODAY)
   })
 
-  test('the Daily’s panels copy the link, not the seed', async ({ page, context }) => {
+  test('the Daily’s panels share the link, not the seed', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await open(page, '/?daily')
-    await page.getByRole('button', { name: 'Copy Daily link' }).click()
-    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+    // No share sheet on desktop Chromium: the clipboard takes the link.
+    await page.evaluate(() => { delete navigator.share; navigator.share = undefined })
+    await page.getByRole('button', { name: 'Share Daily' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toBeVisible()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     const url = new URL(copied)
     expect(url.pathname).toBe('/')
@@ -98,6 +100,6 @@ test.describe('the Daily link (issue 46)', () => {
       localStorage.setItem(key, JSON.stringify({ version: 1, state }))
     }, { key: SAVE_KEY, state: { ...DESCENT, phase: 'gameover', hp: 0, sigilsEarned: 1, seed: TODAY_SEED, seedChosen: true, daily: TODAY } })
     await page.goto('/')
-    await expect(page.getByTestId('daily-outcome').getByRole('button', { name: 'Copy Daily link' })).toBeVisible()
+    await expect(page.getByTestId('daily-outcome').getByRole('button', { name: 'Share Daily' })).toBeVisible()
   })
 })

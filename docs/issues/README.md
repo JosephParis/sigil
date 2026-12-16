@@ -59,6 +59,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/flags.test.js` | vitest | 5 pass |
 | `test/seed.test.js` | vitest | 53 pass |
 | `test/syncFlush.test.js` | vitest | 10 pass |
+| `test/bosses.test.js` | vitest | 38 pass |
 | `visual/copy-accuracy.spec.js` | dev | 22 pass |
 | `visual/seeds.spec.js` | dev | 7 pass |
 | `visual/seed-challenges.spec.js` | dev | 9 pass |
@@ -90,7 +91,12 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 
-**Full suite: 938 unit + 519 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 1003 unit + 519 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Unit re-measured 2026-12-16** (self-directed, no issue): 1003 pass across 41
+files, lint and build clean. That is the 938 below, plus the unit tests PRs
+#34 to #39 added, plus 38 in the new `test/bosses.test.js`, which covers the
+five flag-gated bosses and holds the damage preview to the real hit for each.
+Test-only change, so the e2e suite was not re-run; its count is the 12-14 one.
 **Re-measured 2026-12-14** on issue 53 (+10 unit in the new `syncFlush`, +2 e2e
 in the new `visual/unload-sync.spec.js`), lint and build clean. The full e2e
 run (517 before the new spec) passed 511. Of the rest: `audio-sharing`'s one

@@ -9,6 +9,7 @@ import { isEnabled as isFlagEnabled } from '../flags'
 import { makeBroodSpawn, getBoss, BOSSES } from '../bosses'
 import { hasAffliction, BLEEDING_DAMAGE } from '../afflictions'
 import { playRoll } from '../seed'
+import { scoreFight } from '../score'
 import {
   appendLog, fmt,
   activeThemes, themeFieldSum, themeFlagAny, getRoomSize,
@@ -26,8 +27,9 @@ import { endDescentDeath, endDescentVictory } from './lifecycle'
 // Apply pre-mitigated HP damage, honoring Twin Souls and Second Wind.
 // Used by combat, Tithe, and Apothecary's sour second potion.
 // `cause` describes the killing blow (source/card/weapon) for death analytics;
-// it is only read if this hit is lethal. Returns { state, dead }. If dead,
-// state is already in gameover phase.
+// it is only read if this hit is lethal. Returns { state, dead, lost }: `lost` is
+// the HP the hit took after Numb, which HP before and after cannot say when a
+// Boon catches the fall. If dead, state is already in gameover phase.
 export function applyHpLoss(state, amount, cause = null) {
   const hpBefore = state.hp
   let next = { ...state }
@@ -70,13 +72,13 @@ export function applyHpLoss(state, amount, cause = null) {
   }
   if (next.hp <= 0) {
     const death = { ...(cause || {}), damage: amount, hpBefore }
-    return { state: endDescentDeath({ ...next, hp: 0 }, death), dead: true }
+    return { state: endDescentDeath({ ...next, hp: 0 }, death), dead: true, lost: amount }
   }
   if (next.hp > 0 && next.hp <= 3 && hasBoon(next, 'second_wind') && !next.secondWindUsed) {
     next = appendLog({ ...next, hp: Math.min(next.maxHp, 6), secondWindUsed: true },
       'Second Wind catches you. Breath returns, HP steadies at 6.')
   }
-  return { state: next, dead: false }
+  return { state: next, dead: false, lost: amount }
 }
 
 // -- Room entry effects -------------------------------------------------
@@ -114,6 +116,7 @@ export function applyRoomEntryEffects(state, room, firstNewIdx) {
       ...m,
       id: `${m.id}_echo${roomsEntered}`,
       faceDown: false,
+      copy: true,
     }))
     next = { ...next, deck: next.deck.concat(dups) }
     next = appendLog(next,
@@ -132,6 +135,7 @@ export function applyRoomEntryEffects(state, room, firstNewIdx) {
         suit: mimic.suit,
         rank: mimic.rank,
         id: `${c.id}_mimic_${mimic.id}`,
+        copy: true,
         ...(c.faceDown ? { faceDown: true } : null),
       }
     })
@@ -285,6 +289,7 @@ function applyMonsterFight(state, monsterCard, index, how) {
       rank: carrionRank(monsterCard.rank),
       id: `${monsterCard.id}_carrion`,
       carrioned: true,
+      copy: true,
     }
     const roll = playRoll(next)
     next = roll.state
@@ -394,14 +399,18 @@ function applyMonsterFight(state, monsterCard, index, how) {
   const dmgResult = applyHpLoss(next, damage, monsterCause)
   if (dmgResult.dead) return dmgResult.state
   next = dmgResult.state
+  let lost = dmgResult.lost
 
   // Relentless monsters strike a second time. Each hit is a real applyHpLoss so
   // Numb, wound-bleed, and death all evaluate per hit.
   if (monsterCard.relentless) {
     const second = applyHpLoss(next, damage, monsterCause)
     if (second.dead) return second.state
+    lost += second.lost
     next = appendLog(second.state, `${fmt(monsterCard)} strikes twice.`)
   }
+
+  next = { ...next, score: scoreFight(next.score, { rank: killedRank, lost, copy: monsterCard.copy === true }) }
 
   // Vampiric Edge: striking a monster with the blade returns 2 HP, capped
   // at maxHp. Bare-handed fights (weaponUsed null) never trigger it. Sealed

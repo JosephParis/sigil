@@ -18,6 +18,7 @@
 // this to keep working from a serverless function.
 import { SIGIL_TARGET, VERSION_HISTORY } from '../../src/games/scoundrel/constants.js'
 import { normalizeSeed, isDailyDate, dailySeed } from '../../src/games/scoundrel/seed.js'
+import { DEPTH_POINTS, VIGOR_POINTS, STREAK_AT, totalScore } from '../../src/games/scoundrel/score.js'
 
 // One request should never carry more than a device's short-outage backlog.
 // historyStore caps local history at 200, so a full resend is bounded by that;
@@ -38,8 +39,52 @@ const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000 // clock skew allowance
 
 const VERSIONS = new Set(VERSION_HISTORY)
 
+// Ceilings for the score parts. A descent never deals this many monsters of its
+// own (copies score nothing), and only the Devourer passes 30, once a descent.
+const MAX_CLEAN_PER_DESCENT = 60
+const MAX_KILL_POINTS = 30
+const DEVOURER_ALLOWANCE = 60
+// ASCENSION_MAX, which lives in a module the server cannot load (its imports
+// have no extensions). test/validate.test.js holds the two together.
+export const MAX_ASCENSION = 6
+
 function isFiniteNumber(v) {
   return typeof v === 'number' && Number.isFinite(v)
+}
+
+const isCount = v => Number.isInteger(v) && v >= 0
+
+/**
+ * Whether the score's parts could belong to this run (issue 55). Depth is fixed
+ * by the descent and vigor is bounded by it. Mastery depends on the play, so it
+ * is only held under what the monsters of one descent could ever be worth.
+ */
+function scoreIsPossible(record) {
+  const { score } = record
+  const sigils = record.sigilsEarned ?? 0
+  const list = score?.descents
+  if (!Array.isArray(list)) return false
+  if (!isCount(record.ascension ?? 0) || (record.ascension ?? 0) > MAX_ASCENSION) return false
+  // Every cleared descent, in order, and at most the one the run ended in.
+  if (list.length < sigils || list.length > sigils + 1) return false
+  if (record.outcome === 'victory' && list.length !== sigils) return false
+
+  let clean = 0
+  let kills = 0
+  for (const [i, d] of list.entries()) {
+    const n = i + 1
+    if (!d || d.descent !== n) return false
+    if (![d.depth, d.vigor, d.mastery, d.streak, d.kills, d.clean].every(isCount)) return false
+    const cleared = n <= sigils
+    if (d.depth !== (cleared ? DEPTH_POINTS * n : 0)) return false
+    if (d.vigor > (cleared ? VIGOR_POINTS * n : 0)) return false
+    if (d.clean > d.kills || d.clean > MAX_CLEAN_PER_DESCENT) return false
+    if (d.mastery > (d.clean ? d.clean * MAX_KILL_POINTS + DEVOURER_ALLOWANCE : 0)) return false
+    clean += d.clean
+    kills += d.kills
+    if (d.streak > (clean >= STREAK_AT ? d.mastery : 0)) return false
+  }
+  return record.monstersSlain == null || kills <= record.monstersSlain
 }
 
 /**
@@ -132,7 +177,20 @@ export function validateRunRecord(record, now = Date.now()) {
     if (record.seed !== dailySeed(record.daily)) return { ok: false, reason: 'daily_seed_mismatch' }
   }
 
+  // --- score (issue 55) -------------------------------------------------------
+  // Absent or null is a run from before scoring, which still places on Fastest.
+  if (record.score != null && !scoreIsPossible(record)) return { ok: false, reason: 'bad_score' }
+
   return { ok: true }
+}
+
+/**
+ * The record with its total worked out here from the checked parts, whatever
+ * total the client sent. Call only on a record that passed validateRunRecord.
+ */
+export function withServerScore(record) {
+  if (!record.score) return record
+  return { ...record, score: { ...record.score, total: totalScore(record.score.descents, record.ascension) } }
 }
 
 /**
@@ -149,7 +207,7 @@ export function parseRunBatch(body, now = Date.now()) {
     const check = validateRunRecord(item, now)
     // One malformed record in a resend batch must not discard the valid ones
     // alongside it; the client cannot repair individual entries.
-    if (check.ok) records.push(item)
+    if (check.ok) records.push(withServerScore(item))
   }
   if (records.length === 0) return { ok: false, reason: 'no_valid_records' }
   return { ok: true, records }

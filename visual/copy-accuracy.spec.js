@@ -22,8 +22,8 @@ const ANON_KEY = 'scoundrel:leaderboardAnonymous'
 const DEVICE_SEED = 'e2e-fixed-device'
 const ASSIGNED = assignedNameFor(DEVICE_SEED)
 
-async function seed(page, { handle = null, outcome = null, anonymous = false } = {}) {
-  await page.addInitScript(({ tutorialKey, handleKey, saveKey, deviceKey, anonKey, handle, outcome, deviceSeed, anonymous }) => {
+async function seed(page, { handle = null, outcome = null, anonymous = false, score = null } = {}) {
+  await page.addInitScript(({ tutorialKey, handleKey, saveKey, deviceKey, anonKey, handle, outcome, deviceSeed, anonymous, score }) => {
     localStorage.setItem(tutorialKey, 'true')
     localStorage.setItem(deviceKey, deviceSeed)
     if (anonymous) localStorage.setItem(anonKey, '1')
@@ -38,6 +38,7 @@ async function seed(page, { handle = null, outcome = null, anonymous = false } =
         sigilTarget: 10,
         mode: 'default',
         ascension: 0,
+        score,
         boons: ['vanguard'],
         kit: [
           { id: 'k1', suit: 'D', rank: 7 },
@@ -59,7 +60,7 @@ async function seed(page, { handle = null, outcome = null, anonymous = false } =
   }, {
     tutorialKey: TUTORIAL_KEY, handleKey: HANDLE_KEY, saveKey: SAVE_KEY,
     deviceKey: DEVICE_KEY, anonKey: ANON_KEY,
-    handle, outcome, deviceSeed: DEVICE_SEED, anonymous,
+    handle, outcome, deviceSeed: DEVICE_SEED, anonymous, score,
   })
 }
 
@@ -106,7 +107,7 @@ test.describe('leaderboard handle copy', () => {
     await seed(page, { handle: 'Rookwarden' })
     await page.goto('/')
     await openSettings(page)
-    await expect(page.getByText(/Victories are credited to/i)).toBeVisible()
+    await expect(page.getByText(/Runs are credited to/i)).toBeVisible()
     await expect(page.getByText('Rookwarden', { exact: false }).first()).toBeVisible()
     await expect(page.getByText(ASSIGNED, { exact: false })).toHaveCount(0)
   })
@@ -135,7 +136,7 @@ test.describe('screened handle copy', () => {
     // is what is refused; the victory still places.
     await expect(page.getByText(/appear as Anonymous instead/i)).toBeVisible()
     // And does not also claim the opposite.
-    await expect(page.getByText(/Victories are credited to/i)).toHaveCount(0)
+    await expect(page.getByText(/Runs are credited to/i)).toHaveCount(0)
   })
 
   test('names impersonation as the reason when that is the reason', async ({ page }) => {
@@ -152,7 +153,7 @@ test.describe('screened handle copy', () => {
     await seed(page, { handle: 'Cassandra' })
     await page.goto('/')
     await openSettings(page)
-    await expect(page.getByText(/Victories are credited to/i)).toBeVisible()
+    await expect(page.getByText(/Runs are credited to/i)).toBeVisible()
     await expect(page.getByText(/will not be listed/i)).toHaveCount(0)
   })
 
@@ -168,7 +169,7 @@ test.describe('screened handle copy', () => {
     await expect(page.getByText(/will not be listed/i)).toBeVisible()
     await input.fill('Nazir')
     await expect(input).toHaveValue('Nazir')
-    await expect(page.getByText(/Victories are credited to/i)).toBeVisible()
+    await expect(page.getByText(/Runs are credited to/i)).toBeVisible()
   })
 })
 
@@ -203,12 +204,20 @@ test.describe('victory-screen naming', () => {
     await expect(page.getByText(/This victory is listed without a name/i)).toBeVisible()
   })
 
-  test('a death is never asked to name itself', async ({ page }) => {
-    // Only victories are ranked, so there is nothing to be credited for.
+  test('a death that scored is listed, so it is named too', async ({ page }) => {
+    const part = { descent: 1, cleared: false, depth: 0, vigor: 0, mastery: 40, streak: 5, kills: 6, clean: 4 }
+    await seed(page, { handle: '', outcome: 'gameover', score: { streak: 0, bestStreak: 4, descents: [part] } })
+    await page.goto('/')
+    await expect(page.getByText(/This run is listed as/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /Make it yours/i })).toBeVisible()
+  })
+
+  test('a death with no score is never asked to name itself', async ({ page }) => {
+    // No board lists it, so there is nothing to be credited for.
     await seed(page, { handle: '', outcome: 'gameover' })
     await page.goto('/')
     await expect(page.getByText(/You fall in the dark/i)).toBeVisible()
-    await expect(page.getByText(/This victory is listed/i)).toHaveCount(0)
+    await expect(page.getByText(/This (victory|run) is listed/i)).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Make it yours/i })).toHaveCount(0)
   })
 })
@@ -325,7 +334,7 @@ test.describe('leaderboard description (issue 44)', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'More options' }).click()
     await page.getByRole('menuitem', { name: /Leaderboard/ }).click()
-    await expect(page.getByRole('heading', { name: 'Fastest descents' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'High scores' })).toBeVisible()
   }
 
   test('with no name chosen, it names the assigned one', async ({ page }) => {

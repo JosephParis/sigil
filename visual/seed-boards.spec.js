@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { DESCENT, SAVE_KEY, TUTORIAL_KEY } from './fixtures/descent.js'
 import { dailySeed, todayUtc } from '../src/games/scoundrel/seed.js'
 
-// Finding the other boards: the leaderboard's All-time / Today's Daily tabs,
+// Finding the other boards: the leaderboard's High scores / Today's Daily / Fastest tabs,
 // the mini boards on the opening visit (today's Daily always, and the board a
 // friend's challenge is on), and a challenge link that names how far the
 // friend got and marks their row on the board.
@@ -20,13 +20,16 @@ const OPEN_SEED = { name: /^This seed’s board\s*:\s*.+— open leaderboard$/ }
 
 const entry = (rank, playerName, extra = {}) => ({
   rank, playerName, ascension: 0, sigilsEarned: 10, durationMs: 600000 + rank * 1000,
-  endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false, ...extra,
+  endedAt: Date.now(), mode: 'default', gameVersion: '0.6', score: 6000 - rank * 100, outcome: 'victory', you: false, ...extra,
 })
+// A row from before scoring, which the seed and Daily boards still list.
+const unscored = (...args) => ({ ...entry(...args), score: null })
 
 const BOARDS = {
-  daily: [entry(1, 'Dawnrunner', { sigilsEarned: 7 }), entry(2, 'Cassandra', { sigilsEarned: 4 })],
+  daily: [entry(1, 'Dawnrunner', { sigilsEarned: 7, outcome: 'death' }), unscored(2, 'Cassandra', { sigilsEarned: 4, outcome: 'death' })],
   seed: [entry(1, 'Mirelle'), entry(2, 'Cassandra', { durationMs: 872000 })],
-  main: [entry(1, 'Swiftest')],
+  main: [entry(1, 'Highest', { score: 7420 }), entry(2, 'Fallen', { score: 3155, sigilsEarned: 6, outcome: 'death' })],
+  fastest: [unscored(1, 'Swiftest')],
 }
 
 // Serve every board, recording what each request asked for. StrictMode runs
@@ -42,7 +45,7 @@ async function serveBoards(page, { boards = {}, self = null } = {}) {
     const ask = { seed: q.get('seed'), daily: q.get('daily') }
     const last = asked.at(-1)
     if (!last || last.seed !== ask.seed || last.daily !== ask.daily) asked.push(ask)
-    const entries = ask.daily ? served.daily : ask.seed ? served.seed : served.main
+    const entries = ask.daily ? served.daily : ask.seed ? served.seed : q.get('board') === 'score' ? served.main : served.fastest
     if (typeof entries === 'number') return route.fulfill({ status: entries, body: '' })
     return route.fulfill({ json: { seed: ask.seed, daily: ask.daily, limit: 25, self, selfInPage: false, entries } })
   })
@@ -75,18 +78,22 @@ async function openMainBoard(page) {
 }
 
 test.describe('seed boards', () => {
-  test('the main board has All-time and Today’s Daily tabs, and fetches only the one on show', async ({ page }) => {
+  test('the board has High scores, Today’s Daily and Fastest tabs, and fetches only the one on show', async ({ page }) => {
     const asked = await serveBoards(page)
     await start(page)
     await settle(page, asked)
     await openMainBoard(page)
 
-    const allTime = page.getByRole('tab', { name: 'All-time' })
+    await expect(page.getByRole('tab')).toHaveText(['High scores', 'Today’s Daily', 'Fastest'])
+    const high = page.getByRole('tab', { name: 'High scores' })
     const daily = page.getByRole('tab', { name: 'Today’s Daily' })
-    await expect(allTime).toHaveAttribute('aria-selected', 'true')
+    await expect(high).toHaveAttribute('aria-selected', 'true')
     await expect(daily).toHaveAttribute('aria-selected', 'false')
-    await expect(page.getByRole('heading', { name: 'Fastest descents' })).toBeVisible()
-    await expect(page.getByText('Swiftest')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'High scores' })).toBeVisible()
+    // A death ranks here too, by its score, with how far it got under the name.
+    await expect(page.getByText('7,420')).toBeVisible()
+    await expect(page.getByText('3,155')).toBeVisible()
+    await expect(page.getByTestId('board-sigils')).toHaveText(['Escaped', '6 sigils'])
     expect(asked).toEqual([{ seed: null, daily: null }])
 
     await daily.click()
@@ -95,8 +102,13 @@ test.describe('seed boards', () => {
     await expect(page.getByTestId('board-sigils')).toHaveText(['7 sigils', '4 sigils'])
     expect(asked.at(-1)).toEqual({ seed: null, daily: TODAY })
 
-    await allTime.click()
-    await expect(page.getByRole('heading', { name: 'Fastest descents' })).toBeVisible()
+    await high.click()
+    await expect(page.getByRole('heading', { name: 'High scores' })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Fastest' }).click()
+    await expect(page.getByRole('heading', { name: 'Fastest victories' })).toBeVisible()
+    await expect(page.getByText('Swiftest')).toBeVisible()
+    await expect(page.getByText('10:01')).toBeVisible()
   })
 
   test('opens on Today’s Daily once the player has had a go at it', async ({ page }) => {
@@ -148,7 +160,7 @@ test.describe('seed boards', () => {
     await expect(open).toBeFocused()
     await open.click()
     // Today's board is the standing tab, not a third one.
-    await expect(page.getByRole('tab')).toHaveCount(2)
+    await expect(page.getByRole('tab')).toHaveCount(3)
     expect(asked).toEqual([{ seed: null, daily: TODAY }])
   })
 
@@ -172,15 +184,15 @@ test.describe('seed boards', () => {
     await expect(page.getByRole('button', { name: 'Play today’s Daily' })).toBeVisible()
   })
 
-  test('a seed board opened by name keeps its own tab, ahead of the other two', async ({ page }) => {
+  test('a seed board opened by name keeps its own tab, ahead of the other three', async ({ page }) => {
     const asked = await serveBoards(page)
     await start(page, { game: { ...DESCENT, phase: 'victory', sigilsEarned: 10, sigilTarget: 10, seed: SEED, seedChosen: true, runStartedAt: Date.now() - 12 * MIN, pausedMs: 0, pausedAt: null } })
     await page.getByRole('button', { name: 'Seed board' }).click()
 
-    await expect(page.getByRole('tab')).toHaveText(['This seed', 'All-time', 'Today’s Daily'])
+    await expect(page.getByRole('tab')).toHaveText(['This seed', 'High scores', 'Today’s Daily', 'Fastest'])
     await expect(page.getByRole('tab', { name: 'This seed' })).toHaveAttribute('aria-selected', 'true')
-    await page.getByRole('tab', { name: 'All-time' }).click()
-    await expect(page.getByRole('heading', { name: 'Fastest descents' })).toBeVisible()
+    await page.getByRole('tab', { name: 'High scores' }).click()
+    await expect(page.getByRole('heading', { name: 'High scores' })).toBeVisible()
     await page.getByRole('tab', { name: 'This seed' }).click()
     await expect(page.getByRole('heading', { name: /Seed K7Q2-M9XD/ })).toBeVisible()
     expect(asked.map(a => a.seed)).toEqual([SEED, null, SEED])
@@ -194,11 +206,19 @@ test.describe('seed boards', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Challenge copied')
 
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied).toMatch(/^I reached 4 of 10 sigils on Sigil seed K7Q2-M9XD in 9:0\d\. Go further\? http/)
+    expect(copied).toMatch(/^I scored 532 on Sigil seed K7Q2-M9XD, 4 of 10 sigils in 9:0\d\. Can you beat it\? http/)
     const url = new URL(copied.slice(copied.indexOf('http')))
     expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
     expect(url.searchParams.get('s')).toBe('4')
+    expect(url.searchParams.get('p')).toBe('532')
     expect(Number(url.searchParams.get('t'))).toBeGreaterThanOrEqual(540)
+  })
+
+  test('a link with a score asks for the score to be beaten', async ({ page }) => {
+    await serveBoards(page)
+    await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&p=1520&by=Cassandra' })
+    await expect(page.getByTestId('challenge-target')).toHaveText('Beat Cassandra’s 1,520 points on this seed.')
+    expect(new URL(page.url()).search).toBe('')
   })
 
   test('a death link says how far the friend got', async ({ page }) => {
@@ -206,22 +226,13 @@ test.describe('seed boards', () => {
     await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Cassandra' })
     await expect(page.getByTestId('challenge-target')).toHaveText('Cassandra reached 4 of 10 sigils in 5:00. Go further.')
     expect(new URL(page.url()).search).toBe('')
-    // The seed board lists escapes only, so a death is not on it, and it says so.
     const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
-    await expect(mini.getByTestId('mini-teaser')).toHaveText('Cassandra’s run isn’t ranked here (only escapes)')
+    await expect(mini.getByTestId('mini-teaser')).toHaveText('Cassandra isn’t in the top 25 on this seed')
     await expect(page.getByRole('button', { name: 'See the board' })).toHaveCount(0)
-    // The full board says the same, not that she is outside its top.
+    // The full board says the same.
     await mini.getByRole('button', OPEN_SEED).click()
     await expect(page.getByRole('heading', { name: /Seed K7Q2-M9XD/ })).toBeVisible()
-    await expect(page.getByTestId('board-inviter-missing')).toHaveText('Cassandra’s run isn’t on the board — only escapes are ranked here.')
-  })
-
-  test('an empty seed board still says why a friend who died is not on it', async ({ page }) => {
-    await serveBoards(page, { boards: { seed: [] } })
-    await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Cassandra' })
-    const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
-    await expect(mini.getByTestId('mini-teaser')).toHaveText('Cassandra’s run isn’t ranked here (only escapes)')
-    await expect(mini.locator('li')).toHaveCount(0)
+    await expect(page.getByTestId('board-inviter-missing')).toHaveText('Cassandra isn’t in the top 25 on this board.')
   })
 
   test('a link of the player’s own marks their row as theirs, with no note that they are missing', async ({ page }) => {
@@ -245,7 +256,7 @@ test.describe('seed boards', () => {
     await start(page, { query: '?seed=K7Q2-M9XD&t=300&s=4&by=Rookwarden', handle: 'Rookwarden' })
     const mini = page.getByTestId('seed-panel').getByTestId('mini-board')
     await expect(mini.getByTestId('mini-row')).toHaveCount(1)
-    await expect(mini.getByTestId('mini-teaser')).toHaveText('Leader: Mirelle · 10:01')
+    await expect(mini.getByTestId('mini-teaser')).toHaveText('Leader: Mirelle · 5,900 points')
   })
 
   test('the two mini boards’ buttons say which board each opens', async ({ page }) => {
@@ -253,7 +264,7 @@ test.describe('seed boards', () => {
     await start(page, { query: '?seed=K7Q2-M9XD&t=872&s=10&by=Cassandra' })
     await expect(page.getByTestId('daily-panel').getByRole('button', OPEN_DAILY)).toHaveCount(1)
     await expect(page.getByTestId('seed-panel').getByRole('button', OPEN_SEED)).toHaveCount(1)
-    await expect(page.getByTestId('daily-panel').getByTestId('mini-teaser')).toHaveText('Leader: Dawnrunner · 7 sigils')
+    await expect(page.getByTestId('daily-panel').getByTestId('mini-teaser')).toHaveText('Leader: Dawnrunner · 5,900 points')
     await expect(page.getByText('Full board')).toHaveCount(0)
   })
 
@@ -268,7 +279,7 @@ test.describe('seed boards', () => {
     await expect(mini.locator('li').first()).toContainText('Mirelle')
     await expect(mini.getByTestId('mini-inviter')).toContainText('Cassandra')
     await expect(mini.getByTestId('mini-inviter')).toContainText('Invited you')
-    await expect(mini.getByTestId('mini-inviter')).toContainText('14:32')
+    await expect(mini.getByTestId('mini-inviter')).toContainText('5,800')
     await expect(mini.getByTestId('mini-teaser')).toHaveText('Cassandra is #2 on this seed')
     expect(asked).toContainEqual({ seed: SEED, daily: null })
 
@@ -366,11 +377,12 @@ test.describe('seed boards', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Challenge copied')
 
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied).toMatch(/^Sigil Daily, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [1-9]\d?: 3 of 10 sigils in 6:0\d\. Your turn\. http/)
+    expect(copied).toMatch(/^Sigil Daily, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [1-9]\d?: 532 points, 3 of 10 sigils in 6:0\d\. Your turn\. http/)
     const url = new URL(copied.slice(copied.indexOf('http')))
     expect(url.searchParams.has('daily')).toBe(true)
     expect(url.searchParams.get('d')).toBe(TODAY)
     expect(url.searchParams.get('s')).toBe('3')
+    expect(url.searchParams.get('p')).toBe('532')
     expect(url.searchParams.has('seed')).toBe(false)
   })
 })

@@ -125,6 +125,7 @@ prefix in `localStorage`:
 | `scoundrel:boonLibrary` | Unlocked boons |
 | `scoundrel:seenSpecials` | Specials encountered |
 | `scoundrel:ascensionUnlocked` | Ladder progress |
+| `scoundrel:bestScore` | Personal best score |
 | `scoundrel:tutorialCompleted` | Tutorial flag |
 | `scoundrel:leaderboardHandle` | Public handle |
 | `scoundrel:flags` | Feature flags |

@@ -118,6 +118,8 @@ export function makeBroodSpawn(parentId, fromStep) {
     id: `${parentId}_step${nextStep}_${nextBossUid()}`,
     boss: 'the_brood',
     broodStep: nextStep,
+    // Made by the dungeon, so it scores nothing (score.js).
+    copy: true,
   }
 }
 

@@ -18,6 +18,7 @@
 // back to state.rng exactly as before.
 
 import { SIGIL_TARGET } from './constants.js'
+import { points } from './score.js'
 import { formatTime } from '../../utils/leaderboard.js'
 
 // Crockford base32: no I, L, O or U, so a code read aloud or copied by hand
@@ -163,8 +164,11 @@ export function playRoll(state) {
 // are checked against what the server actually recorded.
 //
 // `s` is how many sigils the run set, so a death can be a challenge too: the
-// friend's mark is then sigils first, then time, as the daily board ranks.
+// friend's mark is then sigils first, then time.
 // A link without `s` (issue 39's) was always a victory.
+//
+// `p` is the run's score (issue 55), which is what the boards rank by, so it
+// decides the challenge when both runs have one. Links from before it do not.
 export function seedLink(seed, version, origin = globalThis.location?.origin || '', challenge = null) {
   const params = new URLSearchParams({ seed: formatSeed(seed) })
   if (version) params.set('v', version)
@@ -188,11 +192,19 @@ function setChallengeParams(params, challenge) {
   if (!(challenge?.durationMs > 0)) return
   params.set('t', String(Math.round(challenge.durationMs / 1000)))
   if (validSigils(challenge.sigils)) params.set('s', String(challenge.sigils))
+  if (validScore(challenge.score)) params.set('p', String(challenge.score))
   if (challenge.by) params.set('by', challenge.by)
 }
 
 function validSigils(n) {
   return Number.isInteger(n) && n >= 0 && n <= SIGIL_TARGET
+}
+
+// The most a perfect run could be worth is some way under this.
+const MAX_CHALLENGE_SCORE = 99999
+
+function validScore(n) {
+  return Number.isInteger(n) && n > 0 && n <= MAX_CHALLENGE_SCORE
 }
 
 // The challenge a run carries, if it is for the seed being played.
@@ -220,6 +232,9 @@ export function parseChallenge(params) {
   const rawSigils = params.get('s')
   const sigils = rawSigils !== null && /^\d{1,2}$/.test(rawSigils) ? Number(rawSigils) : null
   if (validSigils(sigils)) challenge.sigils = sigils
+  const rawScore = params.get('p')
+  const score = rawScore !== null && /^\d{1,5}$/.test(rawScore) ? Number(rawScore) : null
+  if (validScore(score)) challenge.score = score
   return challenge
 }
 
@@ -245,6 +260,11 @@ export function spoken(ms) {
   return formatTime(ms).replace(/^0(?=\d:)/, '')
 }
 
+// A death with no sigil is nothing to dare a friend with; any sigil, or a win, is.
+export function canDare(won, sigils) {
+  return won || sigils > 0
+}
+
 export function sigilCount(n) {
   return `${n} of ${SIGIL_TARGET} sigils`
 }
@@ -252,15 +272,23 @@ export function sigilCount(n) {
 // How the run went against the result it was challenged with. `mine` is the
 // sigils this run set (the target, for a win).
 //
-// Against a friend's win only a win counts, so those lines are about time.
+// Two scores settle it by themselves, with the time only for a tie, as on the
+// boards. The rest is for a link or a run from before scoring. There,
+// against a friend's win only a win counts, so those lines are about time.
 // Against a death, sigils come first. On the Daily a tie on sigils goes to
-// the faster run, as its board ranks. On a seed it does not: the seed board
-// ranks escapes alone, so two deaths on the same sigil are simply level.
-export function challengeVerdict(challenge, { won, mine, durationMs, daily = false }) {
+// the faster run; on a seed two deaths on the same sigil are simply level.
+export function challengeVerdict(challenge, { won, mine, durationMs, daily = false, score = null }) {
   const name = challengerName(challenge)
   const theirs = spoken(challenge.durationMs)
   const theirSigils = challengeSigils(challenge)
   const stillThere = daily ? 'The Daily is still there.' : 'The seed is still there.'
+  if (validScore(challenge.score) && score !== null) {
+    const target = points(challenge.score)
+    if (score > challenge.score) return `You beat ${name}’s ${target} by ${points(score - challenge.score)} points.`
+    if (score < challenge.score) return `${name}’s ${target} points stand, to your ${points(score)}. ${stillThere}`
+    if (durationMs < challenge.durationMs) return `Level with ${name} on ${target} points, and you were faster.`
+    return `Level with ${name} on ${target} points.`
+  }
   if (theirSigils >= SIGIL_TARGET) {
     if (!won) return `${name}’s ${theirs} stands. ${stillThere}`
   } else {

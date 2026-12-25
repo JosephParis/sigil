@@ -147,10 +147,6 @@ describe('miniTeaser', () => {
     expect(teaser(board, { inviter: 'Cassandra', daily: true })).toBe('Cassandra is #9 on today’s Daily')
   })
 
-  test('a friend who died on a seed: why they are not listed', () => {
-    expect(teaser(board, { inviter: 'Rookwarden', inviterEscaped: false })).toBe('Rookwarden’s run isn’t ranked here (only escapes)')
-  })
-
   test('a friend outside the page: outside its top', () => {
     expect(teaser(board, { inviter: 'Nobodyhere', limit: 25 })).toBe('Nobodyhere isn’t in the top 25 on this seed')
   })
@@ -162,7 +158,12 @@ describe('miniTeaser', () => {
     expect(teaser(board, { self: row(12, 'Me'), daily: true })).toBe('You’re #12 on today’s Daily')
   })
 
-  test('otherwise the leader: sigils on the Daily, time on a seed', () => {
+  test('otherwise the leader and their score', () => {
+    expect(teaser([row(1, 'Mirelle', { score: 4210 })])).toBe('Leader: Mirelle · 4,210 points')
+    expect(teaser([row(1, 'Mirelle', { score: 4210 })], { daily: true })).toBe('Leader: Mirelle · 4,210 points')
+  })
+
+  test('a leader from before scoring: sigils on the Daily, time on a seed', () => {
     expect(teaser(board, { daily: true })).toBe('Leader: Mirelle · 9 sigils')
     expect(teaser([row(1, 'Mirelle', { sigilsEarned: 1 })], { daily: true })).toBe('Leader: Mirelle · 1 sigil')
     expect(teaser(board)).toBe('Leader: Mirelle · 03:01')
@@ -170,8 +171,7 @@ describe('miniTeaser', () => {
 
   test('an empty board asks for the first run', () => {
     expect(teaser([], { daily: true })).toBe('No runs yet — be the first')
-    expect(teaser([], { inviter: 'Rookwarden', inviterEscaped: false })).toBe('Rookwarden’s run isn’t ranked here (only escapes)')
-    // A friend who escaped is not "outside the top" of a board with no runs.
+    // A friend is not "outside the top" of a board with no runs.
     expect(teaser([], { inviter: 'Cassandra' })).toBe('No runs yet — be the first')
     expect(teaser([], { inviter: 'Cassandra', daily: true })).toBe('No runs yet — be the first')
   })

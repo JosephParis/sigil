@@ -45,7 +45,7 @@ describe('buildRunRecord shape', () => {
     const rec = buildRunRecord(finished(), null)
     // v8 added deviceId. Bump this deliberately: the number is what tells a
     // reader which fields a stored record can be trusted to have.
-    expect(rec.v).toBe(8)
+    expect(rec.v).toBe(9)
     expect(rec.gameVersion).toBe(GAME_VERSION)
   })
 

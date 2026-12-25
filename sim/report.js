@@ -4,7 +4,8 @@
 import { simulateBatch } from './run'
 import { POLICIES } from './policies'
 import { carefulPolicy } from './careful'
-import { makeInscribedCard, makeKitCard, DIAMOND, HEART } from '../src/games/scoundrel/logic'
+import { SCORE_RANKS } from '../src/games/scoundrel/score'
+import { makeInscribedCard, makeKitCard, DIAMOND, HEART } from '../src/games/scoundrel/constants'
 
 const ALL = { ...POLICIES, careful: carefulPolicy }
 
@@ -35,6 +36,20 @@ export function summarize(records) {
     `mean sigils   ${(records.reduce((n, r) => n + r.sigilsEarned, 0) / records.length).toFixed(2)}`,
     `cleared 1-10  ${Array.from({ length: 10 }, (_, i) => records.filter(r => r.sigilsEarned > i).length).join(' ')}`,
   ]
+  const at = (key, p) => {
+    const sorted = records.map(r => (typeof key === 'string' ? r[key] : key(r))).sort((a, b) => a - b)
+    return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]
+  }
+  lines.push(`score         ${[0.1, 0.25, 0.5, 0.75, 0.9, 0.99].map(p => `p${p * 100} ${at('score', p)}`).join('  ')}`)
+  lines.push(`median parts  ${['depth', 'vigor', 'mastery', 'streak'].map(p => `${p} ${at(p, 0.5)}`).join('  ')}`)
+  lines.push(`reached       ${SCORE_RANKS.slice(1).map(rank => `${rank.name} ${pct(records.filter(r => r.score >= rank.min).length, records.length)}`).join('  ')}`)
+  // How well it was played, whatever the length: clean kills as a share, and
+  // mastery and streak points for each monster fought.
+  lines.push(`clean kills   ${pct(records.reduce((n, r) => n + r.clean, 0), records.reduce((n, r) => n + r.kills, 0))}`)
+  lines.push(`skill/kill    ${[0.1, 0.5, 0.9].map(p => `p${p * 100} ${at(r => (r.mastery + r.streak) / Math.max(1, r.kills), p).toFixed(2)}`).join('  ')}`)
+  // Wins all clear ten descents, so this is what tells one win from another.
+  const wins = records.filter(r => r.won).map(r => r.mastery + r.streak).sort((a, b) => a - b)
+  if (wins.length) lines.push(`skill in wins ${[0.1, 0.5, 0.9].map(p => `p${p * 100} ${wins[Math.floor(p * wins.length)]}`).join('  ')}`)
   // Runs that live longer inscribe more, so these all sit above the average.
   // Compare them with each other; use --kit to ask what one card is worth.
   const frames = [...new Set(records.flatMap(r => r.inscribed))].sort()

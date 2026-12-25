@@ -53,7 +53,7 @@ async function serveBoards(page, { inviterOff = null } = {}) {
     .filter(n => n !== inviterOff)
   const row = (rank, playerName, extra = {}) => ({
     rank, playerName, ascension: 0, sigilsEarned: 10 - Math.floor(rank / 3), durationMs: 600000 + rank * 7000,
-    endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false, ...extra,
+    endedAt: Date.now(), mode: 'default', gameVersion: '0.6', score: 9000 - rank * 310, outcome: 'death', you: false, ...extra,
   })
   await page.route('**/api/leaderboard**', route => route.fulfill({
     json: {
@@ -65,8 +65,7 @@ async function serveBoards(page, { inviterOff = null } = {}) {
 }
 
 // The tallest opening the mini boards make, measured on the shortest phones
-// only: a friend who died on the seed (so the seed board, which lists escapes
-// only, says so in its teaser), with the player pinned on both boards.
+// only: a friend who is not on the seed's board (so its teaser says so), with the player pinned on both boards.
 const SHORTEST = [...VIEWPORTS].filter(vp => vp.width < 700).sort((a, b) => a.height - b.height).slice(0, 2).map(vp => vp.id)
 const LOCAL_SCREENS = [{
   id: 'opening-died-invite',
@@ -106,7 +105,7 @@ for (const vp of VIEWPORTS) {
       const ready = READY[screen.id]
       await ready(page).first().waitFor()
       // The tallest shape is the point of this one: the boards must be up.
-      if (screen.id === 'opening-died-invite') await page.getByText('Rookwarden’s run isn’t ranked here (only escapes)').waitFor()
+      if (screen.id === 'opening-died-invite') await page.getByText('Rookwarden isn’t in the top 25 on this seed').waitFor()
       await page.evaluate(() => document.fonts.ready)
       // Cards deal in on an animation; measuring mid-flight reads the wrong
       // height in both directions.

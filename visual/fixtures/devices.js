@@ -61,6 +61,17 @@ const KIT = [
   { id: 'k5', suit: 'C', rank: 4 },
 ]
 
+// The score such a run ends with (issue 55): `cleared` descents, and the one
+// that killed it.
+const scoreFor = (cleared, died) => ({
+  streak: 0,
+  bestStreak: 14,
+  descents: Array.from({ length: cleared + (died ? 1 : 0) }, (_, i) => ({
+    descent: i + 1, cleared: i < cleared, depth: i < cleared ? 100 * (i + 1) : 0, vigor: i < cleared ? 35 * (i + 1) : 0,
+    mastery: 160, streak: 90, kills: 20, clean: 16,
+  })),
+})
+
 function outcomeState(phase) {
   return {
     phase,
@@ -68,6 +79,7 @@ function outcomeState(phase) {
     sigilTarget: 10,
     mode: 'default',
     ascension: 0,
+    score: phase === 'victory' ? scoreFor(10, false) : scoreFor(3, true),
     boons: ['vanguard'],
     kit: KIT,
     themesFaced: ['the_quiet'],
@@ -88,7 +100,7 @@ function outcomeState(phase) {
 // so the summary was far shorter than any run a player actually ends (issue 49).
 const SEED = 'K7Q2M9XD'
 const TODAY = todayUtc()
-const CHALLENGE = { seed: SEED, durationMs: 151000, by: 'Rookwarden' }
+const CHALLENGE = { seed: SEED, durationMs: 151000, by: 'Rookwarden', score: 6420 }
 const FULL_RUN = {
   seed: SEED,
   kit: [
@@ -201,7 +213,7 @@ export const SCREENS = [
   {
     id: 'victory-challenge',
     name: 'Victory (challenge verdict)',
-    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('victory', { seedChosen: true, challenge: CHALLENGE })) },
+    storage: { [TUTORIAL_KEY]: 'true', [HANDLE_KEY]: '', [SAVE_KEY]: save(fullOutcome('victory', { seedChosen: true, challenge: CHALLENGE, ascension: 3 })) },
   },
   {
     id: 'death-full',

@@ -22,7 +22,7 @@ export function HomeView({ open, seed, seedChosen, onResume, onOpenRules, onOpen
     // reach (see src/buildTarget.js). An entry that always opens an empty modal
     // reads as a broken feature, so it is not offered; the footer below says
     // where it lives instead.
-    ...(IS_STANDALONE ? [] : [{ label: 'Leaderboard', hint: 'Fastest victories', onClick: onOpenLeaderboard }]),
+    ...(IS_STANDALONE ? [] : [{ label: 'Leaderboard', hint: 'High scores and the Daily', onClick: onOpenLeaderboard }]),
     // { label: 'Card library', hint: 'Every card in the deck', onClick: onOpenCardLibrary },
     { label: 'Tutorial', hint: 'A guided walkthrough', onClick: onReplayTutorial },
     // Settings and feedback were reachable only from the top bar, whose corner

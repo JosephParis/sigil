@@ -179,6 +179,15 @@ describe('POST /api/runs — validation', () => {
     expect(queries.filter(q => q.text.includes('insert into runs'))).toHaveLength(2)
   })
 
+  it("stores the score it worked out, not the client's", async () => {
+    const part = { descent: 1, cleared: false, depth: 0, vigor: 0, mastery: 9, streak: 0, kills: 1, clean: 1 }
+    await post({ body: record({ sigilsEarned: 0, monstersSlain: 1, score: { total: 99999, bestStreak: 1, descents: [part] } }) })
+    const insert = queries.find(q => q.text.includes('insert into runs'))
+    expect(insert.vals).toContain(9)
+    expect(insert.vals.find(v => typeof v === 'string' && v.startsWith('{'))).toContain('"total":9')
+    expect(JSON.stringify(insert.vals)).not.toContain('99999')
+  })
+
   it('accepts a JSON string body, as some runtimes deliver it', async () => {
     const res = await post({ body: JSON.stringify(record()) })
     expect(res.statusCode).toBe(202)

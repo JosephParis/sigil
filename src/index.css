@@ -351,6 +351,10 @@
 
   /* Weapon equipped / strengthened: a quick scale pop and gold glow on the
      weapon panel. */
+  .animate-score-burst {
+    animation: scoreBurst 0.9s ease-out both;
+  }
+
   .animate-weapon-snap {
     animation: weaponSnap 0.5s ease-out;
   }
@@ -507,6 +511,13 @@
   100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
 }
 
+@keyframes scoreBurst {
+  0%   { opacity: 0; transform: translateY(6px) scale(0.7); }
+  25%  { opacity: 1; transform: translateY(0) scale(1.15); }
+  70%  { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(1); }
+}
+
 @keyframes sigilFlourish {
   0%   { transform: rotate(45deg) scale(1);   box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
   30%  { transform: rotate(45deg) scale(1.8); box-shadow: 0 0 22px 6px rgba(251, 191, 36, 0.95); }
@@ -591,6 +602,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* The points a clean kill made: shown in place, then gone, without moving. */
+  .animate-score-burst {
+    animation: hpFlash 0.9s step-end !important;
   }
 
   /* A color fade, not movement: keep it so damage and healing still read. */

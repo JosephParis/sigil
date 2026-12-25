@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
-  validateRunRecord, parseRunBatch, mayWriteAs, MAX_BATCH, MAX_PLAYER_NAME,
+  validateRunRecord, withServerScore, MAX_ASCENSION, parseRunBatch, mayWriteAs, MAX_BATCH, MAX_PLAYER_NAME,
 } from '../api/_lib/validate.js'
 import { SIGIL_TARGET, VERSION_HISTORY, GAME_VERSION } from '../src/games/scoundrel/constants.js'
+import { ASCENSION_MAX } from '../src/games/scoundrel/ascensions'
 import { dailySeed } from '../src/games/scoundrel/seed.js'
 
 // A record shaped like buildRunRecord's output, valid by construction. Tests
@@ -63,6 +64,62 @@ describe('validateRunRecord — daily (issue 42)', () => {
     expect(reason(validateRunRecord(record({ daily: DAY, seed: dailySeed('2026-07-28') }), NOW))).toBe('daily_seed_mismatch')
     expect(reason(validateRunRecord(record({ daily: DAY, seed: 'K7Q2M9XD' }), NOW))).toBe('daily_seed_mismatch')
     expect(reason(validateRunRecord(record({ daily: DAY, seed: null }), NOW))).toBe('daily_seed_mismatch')
+  })
+})
+
+describe('validateRunRecord — score (issue 55)', () => {
+  const part = (descent, over = {}) => ({ descent, cleared: true, depth: 100 * descent, vigor: 0, mastery: 0, streak: 0, kills: 0, clean: 0, ...over })
+  const last = over => part(4, { cleared: false, depth: 0, ...over })
+  const scored = (list, over = {}) => record({
+    monstersSlain: 90, score: { total: 5, bestStreak: 0, descents: list }, ...over,
+  })
+  const run = over => [part(1), part(2), part(3), last(over)]
+  const why = r => reason(validateRunRecord(r, NOW))
+
+  it('accepts a possible score, and a run from before scoring', () => {
+    expect(why(scored(run({ mastery: 60, streak: 20, kills: 9, clean: 7 })))).toBeNull()
+    expect(why(scored([part(1), part(2), part(3)], { outcome: 'retired' }))).toBeNull()
+    expect(why(record({ score: null }))).toBeNull()
+    expect(why(record())).toBeNull()
+  })
+
+  it.each([
+    ['parts that are not a list', { descents: 'all' }],
+    ['no parts at all', {}],
+  ])('refuses %s', (_, score) => {
+    expect(why(record({ score }))).toBe('bad_score')
+  })
+
+  it.each([
+    ['depth for the descent it died in', run({ depth: 400 })],
+    ['vigor for it', run({ vigor: 1 })],
+    ['more vigor than full HP pays', [part(1, { vigor: 51 }), part(2), part(3)]],
+    ['depth out of step with the descent', [part(1, { depth: 1000 }), part(2), part(3)]],
+    ['a descent missing', [part(1), part(3), part(4)]],
+    ['more descents than sigils allow', [...run(), last()]],
+    ['mastery without a clean kill', run({ mastery: 9, kills: 1 })],
+    ['more mastery than the kills could pay', run({ mastery: 500, kills: 3, clean: 3 })],
+    ['more clean kills than kills', run({ mastery: 9, kills: 1, clean: 2 })],
+    ['a streak bonus from two kills', run({ mastery: 20, streak: 10, kills: 2, clean: 2 })],
+    ['a streak bonus above double', run({ mastery: 20, streak: 21, kills: 5, clean: 5 })],
+    ['more kills than the run slew', run({ kills: 91 })],
+    ['a fraction', run({ mastery: 1.5, kills: 1, clean: 1 })],
+    ['a negative part', run({ mastery: -5, kills: 1, clean: 1 })],
+  ])('refuses %s', (_, list) => {
+    expect(why(scored(list))).toBe('bad_score')
+  })
+
+  it('refuses an ascension the game does not have, which would multiply the score', () => {
+    expect(why(scored(run(), { ascension: 60 }))).toBe('bad_score')
+    expect(MAX_ASCENSION).toBe(ASCENSION_MAX)
+  })
+
+  it('works the total out from the parts, whatever the client says it is', () => {
+    const claimed = scored(run({ mastery: 60, kills: 9, clean: 7 }), { ascension: 2 })
+    claimed.score.total = 1e9
+    expect(withServerScore(claimed).score.total).toBe(792)
+    expect(parseRunBatch(claimed, NOW).records[0].score.total).toBe(792)
+    expect(withServerScore(record()).score).toBeUndefined()
   })
 })
 

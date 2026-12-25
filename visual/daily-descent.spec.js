@@ -83,7 +83,7 @@ test.describe('the Daily Descent', () => {
     expect((await saved(page)).seed).toBe(TODAY_SEED)
   })
 
-  test('ends with another go and the daily board, which ranks sigils and time', async ({ page }) => {
+  test('ends with another go and the daily board, which ranks by score', async ({ page }) => {
     let asked = null
     await page.route('**/api/leaderboard**', route => {
       asked = new URL(route.request().url())
@@ -91,7 +91,7 @@ test.describe('the Daily Descent', () => {
         json: {
           generatedAt: Date.now(), version: null, seed: TODAY_SEED, daily: TODAY, limit: 25,
           entries: [
-            { rank: 1, playerName: 'Rookwarden', ascension: 0, sigilsEarned: 6, durationMs: 1_500_000, endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false },
+            { rank: 1, playerName: 'Rookwarden', ascension: 0, sigilsEarned: 6, score: 2310, outcome: 'death', durationMs: 1_500_000, endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: false },
             { rank: 2, playerName: null, ascension: 0, sigilsEarned: 1, durationMs: 240_000, endedAt: Date.now(), mode: 'default', gameVersion: '0.4', you: true },
           ],
           self: null, selfInPage: true,
@@ -103,7 +103,6 @@ test.describe('the Daily Descent', () => {
     const panel = page.getByTestId('daily-outcome')
     await expect(panel).toContainText('Daily Descent')
     await expect(panel).toContainText('2 sigils')
-    // A daily lists deaths with a sigil, so the name question is asked here too.
     await expect(page.getByText(/listed on the daily board/)).toBeVisible()
     // Its race is the daily board, not a friend's time on the seed.
     await expect(page.getByTestId('seed-challenge')).toHaveCount(0)
@@ -114,7 +113,9 @@ test.describe('the Daily Descent', () => {
     expect(asked.searchParams.get('seed')).toBeNull()
     const sigils = page.getByTestId('board-sigils')
     await expect(sigils).toHaveText(['6 sigils', '1 sigil'])
-    await expect(page.getByText('25:00')).toBeVisible()
+    await expect(page.getByText('2,310')).toBeVisible()
+    await expect(page.getByText(/25:00/)).toBeVisible()
+    // A run from before scoring keeps its time in the score's place.
     await expect(page.getByText('04:00')).toBeVisible()
     await page.getByRole('button', { name: 'Close leaderboard' }).click()
 

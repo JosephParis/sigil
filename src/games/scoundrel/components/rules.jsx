@@ -288,6 +288,15 @@ function RulesContentFull() {
         <RuleRow term="Lose">HP hits 0 → the run ends. Boons, Forge edits, and sigils all reset.</RuleRow>
       </RuleSection>
 
+      <RuleSection title="Score">
+        <p className="text-slate-300">
+          Clearing a descent pays for its depth and the HP you kept. Kill a monster without losing HP
+          and you score its rank. From the third clean kill in a row that pays 1.5×, from the sixth
+          2×, until a fight costs you HP. Copies score nothing. Ascension adds 10% a level. Dying
+          keeps your score. Time only breaks ties.
+        </p>
+      </RuleSection>
+
       <RuleSection title="Between descents: the Sanctuary">
         <RuleRow term="HP">Refills to full.</RuleRow>
         <RuleRow term="Boon">Pick 1 of 3. Permanent for the run.</RuleRow>

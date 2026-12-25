@@ -160,6 +160,21 @@ Everything that makes it Scoundrel, because the merged result is one shuffled de
   stops being exotic and becomes the native texture of a kit with multiple weapons.
 - The draw gamble: fully intact. You packed the tools; you do not control their order.
 
+### The run score (issue 55)
+
+Every finished run scores, deaths included; the rules are in `score.js`.
+
+- **Depth** `100 x n` and **Vigor** `50 x n x HP / max HP`, for clearing
+  descent `n`.
+- **Mastery**: the rank of each monster killed at no cost in HP.
+- **Streak**: from the 3rd clean kill in a row mastery pays 1.5x, from the 6th
+  2x. A fight that costs HP ends the streak; fleeing and tools do not.
+- The total is multiplied by `1 + 0.1 x ascension`. Copies the dungeon makes
+  score nothing. Time only breaks ties.
+
+The High scores, seed and Daily boards rank by it; Fastest still ranks wins by
+time. The server works the total out from the parts.
+
 ## 7. The new scarcity
 
 With "random weapon supply" replaced by a curated kit, a new pressure has to carry

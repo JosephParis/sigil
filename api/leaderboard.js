@@ -4,7 +4,8 @@ import { ensureBlockedTable } from './_lib/moderation.js'
 import { normalizeSeed, isDailyDate, dailySeed } from '../src/games/scoundrel/seed.js'
 
 /**
- * GET /api/leaderboard — the public fastest-victory board, and the daily board.
+ * GET /api/leaderboard — the public boards: score, fastest victory, one seed's
+ * and one day's Daily.
  *
  * Unlike /api/stats this endpoint is unauthenticated: every player sees it, so
  * it returns only what the board renders and never the raw run blob. In
@@ -13,7 +14,7 @@ import { normalizeSeed, isDailyDate, dailySeed } from '../src/games/scoundrel/se
  * identity that leaves here is `playerName`, the handle the player typed into
  * Settings.
  *
- * Every qualifying victory is listed, handle or not. A run with no handle comes
+ * Every qualifying run is listed, handle or not. A run with no handle comes
  * back with `playerName: null` and the client renders it as "Anonymous" (see
  * entryDisplayName in src/utils/leaderboard.js), so a player who never opened
  * Settings still places instead of silently vanishing off a board they earned a
@@ -21,40 +22,43 @@ import { normalizeSeed, isDailyDate, dailySeed } from '../src/games/scoundrel/se
  * and ascension are the whole payload — so this stays anonymous in fact and not
  * just in name.
  *
- * Only victories qualify — a fast death is not an achievement — and only one
- * row per player, so a quick player can't fill the whole board. Signed-in
+ * Each player gets one row, their best, so nobody can fill the whole board. The
+ * score boards list deaths; Fastest lists victories only, since a fast death is
+ * not an achievement. Signed-in
  * players group by account (their handle may change; the account is the
  * player), named or not. Guests all share account_id 'guest' and so group by
  * handle instead, which is the only thing distinguishing one guest from
  * another.
  *
  * Which leaves unnamed guests, who carry nothing to tell them apart: they land
- * in one shared bucket and the board shows their single fastest run, not one
+ * in one shared bucket and the board shows their single best run, not one
  * row each. That is the same anti-flooding rule as everyone else applied to an
  * identity we genuinely cannot resolve — the alternative, a row per run, hands
- * one guest with a stopwatch the entire top 25. The cost is real and worth
- * naming: the second-fastest unnamed guest does not appear. Signing in or
+ * one unnamed guest the entire top 25. The cost is real and worth
+ * naming: the second-best unnamed guest does not appear. Signing in or
  * setting a handle is what buys a player their own line.
  *
  * Query params:
+ *   board=score     rank by score (issue 55), deaths included. Without it, the
+ *                   fastest victories: what this endpoint returned before
+ *                   there were scores, which clients still open on an older
+ *                   build expect. Ignored with seed= or daily=.
  *   limit=<n>       rows to return (default 25, max 100)
  *   me=<accountId>  the caller's own account; marks their rows `you: true` and
  *                   adds `self` (their best run and its rank) even when that
  *                   rank falls outside the returned page. Ignored for guests,
  *                   whose account id identifies no one in particular.
- *   seed=<code>     one seed's board instead of the main one (issue 39): every
- *                   victory on that seed, including runs on an entered seed,
- *                   which the main board leaves out. 400 if unreadable.
+ *   seed=<code>     one seed's board instead of the main one (issue 39), by
+ *                   score, including runs on an entered seed, which the main
+ *                   boards leave out. 400 if unreadable.
  *   device=<id>     what a guest sends instead of `me`: the opaque per-device
  *                   id their runs carry. Same effect, and the only way a guest
  *                   can be shown which row is theirs.
  *   version=<v>     scope the board to one balance version (see GAME_VERSION).
  *                   Absent = all versions.
  *   daily=<date>    the Daily Descent board for one UTC day, YYYY-MM-DD
- *                   (issue 42). A different race from the others: every
- *                   finished attempt counts, deaths included, ranked by sigils
- *                   then time, one row per player (their best). 400 if the
- *                   date is not a real one. Takes precedence over seed=.
+ *                   (issue 42), by score. 400 if the date is not a real one.
+ *                   Takes precedence over seed=.
  *
  * Requires DATABASE_URL. Without it the endpoint 503s and the client shows the
  * board as unavailable; play is never affected.
@@ -170,30 +174,28 @@ function rankedBest(versionCond, poolCond) {
   )`
 }
 
-// The daily board (issue 42): one day's Daily Descent, every finished attempt
-// with at least one sigil, ranked by sigils (most first) and then time
-// (fastest first). Deaths count: a daily is a race to get deepest, not only to
-// escape. One row per player, their best by the same order, partitioned
-// exactly as the main board is (see rankedBest) so a guest is told apart by
-// device in both places.
+// One row per player, their best score, ranked (issue 55). The main board, a
+// seed's board and a day's Daily all rank this way; `poolCond` picks the runs.
+// Every finished run counts, deaths included, since most runs end in one and a
+// score is what they have to show for it. Time only breaks a tie. Partitioned
+// exactly as the Fastest board is (see rankedBest), so a guest is told apart by
+// device on both.
 //
-// Floors, as on the main board but for a board where deaths are listed:
-// - the 60s floor applies to victories only; a quick death is legitimately
-//   quick;
-// - any listed run must have entered at least as many rooms as it has sigils,
-//   since each sigil is a descent cleared and every descent has rooms. Daily
-//   records are all new enough to carry roomsEntered, so a missing or junk
-//   value reads as 0 and the row is left out.
+// `score` is the total api/_lib/validate.js worked out, never the client's.
+// A run from before scoring has none. `legacyCond` says which of those still
+// belong: none on the main board, but the seed and daily boards keep the rows
+// they already listed, below every scored run and in their old order.
 //
-// The seed is matched as well as the date. The validator already refuses a
-// record whose seed is not its date's seed; this keeps the board honest about
-// rows that predate that check.
-function rankedDaily(versionCond, date, seed) {
+// Floors: the 60s one applies to victories only, since a quick death is
+// legitimately quick, and every sigil is a descent cleared, so a run entered at
+// least as many rooms as it has sigils.
+function rankedScore(versionCond, poolCond, legacyCond) {
   return sql`(
     select account_id, ascension, sigils_earned, duration_ms, ended_at, mode,
-           game_version, player_name, device_id,
+           game_version, player_name, device_id, score, outcome,
            row_number() over (
-             order by sigils_earned desc, duration_ms asc, ended_at asc
+             order by score desc nulls last, sigils_earned desc nulls last,
+                      duration_ms asc, ended_at asc
            ) rank
     from (
       select r.*, nullif(btrim(r.record->>'playerName'), '') player_name,
@@ -206,22 +208,26 @@ function rankedDaily(versionCond, date, seed) {
                                         btrim(r.record->>'playerName'),
                                         '')
                                  else '' end
-               order by r.sigils_earned desc, r.duration_ms asc, r.ended_at asc
+               order by r.score desc nulls last, r.sigils_earned desc nulls last,
+                        r.duration_ms asc, r.ended_at asc
              ) player_rn
       from runs r
-      where r.record->>'daily' = ${date}
-        and r.record->>'seed' = ${seed}
-        and r.dev is not true
+      where r.dev is not true
+        ${poolCond}
         and not exists (
           select 1 from blocked_accounts bl where bl.account_id = r.account_id
         )
-        and coalesce(r.sigils_earned, 0) >= 1
+        and (r.score > 0 or (r.score is null and ${legacyCond}))
         and (r.outcome <> 'victory' or r.duration_ms >= ${MIN_DURATION_MS})
         and coalesce(
               case when r.record->>'roomsEntered' ~ '^[0-9]+$'
                    then (r.record->>'roomsEntered')::int end,
-              0
-            ) >= r.sigils_earned
+              case when r.score is null and r.outcome = 'victory'
+                   then ${MIN_ROOMS_FOR_VICTORY} else 0 end
+            ) >= greatest(
+              coalesce(r.sigils_earned, 0),
+              case when r.outcome = 'victory' then ${MIN_ROOMS_FOR_VICTORY} else 0 end
+            )
         ${versionCond}
     ) per_player
     where player_rn = 1
@@ -246,6 +252,9 @@ function toEntry(row, me, device) {
     durationMs: Number(row.duration_ms),
     endedAt: row.ended_at === null ? null : Number(row.ended_at),
     mode: row.mode || 'default',
+    // Null on the Fastest board and on runs from before scoring.
+    score: row.score == null ? null : Number(row.score),
+    outcome: row.outcome || 'victory',
     gameVersion: row.game_version || null,
     you: mine || myDevice,
   }
@@ -261,24 +270,24 @@ export default async function handler(req, res) {
   const limit = parseLimit(req.query?.limit)
   const version = typeof req.query?.version === 'string' ? req.query.version.trim() : ''
   const versionCond = version ? sql`and r.game_version = ${version}` : sql``
-  // ?seed= asks for one seed's board (issue 39): every victory on it, whoever
+  // ?seed= asks for one seed's board (issue 39): every run on it, whoever
   // minted it and whoever entered it, since that is the race a shared seed
-  // sets up. Without it, the main board -- where a run on an entered seed
+  // sets up. Without it, a main board -- where a run on an entered seed
   // (issue 38) replays a dungeon its player may already know, a head start
   // over a fresh run, and is left out. A legacy row has no seedChosen and
   // reads as a fresh run. An unreadable seed is a 400, not the main board,
   // so a mangled link cannot pass the global ranking off as the seed's.
-  // ?daily= is the Daily Descent board (issue 42), a different ranking, so it
-  // is checked first and a bad date is a 400 rather than any other board.
+  // ?daily= is the Daily Descent board (issue 42). It is checked first and a
+  // bad date is a 400 rather than any other board. The seed is matched as well
+  // as the date, for rows from before the validator held the two together.
   const dailyRaw = typeof req.query?.daily === 'string' ? req.query.daily.trim() : ''
   const daily = dailyRaw && isDailyDate(dailyRaw) ? dailyRaw : null
   if (dailyRaw && !daily) return res.status(400).json({ error: 'bad_daily' })
   const seedRaw = typeof req.query?.seed === 'string' ? req.query.seed : ''
   const seed = seedRaw ? normalizeSeed(seedRaw) : null
   if (seedRaw && !seed) return res.status(400).json({ error: 'bad_seed' })
-  const poolCond = seed
-    ? sql`and r.record->>'seed' = ${seed}`
-    : sql`and coalesce(r.record->>'seedChosen', 'false') <> 'true'`
+  const mainPool = () => sql`and coalesce(r.record->>'seedChosen', 'false') <> 'true'`
+  const byScore = req.query?.board === 'score'
   // A guest id identifies no one in particular, so it can't mark "your" rows.
   const meRaw = typeof req.query?.me === 'string' ? req.query.me.trim() : ''
   const me = meRaw && meRaw !== GUEST_ID ? meRaw : ''
@@ -293,8 +302,15 @@ export default async function handler(req, res) {
     // than 500ing on a missing table.
     await Promise.all([ensureRunsTable(sql), ensureBlockedTable(sql)])
     const ranked = daily
-      ? rankedDaily(versionCond, daily, dailySeed(daily))
-      : rankedBest(versionCond, poolCond)
+      ? rankedScore(
+        versionCond,
+        sql`and r.record->>'daily' = ${daily} and r.record->>'seed' = ${dailySeed(daily)}`,
+        sql`r.sigils_earned >= 1`)
+      : seed
+        ? rankedScore(versionCond, sql`and r.record->>'seed' = ${seed}`, sql`r.outcome = 'victory'`)
+        : byScore
+          ? rankedScore(versionCond, mainPool(), sql`false`)
+          : rankedBest(versionCond, mainPool())
     const [rows, selfRows] = await Promise.all([
       sql`select * from ${ranked} b order by rank asc limit ${limit}`,
       // The caller's own best, fetched separately so their rank still shows
@@ -318,6 +334,7 @@ export default async function handler(req, res) {
       version: version || null,
       seed: daily ? dailySeed(daily) : seed,
       daily,
+      board: daily || seed || byScore ? 'score' : 'fastest',
       limit,
       entries,
       // Present but outside the page? The client renders it as a pinned row.

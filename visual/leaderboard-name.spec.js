@@ -121,7 +121,7 @@ test.describe('Settings — choosing a name', () => {
     await page.getByRole('checkbox', { name: /list a name/i }).uncheck()
     await page.getByLabel('Leaderboard name').fill('Rookwarden')
     await expect(page.getByRole('checkbox', { name: /list a name/i })).not.toBeChecked()
-    await expect(page.getByText(/Victories are credited to/i)).toBeVisible()
+    await expect(page.getByText(/Runs are credited to/i)).toBeVisible()
   })
 })
 

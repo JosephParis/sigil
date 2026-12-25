@@ -14,7 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 process.env.DATABASE_URL = 'postgres://fake/unit-test'
 
-const db = { inserted: 0, fail: false }
+const db = { inserted: 0, fail: false, unscored: [] }
 const queries = []
 
 function sqlTag(strings, ...vals) {
@@ -24,6 +24,7 @@ function sqlTag(strings, ...vals) {
   if (text.includes('insert into runs')) {
     return Promise.resolve(Array.from({ length: db.inserted }, () => ({ '?column?': 1 })))
   }
+  if (text.includes('where score is null')) return Promise.resolve(db.unscored)
   return Promise.resolve([])
 }
 
@@ -52,6 +53,7 @@ beforeEach(() => {
   process.env.CRON_SECRET = 'cron-secret'
   db.inserted = 0
   db.fail = false
+  db.unscored = []
   queries.length = 0
 })
 
@@ -114,6 +116,27 @@ describe('/api/cron-backfill-runs -- the job', () => {
     expect(job.text).toContain('on conflict (run_key) do nothing')
     // No parameters: the whole job stays in Postgres, nothing is shipped out.
     expect(job.vals).toEqual([])
+  })
+
+  it('scores the copied runs itself, and drops a score that could not be', async () => {
+    // The profile blob is the client's word, so its total is never used.
+    const part = { descent: 1, cleared: false, depth: 0, vigor: 0, mastery: 9, streak: 0, kills: 1, clean: 1 }
+    const run = {
+      accountId: 'sub-1', startedAt: Date.now() - 36e5, endedAt: Date.now(), durationMs: 6e5,
+      outcome: 'death', sigilsEarned: 0, monstersSlain: 1, score: { total: 99999, descents: [part] },
+    }
+    db.unscored = [
+      { run_key: 'fair', record: run },
+      { run_key: 'forged', record: { ...run, score: { total: 99999, descents: [{ ...part, mastery: 5000 }] } } },
+    ]
+    await call('Bearer cron-secret')
+    const updates = queries.filter(q => q.text.includes('update runs'))
+    expect(updates).toHaveLength(2)
+    expect(updates[0].text).toContain('set score = ?')
+    expect(updates[0].vals[0]).toBe(9)
+    expect(updates[0].vals.at(-1)).toBe('fair')
+    expect(updates[1].text).toContain("record - 'score'")
+    expect(updates[1].vals).toEqual(['forged'])
   })
 
   it('reports a failed job as 500 and leaks nothing about it', async () => {

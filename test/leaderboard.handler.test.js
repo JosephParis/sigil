@@ -117,6 +117,8 @@ describe('GET /api/leaderboard — moderation', () => {
     // ranked subquery, so the fake client records it as a separate query.
     const pool = built("r.record->>'seed' = ?")
     expect(pool).toHaveLength(1)
+    // Not the daily's pool, which matches a date as well.
+    expect(pool[0].text).not.toContain('daily')
     // Matched on the canonical code, as a bound value, never spliced in.
     expect(pool[0].vals).toEqual(['K7Q2M9XD'])
     // Everyone on the seed races: the entered-seed exclusion is the main
@@ -291,12 +293,68 @@ describe('/api/leaderboard — whose row is whose', () => {
   })
 })
 
-// -- The daily board (issue 42) ---------------------------------------------
+// -- The score boards (issue 55) --------------------------------------------
 //
-// A different race from the main and seed boards: every finished attempt on
-// the day counts, deaths included, ranked by sigils and then time. As above,
-// what is asserted is the query the handler builds; the ranking itself is
-// Postgres's job.
+// The main board, a seed's and a day's Daily rank by score, deaths included.
+// The conditions are sql fragments nested in the ranked query, so `built` finds
+// them as queries of their own. As above, what is asserted is the query; the
+// ranking is Postgres's job.
+
+describe('/api/leaderboard — score boards', () => {
+  const BOARDS = [['the main board', { board: 'score' }], ['a seed board', { seed: 'K7Q2M9XD' }], ['a daily', { daily: '2026-11-10' }]]
+
+  it.each(BOARDS)('%s ranks by score, with time only as a tie-break', async (_, query) => {
+    const res = await get(query)
+    expect(res.body.board).toBe('score')
+    const [ranked] = rankedFragments()
+    expect(ranked.text).toMatch(/order by score desc nulls last, sigils_earned desc nulls last,\s+duration_ms asc, ended_at asc/)
+    // And picks each player's best by the same order.
+    expect(ranked.text).toMatch(/order by r\.score desc nulls last, r\.sigils_earned desc nulls last,\s+r\.duration_ms asc, r\.ended_at asc/)
+  })
+
+  it.each(BOARDS)('%s lists deaths, and holds the 60s floor to victories', async (_, query) => {
+    await get(query)
+    const [ranked] = rankedFragments()
+    expect(ranked.text).toContain("r.outcome <> 'victory' or r.duration_ms >= ?")
+    expect(ranked.text).not.toContain("where r.outcome = 'victory'")
+  })
+
+  it.each(BOARDS)('%s keeps the identity and moderation rules', async (_, query) => {
+    await get(query)
+    const [ranked] = rankedFragments()
+    expect(ranked.text).toContain('dev is not true')
+    expect(ranked.text).toContain('blocked_accounts')
+    expect(ranked.text).toContain('partition by r.account_id')
+    expect(ranked.text).toContain("r.record->>'deviceId'")
+  })
+
+  it('leaves entered seeds and runs from before scoring off the main board', async () => {
+    await get({ board: 'score' })
+    expect(built("coalesce(r.record->>'seedChosen', 'false') <> 'true'")).toHaveLength(1)
+    expect(built('false').some(q => q.text === 'false')).toBe(true)
+  })
+
+  it('keeps the older runs a seed board already listed: its escapes', async () => {
+    await get({ seed: 'K7Q2M9XD' })
+    expect(queries.some(q => q.text === "r.outcome = 'victory'")).toBe(true)
+  })
+
+  it('sends the score and the outcome, and a null score where there is none', async () => {
+    canned = [['order by rank asc', [{ ...ROW, score: '4210', outcome: 'death' }, { ...ROW, rank: 2, score: null }]]]
+    const { body } = await get({ board: 'score' })
+    expect(body.entries[0]).toMatchObject({ score: 4210, outcome: 'death' })
+    expect(body.entries[1].score).toBeNull()
+  })
+
+  it('serves Fastest to a client that does not ask for a board', async () => {
+    // A tab left open across the deploy still renders times.
+    const res = await get()
+    expect(res.body.board).toBe('fastest')
+    expect(rankedFragments()[0].text).toContain("r.outcome = 'victory'")
+  })
+})
+
+// -- The daily board (issue 42) ---------------------------------------------
 
 describe('/api/leaderboard — daily board', () => {
   const DAY = '2026-11-10'
@@ -314,32 +372,19 @@ describe('/api/leaderboard — daily board', () => {
     expect(res.body.seed).toBe(dailySeed(DAY))
     expect(ranked).toHaveLength(1)
     // Bound values, never spliced in, and the day is the only one asked for.
-    expect(ranked[0].text).toContain("r.record->>'daily' = ?")
-    expect(ranked[0].vals).toContain(DAY)
-    expect(ranked[0].vals).toContain(dailySeed(DAY))
-  })
-
-  it('ranks most sigils first, then fastest', async () => {
-    const { text } = await dailyRanked()
-    expect(text).toContain('order by sigils_earned desc, duration_ms asc, ended_at asc')
-    // And picks each player's best by the same order.
-    expect(text).toContain('order by r.sigils_earned desc, r.duration_ms asc, r.ended_at asc')
-  })
-
-  it('counts deaths, and leaves out attempts with no sigil', async () => {
-    const { text } = await dailyRanked()
-    // The main board's victory-only filter is not applied...
-    expect(text).not.toContain("r.outcome = 'victory'")
-    // ...the 60s floor only binds victories...
-    expect(text).toContain("r.outcome <> 'victory' or r.duration_ms >= ?")
-    // ...and a run with no sigil is not on the board.
-    expect(text).toContain('coalesce(r.sigils_earned, 0) >= 1')
+    const [pool] = built("r.record->>'daily' = ?")
+    expect(pool.vals).toEqual([DAY, dailySeed(DAY)])
   })
 
   it('requires at least as many rooms as sigils', async () => {
     const { text } = await dailyRanked()
     expect(text).toContain("(r.record->>'roomsEntered')::int")
-    expect(text).toContain('>= r.sigils_earned')
+    expect(text).toMatch(/>= greatest\(\s+coalesce\(r\.sigils_earned, 0\)/)
+  })
+
+  it('keeps the older attempts it already listed: those with a sigil', async () => {
+    await dailyRanked()
+    expect(queries.some(q => q.text === 'r.sigils_earned >= 1')).toBe(true)
   })
 
   it('keeps the main board\'s identity and moderation rules', async () => {
@@ -361,7 +406,7 @@ describe('/api/leaderboard — daily board', () => {
     }
   })
 
-  it('returns sigils on each entry, since they rank first', async () => {
+  it('returns sigils on each entry, which it shows beside the score', async () => {
     canned = [['order by rank asc', [{ ...ROW, sigils_earned: 6 }]]]
     const { body } = await get({ daily: DAY })
     expect(body.entries[0].sigilsEarned).toBe(6)

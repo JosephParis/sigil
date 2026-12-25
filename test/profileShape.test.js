@@ -40,6 +40,7 @@ const ACCOUNT = 'sub-abc'
 const FIELDS = {
   library: ['boon.emberward', 'boon.tollkeeper'],
   ascensionUnlocked: 4,
+  bestScore: 4210,
   tutorialCompleted: true,
   seenSpecials: ['special.hollow-king'],
   history: [{ accountId: ACCOUNT, startedAt: 1755300000000, runSeed: 'seed-a', sigils: 3 }],

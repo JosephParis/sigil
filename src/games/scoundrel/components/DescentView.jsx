@@ -16,6 +16,7 @@ import {
 import { PhaseRail, LogPanel } from './atoms'
 import { ModeBadge } from './modes'
 import { DescentSeed } from './seed'
+import { LiveScore } from './score'
 import { AscensionBadge } from './ascensions'
 import { CardSlot, HpBar, AfflictionBadges, WeaponPanel, ConditionsPanel, ForesightPanel } from './cards'
 import { MapPeekModal } from './boons'
@@ -446,7 +447,7 @@ export function DescentView({ game, setGame }) {
             }) })()}
           </div>
 
-          <div className="mt-2 short:mt-1 md:mt-4 flex justify-center">
+          <LiveScore game={game}>
             <div className="group relative">
               {tutorialCue?.recommendFlee && (
                 <div
@@ -472,7 +473,7 @@ export function DescentView({ game, setGame }) {
                 </div>
               )}
             </div>
-          </div>
+          </LiveScore>
         </section>
 
         <ForesightPanel game={game} />

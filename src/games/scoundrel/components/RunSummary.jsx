@@ -5,6 +5,8 @@ import { CardSuitFan } from './forge'
 import { BoonName } from './boons'
 import { BOONS, THEMES, getTheme } from '../logic'
 import { SeedLine } from './seed'
+import { ScoreParts } from './score'
+import { points } from '../score'
 
 // Presentational view of one stored run record. Reused by the end-of-run
 // screen (OutcomeView) and the expanded row in the history modal. Mechanical
@@ -126,10 +128,10 @@ function ThemeList({ themes }) {
   )
 }
 
-export function Section({ title, children }) {
+export function Section({ title, titleClass = '', children }) {
   return (
     <div>
-      <div className="text-rune text-[10px] font-semibold uppercase tracking-[0.25em] mb-1.5">
+      <div className={`${titleClass} text-rune text-[10px] font-semibold uppercase tracking-[0.25em] mb-1.5`}>
         {title}
       </div>
       {children}
@@ -141,7 +143,7 @@ export function Section({ title, children }) {
 // a narrow screen ran to 300px (issue 49). Same slim row as the log's.
 // `fold` is the media query under which it starts shut; none means always open.
 const PHONE = '(max-width: 767px)'
-const SHORT_PHONE = '(max-width: 767px) and (max-height: 760px)'
+const SHORT_PHONE = '(max-width: 767px) and (max-height: 800px)'
 
 function FoldSection({ title, count, fold, children }) {
   const [open, setOpen] = useState(() => !fold || !window.matchMedia(fold).matches)
@@ -184,7 +186,8 @@ export function EndingKitSection({ deck, fold = false }) {
   )
 }
 
-export function RunSummary({ record, showDeck = true, fold = false }) {
+// `showScore` is off on the end-of-run screen, which has its own panel for it.
+export function RunSummary({ record, showDeck = true, showScore = true, phoneShare = true, fold = false }) {
   if (!record) return null
   const {
     outcome, sigilsEarned, sigilTarget, mode, ascension, ascensionName,
@@ -202,19 +205,25 @@ export function RunSummary({ record, showDeck = true, fold = false }) {
   ]
 
   return (
-    <div className="space-y-3 short:space-y-2 sm:space-y-5 text-left">
+    <div className="space-y-3 short:space-y-2 [@media(max-height:600px)]:max-md:space-y-1 sm:space-y-5 text-left">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <span className={`font-display text-xl ${OUTCOME_COLOR[outcome] || 'text-parchment'}`}>
           {OUTCOME_LABEL[outcome] || outcome}
         </span>
-        <span className="text-[11px] uppercase tracking-widest text-slate-500">
+        <span className="text-[11px] uppercase tracking-widest max-sm:tracking-normal text-slate-500">
           {sigilsEarned} of {sigilTarget} sigils
         </span>
       </div>
 
-      <Section title="Mode">
+      {showScore && record.score && (
+        <Section title={`Score ${points(record.score.total)}`}>
+          <ScoreParts record={record} />
+        </Section>
+      )}
+
+      <Section title="Mode" titleClass="[@media(max-height:600px)]:max-md:sr-only">
         <RuneList items={modeItems} />
-        <SeedLine seed={seed} version={gameVersion} chosen={seedChosen} />
+        <SeedLine seed={seed} version={gameVersion} chosen={seedChosen} phoneShare={phoneShare} />
       </Section>
 
       {/* The last column (the time, "14m 48s") takes the width it needs, so

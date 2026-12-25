@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { historyStore } from '../../../utils/historyStore'
 import { computeLifetimeStats } from '../history'
 import { RunSummary, EndingKitSection } from './RunSummary'
+import { points } from '../score'
 import { PlaySeedButton } from './seed'
 import { formatDaily } from '../seed'
 import { IS_STANDALONE } from '../../../buildTarget.js'
@@ -63,6 +64,11 @@ function RunRow({ record, expanded, onToggle, onPlaySeed }) {
           <span className="text-[12px] text-slate-400 shrink-0">
             {record.sigilsEarned}/{record.sigilTarget} sigils
           </span>
+          {record.score && (
+            <span className="text-[12px] text-rune shrink-0 tabular-nums" data-testid="history-score">
+              {points(record.score.total)} pts
+            </span>
+          )}
           {record.ascension > 0 && (
             <span className="text-[11px] text-slate-500 shrink-0">A{record.ascension}</span>
           )}

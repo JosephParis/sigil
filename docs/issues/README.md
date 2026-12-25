@@ -1,6 +1,6 @@
 # Launch-readiness backlog
 
-50 issues, scoped against one milestone: **sending the game to the first batch of
+58 issues, scoped against one milestone: **sending the game to the first batch of
 users.** Issues 01–25 came from a read-only audit of the codebase, API layer, and
 markdown docs; issue 26 surfaced when the full test suite was actually run, and
 issue 28 came from playing it. **Issues 29–36 came from a second full read on
@@ -19,50 +19,52 @@ the seed on screen during a descent. **Issue 42** is the Daily Descent.
 **Issues 43–46 came from the production check of 2026-11-11** (issue 13), the
 first time the Daily and the name rules ran against the real database.
 **Issues 47–50 came from Joey playing the installed app (2026-11-29).**
+**Issues 54–58 are Joey's requests of 2026-12-24**: new weapons, a run score, a
+launch push, monetization and a spade icon free of someone else's trademark.
 
 Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 
 | Suite | Runner | Status |
 |---|---|---|
-| `test/validate.test.js` | vitest | 47 pass |
-| `test/runs.handler.test.js` | vitest | 22 pass |
-| `test/rateLimit.test.js` | vitest | 13 pass |
+| `test/validate.test.js` | vitest | 68 pass |
+| `test/runs.handler.test.js` | vitest | 23 pass |
+| `test/rateLimit.test.js` | vitest | 14 pass |
 | `test/audio.test.js` | vitest | 13 pass |
-| `test/pseudonym.test.js` | vitest | 6 pass |
-| `test/combat.test.js` | vitest | 78 pass |
+| `test/pseudonym.test.js` | vitest | 10 pass |
+| `test/combat.test.js` | vitest | 83 pass |
 | `test/lifecycle.test.js` | vitest | 58 pass |
 | `test/dedupeKeys.test.js` | vitest | 40 pass |
 | `test/sanctuary.test.js` | vitest | 40 pass |
 | `test/history.test.js` | vitest | 37 pass |
 | `test/deck.test.js` | vitest | 32 pass |
-| `test/themes.test.js` | vitest | 31 pass |
+| `test/themes.test.js` | vitest | 42 pass |
 | `test/handleDenylist.test.js` | vitest | 41 pass |
 | `test/moderation.handler.test.js` | vitest | 24 pass |
-| `test/leaderboard.handler.test.js` | vitest | 33 pass |
+| `test/leaderboard.handler.test.js` | vitest | 45 pass |
 | `test/merge.profiles.test.js` | vitest | 14 pass |
 | `test/save.handler.test.js` | vitest | 14 pass |
-| `test/stats.handler.test.js` | vitest | 18 pass |
+| `test/stats.handler.test.js` | vitest | 19 pass |
 | `test/feedback.handler.test.js` | vitest | 14 pass |
 | `test/schemaRetry.test.js` | vitest | 8 pass |
 | `test/auth.handler.test.js` | vitest | 11 pass |
-| `test/cron.handler.test.js` | vitest | 8 pass |
+| `test/cron.handler.test.js` | vitest | 9 pass |
 | `test/claim.handler.test.js` | vitest | 22 pass |
-| `test/assignedName.test.js` | vitest | 17 pass |
+| `test/assignedName.test.js` | vitest | 23 pass |
 | `test/handles.test.js` | vitest | 24 pass |
 | `test/boardFreshness.test.js` | vitest | 6 pass |
-| `test/leaderboard.test.js` | vitest | 5 pass |
+| `test/leaderboard.test.js` | vitest | 25 pass |
 | `test/designDocs.test.js` | vitest | 15 pass |
 | `test/audioSession.test.js` | vitest | 11 pass |
-| `test/profileShape.test.js` | vitest | 16 pass |
+| `test/profileShape.test.js` | vitest | 17 pass |
 | `test/nameSync.test.js` | vitest | 15 pass |
 | `test/analyticsEvents.test.js` | vitest | 16 pass |
 | `test/flags.test.js` | vitest | 5 pass |
-| `test/seed.test.js` | vitest | 53 pass |
+| `test/seed.test.js` | vitest | 71 pass |
 | `test/syncFlush.test.js` | vitest | 10 pass |
 | `test/bosses.test.js` | vitest | 38 pass |
-| `visual/copy-accuracy.spec.js` | dev | 22 pass |
+| `visual/copy-accuracy.spec.js` | dev | 23 pass |
 | `visual/seeds.spec.js` | dev | 7 pass |
-| `visual/seed-challenges.spec.js` | dev | 9 pass |
+| `visual/seed-challenges.spec.js` | dev | 10 pass |
 | `visual/play-seed-from-history.spec.js` | dev | 6 pass |
 | `visual/daily-descent.spec.js` | dev | 6 pass |
 | `visual/daily-link.spec.js` | dev | 7 pass |
@@ -80,8 +82,8 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/reduced-motion.spec.js` | dev | 4 pass |
 | `dev-tools-gate.prod.spec.js` | prod | 6 pass |
 | `error-boundary.prod.spec.js` | prod | 8 pass |
-| `mobile-responsive.spec.js` | dev | 31 pass |
-| `visual/mobile-no-scroll.spec.js` | dev | 162 pass |
+| `mobile-responsive.spec.js` | dev | 32 pass |
+| `visual/mobile-no-scroll.spec.js` | dev | 164 pass |
 | `visual/safe-area.spec.js` | dev | 41 pass |
 | `visual/opening-and-outcome-fit.spec.js` | dev | 75 pass |
 | `visual/audio-sharing.spec.js` | dev | 2 pass |
@@ -90,8 +92,17 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/device-lab.spec.js` | dev | 4 pass |
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
+| `test/weapons.test.js` | vitest | 31 pass |
+| `test/score.test.js` | vitest | 19 pass |
+| `test/credits.test.js` | vitest | 3 pass |
+| `visual/new-weapons.spec.js` | dev | 8 pass |
+| `visual/score.spec.js` | dev | 7 pass |
 
-**Full suite: 1003 unit + 519 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 1124 unit + 542 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Re-measured 2026-12-25** on issues 54, 55 and 58 (new: `weapons`, `score` and
+`credits` unit files, `new-weapons` and `score` specs), lint and build clean.
+`device-lab`'s other three tests timed out on `page.goto('/lab')`, and do the
+same on `main` before this work.
 **Unit re-measured 2026-12-16** (self-directed, no issue): 1003 pass across 41
 files, lint and build clean. That is the 938 below, plus the unit tests PRs
 #34 to #39 added, plus 38 in the new `test/bosses.test.js`, which covers the
@@ -270,6 +281,12 @@ attempts, a daily board ranked by sigils then time; its prod checks are on 13).
 run, every ascension, special monsters on and off, and card by card).
 **53** (the tab-hide cloud sync fits the browser's 64 KB keepalive cap with
 any amount of history, and sends nothing when no sync is pending).
+**54** (bows, arrows, axes, Gravebane and Houndsbane from the Forge; damage has
+one source, `logic/damage.js`, and `npm run sim` measures what a card is worth).
+**55** (every run scores, deaths included; High scores, seed and Daily boards
+rank by it, and the server works the total out from its parts).
+**58** (a new spade icon, and a credit for every icon author; the store
+screenshots are retaken with 56).
 
 **All P0 blockers are closed.** Live at **https://sigildeck.com** since
 2026-08-06, with the privacy mailbox, auth and DNS all verified against the
@@ -496,6 +513,11 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [29](29-forge-stops-at-seven-sigils.md) | **BUG** the Forge stops opening at sigil 7; the run needs 10 | bug | S | **done** |
 | [30](30-leaderboard-name-not-synced.md) | **BUG** a signed-in player gets a different name on every device | bug | M | **done** |
 | [31](31-profile-merge-drops-unknown-fields.md) | The profile merge silently drops fields it does not know | bug | S | **done** |
+| [54](54-new-weapon-types.md) | New weapons: bow and arrows, axe, and two monster-slaying blades | feature | L | **done** |
+| [55](55-run-score.md) | A score that rewards strong play, and a board ranked by it | feature | L | **done** |
+| [56](56-free-launch-push.md) | Launch push on free channels: itch.io, Reddit and others | launch | M | open |
+| [57](57-monetization.md) | Choose and prepare monetization | business | M | open |
+| [58](58-replace-spade-icon.md) | Replace the spade icon taken from a Harry Potter design | legal | S | in-progress (store screenshots, with 56) |
 
 ### P2 — product decisions
 

@@ -68,8 +68,9 @@ for (const viewport of Object.keys(VIEWPORTS)) {
       await expect(card(page, 0)).toContainText('throw, take 3')
       await expect(card(page, 2)).toContainText('take 6')
       for (const button of await throws.all()) {
+        // Polled: the deal animation starts a card at 95% size.
+        await expect.poll(async () => (await button.boundingBox()).height).toBeGreaterThanOrEqual(35)
         const box = await button.boundingBox()
-        expect(box.height).toBeGreaterThanOrEqual(35)
         expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORTS[viewport].width)
       }
 

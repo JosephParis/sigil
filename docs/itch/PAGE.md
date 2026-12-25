@@ -130,7 +130,7 @@ what the deck is made of. Earn ten sigils and you get out.
 victories and saves that follow you between devices.*
 
 Music by Kevin MacLeod (incompetech.com), licensed under CC BY 3.0. Bells are
-public domain. Card icons by Lorc (game-icons.net), CC BY 3.0. Full credits are
+public domain. Card icons by Lorc, Delapouite and Sbed (game-icons.net), CC BY 3.0. Full credits are
 in the game.
 
 ---

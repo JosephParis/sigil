@@ -387,7 +387,7 @@ export function CreditsModal({ open, onClose }) {
             Art
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
-            Card icons by Lorc (
+            Card icons by Lorc, Delapouite and Sbed (
             <span className="text-slate-300">game-icons.net</span>), CC-BY 3.0
           </p>
         </section>

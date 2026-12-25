@@ -1,4 +1,5 @@
 import { BUILD_SHA, BUILD_HREF, BUILD_TITLE } from './buildInfo.js'
+import { PRIVACY_HREF } from './buildTarget.js'
 
 /**
  * Tiny build stamp pinned to the bottom-right corner, with the privacy link
@@ -23,7 +24,7 @@ export default function VersionBadge() {
   return (
     <div className="hidden md:flex fixed bottom-1 right-2 z-50 items-center gap-2 text-[10px] leading-none select-none">
       <a
-        href="/privacy"
+        href={PRIVACY_HREF}
         className="text-slate-600/70 hover:text-rune transition-colors"
       >
         Privacy

@@ -4,7 +4,7 @@ title: "Launch push on free channels: itch.io, Reddit and others"
 priority: P1
 area: launch
 effort: M
-status: open
+status: in-progress
 ---
 
 Requested by Joey, 2026-12-24. Waits for 54 and 55 to be live: a first post is

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { initGoogleSignIn, saveUser } from '../../../utils/auth'
+import { PRIVACY_HREF } from '../../../buildTarget.js'
 
 const hasGoogleClientId = !!import.meta.env.VITE_GOOGLE_CLIENT_ID
 
@@ -122,7 +123,7 @@ export function LoginModal({ open, onLogin, onClose }) {
           you across devices. Your name is never posted publicly unless you choose a
           leaderboard handle in Settings.{' '}
           <a
-            href="/privacy"
+            href={PRIVACY_HREF}
             target="_blank"
             rel="noopener noreferrer"
             className="text-rune/80 hover:text-rune underline"

@@ -1,5 +1,6 @@
 # itch.io page
 
+The page is live at https://josephparis.itch.io/sigil. As of 2026-12-25 it has an old build and no description, so these are edits to it.
 Posting order, links and dates are in `docs/launch/posting-sheet.html`.
 The uploaded build is the standalone target (`npm run build:itch`): no leaderboard, sign-in or feedback form.
 
@@ -7,7 +8,7 @@ The uploaded build is the standalone target (`npm run build:itch`): no leaderboa
 | Field | Value |
 | --- | --- |
 | Title | `Sigil` |
-| Project URL | `sigil`, else `sigil-deck` (check the URL matches `TARGET` in `scripts/itch-publish.mjs`) |
+| Project URL | `sigil` (leave it; `scripts/itch-publish.mjs` targets it) |
 | Short description | A roguelite card crawler built on Scoundrel by Zach Gage and Kurt Bieg. Forge your kit, pick Boons, face Trials you cannot see coming. |
 | Classification | Games |
 | Kind of project | HTML |
@@ -18,7 +19,7 @@ The uploaded build is the standalone target (`npm run build:itch`): no leaderboa
 | AI disclosure | Yes: **Code** and **Text & Dialog** |
 | Embed | 1280 x 900, fullscreen button on, mobile friendly on, auto-start off |
 | Community | Comments on |
-| Visibility | Draft, check it, then Public |
+| Visibility | Public already |
 
 AI disclosure: itch's staff say code from a language model counts, and the quality guidelines ask projects to tag it
 (https://itch.io/t/4309690/generative-ai-disclosure-tagging and https://itch.io/docs/creators/quality-guidelines, read 2026-12-25).

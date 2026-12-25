@@ -206,6 +206,16 @@ test('resolves audio through the mount point, not the host root', async ({ page 
   expect(requestLog.filter(r => r.status === 404 && r.path.includes('audio'))).toEqual([])
 })
 
+test('the privacy link stays inside the mount, and the way home is tagged', async ({ page }) => {
+  await openGame(page)
+  await page.getByRole('link', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { name: /privacy/i }).first()).toBeVisible()
+  expect(new URL(page.url()).pathname.startsWith(MOUNT)).toBe(true)
+  await page.goBack()
+  await page.getByRole('button', { name: 'Home menu' }).click()
+  await expect(page.getByRole('link', { name: 'sigildeck.com' })).toHaveAttribute('href', /utm_source=itch_game/)
+})
+
 test('offers no UI that needs the server', async ({ page }) => {
   await openGame(page)
   await page.getByRole('button', { name: 'Home menu' }).click()

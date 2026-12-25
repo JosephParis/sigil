@@ -292,7 +292,7 @@ function RulesContentFull() {
         <p className="text-slate-300">
           Clearing a descent pays for its depth and the HP you kept. Kill a monster without losing HP
           and you score its rank. From the third clean kill in a row that pays 1.5×, from the sixth
-          2×, until a fight costs you HP. Copies score nothing. Ascension adds 10% a level. Dying
+          2×, until a fight costs HP. Copies score nothing. Ascension adds 10% a level. Dying
           keeps your score. Time only breaks ties.
         </p>
       </RuleSection>

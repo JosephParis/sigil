@@ -12,6 +12,7 @@ import { nameSuggestions } from '../assignedName'
 import { rngFor } from '../seed'
 import { audio, hasAudioSession, useMuted, useMusicVolume, useSfxVolume, usePlayInSilentMode } from '../audio'
 import { BUILD_SHA, BUILD_HREF, BUILD_TITLE } from '../../../buildInfo.js'
+import { PRIVACY_HREF } from '../../../buildTarget.js'
 import { discardSavedRun } from '../../../utils/discardRun'
 
 // -- Settings modal ----------------------------------------------------
@@ -220,7 +221,7 @@ export function SettingsModal({ open, onClose }) {
             reading either does not discard the run behind this modal. */}
         <div className="mt-6 pt-4 border-t border-stone-800 text-[11px] text-slate-500 flex items-center justify-between gap-3">
           <a
-            href="/privacy"
+            href={PRIVACY_HREF}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-rune transition"

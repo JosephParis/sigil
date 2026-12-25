@@ -13,7 +13,6 @@
  *   public/favicon.svg          the mark, with its own rounded corners
  *   scripts/icon-maskable.svg   full-bleed variant for Android masking
  *   scripts/og-image.svg        1200x630 social card
- *   scripts/itch-cover.svg      630x500 store cover
  *   scripts/itch-banner.svg     1200x400 wide banner
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -33,12 +32,6 @@ const TARGETS = [
   { out: 'icon-512.png', size: 512 },
   { out: 'icon-512-maskable.png', size: 512, src: join(here, 'icon-maskable.svg') },
   { out: 'og-image.png', width: 1200, height: 630, src: join(here, 'og-image.svg') },
-  // Store art rather than a shipped asset, so it lands outside public/ -- it is
-  // uploaded to itch by hand and has no business in the bundle.
-  {
-    out: 'cover.png', width: 630, height: 500,
-    src: join(here, 'itch-cover.svg'), dir: join(root, 'docs', 'itch'),
-  },
   // 3:1 banner for the surfaces a near-square cover cannot fill: itch's page
   // header, a README hero, a link preview that crops to a strip.
   {

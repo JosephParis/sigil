@@ -2,7 +2,7 @@
 // the top bar. It's an overlay rather than a game phase, so the live run is
 // untouched underneath: "Resume" just closes it. Menu entries hand off to the
 // same modals the top bar opens.
-import { IS_STANDALONE, HOME_URL } from '../../../buildTarget.js'
+import { IS_STANDALONE, HOME_URL_FROM_PORTAL } from '../../../buildTarget.js'
 import { SeedLine } from './seed'
 
 // onOpenCardLibrary is still wired from index.jsx for the parked Card library
@@ -75,7 +75,7 @@ export function HomeView({ open, seed, seedChosen, onResume, onOpenRules, onOpen
             <br />
             For the leaderboard and saves that follow you across devices, play at{' '}
             <a
-              href={HOME_URL}
+              href={HOME_URL_FROM_PORTAL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-rune/80 underline underline-offset-2 hover:text-rune transition"

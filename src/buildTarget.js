@@ -30,6 +30,12 @@ export const IS_STANDALONE = import.meta.env.VITE_BUILD_TARGET === 'standalone'
 /** Where a standalone player is pointed for the parts that need the server. */
 export const HOME_URL = 'https://sigildeck.com'
 
+/** The same place, tagged so that visits from the portal copy can be counted. */
+export const HOME_URL_FROM_PORTAL = `${HOME_URL}/?utm_source=itch_game&utm_medium=referral&utm_campaign=launch06`
+
+/** The privacy page. A portal copy routes by hash; "/privacy" there is the portal's own root. */
+export const PRIVACY_HREF = IS_STANDALONE ? '#/privacy' : '/privacy'
+
 /**
  * Resolve a runtime asset path against the deployment's base.
  *

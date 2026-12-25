@@ -1,144 +1,56 @@
-# itch.io page — draft copy and field values
+# itch.io page
 
-Everything needed to fill in https://itch.io/game/new. Nothing here is wired up
-automatically; itch has no API for page creation on a free account, so this is
-the hand-off.
+The page is live at https://josephparis.itch.io/sigil. As of 2026-12-25 it has an old build and no description, so these are edits to it.
+Posting order, links and dates are in `docs/launch/posting-sheet.html`.
+The uploaded build is the standalone target (`npm run build:itch`): no leaderboard, sign-in or feedback form.
 
-The uploaded build is the **standalone** target (`npm run build:itch`). It plays
-entirely client-side and has no leaderboard, sign-in or feedback form — see
-`src/buildTarget.js` for why, and note that the copy below is written to be true
-of that build rather than of sigildeck.com.
-
----
-
-## Field values
-
+## Fields
 | Field | Value |
 | --- | --- |
 | Title | `Sigil` |
-| Project URL | `sigil`, else `sigil-deck` — **permanent**, cannot be changed later |
-| Short description | `A roguelite deckbuilder. Forge your kit, take a Boon, face the Trial, and earn ten sigils to escape.` |
+| Project URL | `sigil` (leave it; `scripts/itch-publish.mjs` targets it) |
+| Short description | A roguelite card crawler built on Scoundrel by Zach Gage and Kurt Bieg. Forge your kit, pick Boons, face Trials you cannot see coming. |
 | Classification | Games |
-| Kind of project | **HTML** — this is what produces the "Play in browser" button |
+| Kind of project | HTML |
 | Release status | Released |
-| Pricing | No payments (or Donation, suggested $0) |
+| Pricing | No payments |
 | Genre | Card Game |
-| Tags | `card-game`, `roguelike`, `deckbuilder`, `singleplayer`, `turn-based`, `dark-fantasy` |
-| Community | **Comments on** — this is where the first real feedback arrives |
-| Visibility | Draft first, then Public |
+| Tags | card-game, roguelike, roguelite, deckbuilding, singleplayer, turn-based, dungeon-crawler, dark-fantasy, solitaire (pick from itch's suggestions) |
+| AI disclosure | Yes: **Code** and **Text & Dialog** |
+| Embed | 1280 x 900, fullscreen button on, mobile friendly on, auto-start off |
+| Community | Comments on |
+| Visibility | Public already |
 
-Pick tags from itch's autocomplete rather than typing new ones. Invented tags
-match no browse page and are the single most common way a first itch page gets
-no traffic.
+AI disclosure: itch's staff say code from a language model counts, and the quality guidelines ask projects to tag it
+(https://itch.io/t/4309690/generative-ai-disclosure-tagging and https://itch.io/docs/creators/quality-guidelines, read 2026-12-25).
+Graphics and Sound are left unticked: icons, music and bells are by people; cover and screenshots are the game's own art.
 
-### Upload
+## Images (upload in this order)
+`cover.png` (630x500) is the cover. Screenshots: `gameplay.gif`, `01-bow.png`, `02-forge.png`, `03-axe.png`,
+`04-boon.png`, `05-trial.png`, `06-bane.png`, `07-binding.png`, `08-sanctuary.png`, `09-phone.png`.
+`banner.png` (1200x400) is optional header art.
 
-- File: `dist-itch.zip` (produced by `npm run build:itch`, ~14MB)
-- Tick **"This file will be played in the browser"**
-- Viewport: **1280 × 820**, and the height matters more than the width. `short:`
-  in `src/index.css` is `@media (max-height: 760px)`, and under it the room's
-  cards clamp to `max-w-[155px]` against `max-w-[240px]` above — so an embed set
-  to the conventional 720 serves every browser player the compact phone layout
-  inside a desktop-sized frame. 820 leaves headroom above the threshold
-- ✅ Mobile friendly, orientation `Default` — the layout is responsive
-- ✅ Click to launch in fullscreen
-- ❌ Automatically start on page load — leave off, so audio has a user gesture
-  to unlock on (browser autoplay policy silences it otherwise)
-
-### Images
-
-| File | Use |
-| --- | --- |
-| `cover.png` (630 × 500) | Cover image — itch fixes this size; nothing else fits the field |
-| `banner.png` (1200 × 400) | Wide banner: page header, README hero, anywhere a strip is wanted |
-| `01-descent.png` | A room, four monsters, the bare-hands choice |
-| `02-home.png` | Title and menu |
-| `03-rules.png` | How to play |
-| `04-sanctuary.png` | The sanctuary between descents: kit, boons, sigils, the way down |
-| `05-boon.png` | Picking a Boon, with the Forge queued behind it |
-| `06-forge-inscribe.png` | The Forge, inscribing a new tool into the kit |
-| `07-forge-upgrade.png` | The Forge, upgrading a card already in the kit |
-| `08-trial.png` | The Trial named on arrival — the descent you went into blind |
-| `09-room-early.png` | An early room: your own potion and weapon dealt in with the monsters |
-| `10-room-bound.png` | The binding — three monsters above it, one under |
-| `11-room-deep.png` | Descent 9 at 5 HP: an Ace, a King, a blunted weapon |
-| `12-mobile.png` | The same room on a phone (390 × 754) |
-| `13-victory.png` | Ten sigils and the run summary |
-| `14-death.png` | The usual ending |
-
-Regenerate with `npm run icons` (cover) and `npm run itch:shots` (screenshots).
-The screenshots are taken against the standalone build served from a
-subdirectory, so they show exactly what an itch visitor sees.
-
-Every desktop shot is 1280 × 800 at 2x, so the files are a uniform 2560 × 1600.
-The height clears the `short:` threshold described under Upload — below it the
-cards render at their phone size in a desktop-width frame, which is how the
-first version of this set looked. Nothing is cropped to fit its own content:
-matching proportions are worth more across a strip of screenshots than a tight
-bottom edge on each one. The script warns if a screen ever outgrows the frame.
-
-**Ordering matters more than count.** itch shows the first few large and the
-rest as thumbnails, so lead with `01-descent`, `10-room-bound`, `05-boon` and
-`06-forge-inscribe`: a room, the rule the game turns on, and the two things that
-are not in Scoundrel. `08-trial` and `12-mobile` are the next two — the mobile
-shot is the evidence for the "mobile friendly" tick. `13`/`14` go last; an
-outcome screen out of context is a table of numbers.
-
-Every state is seeded rather than played to (`scripts/itch-screenshots.mjs`), so
-regenerating gives the same set back rather than a fresh random deal. Two things
-to know before editing those fixtures: `weapon.lastSlain` is `{ rank }` and not
-a bare number — seed it wrong and every card silently loses its weapon preview —
-and a monster above the binding draws no "Bare hands" button at all, because the
-button is only offered where the weapon could have swung.
-
----
+Every screen comes from a seeded run played by the simulator's careful policy, drawn by the real build.
+Regenerate with `npm run itch:shots` (needs ffmpeg) and `node scripts/itch-cover.mjs`. No leaderboard is pictured.
 
 ## Description
+```
+Sigil is a solo roguelite card game. It grew out of Scoundrel, the solo card game by Zach Gage and Kurt Bieg.
 
-> Copy from here down into itch's description editor.
+The room works like Scoundrel: four cards, you play three, and a weapon that has killed something can only swing at monsters that rank the same or lower.
 
-**Sigil** is a roguelike deckbuilder built on a single deck of cards.
+What Sigil adds:
 
-It descends from **Scoundrel**, the 2011 print-and-play solo card game by Zach
-Gage and Kurt Bieg. If you have played that with a physical deck, you already
-know the core: a room is four cards, you must clear three of them, monsters cost
-you lifeblood, and your weapon can only take something weaker than the last
-thing it killed.
+- The Forge. Between descents, add cards to your kit, upgrade them or remove them.
+- New weapons the Forge can offer: a bow that spends arrows, an axe you can throw, and Gravebane and Houndsbane, which hit harder against spades and clubs.
+- Boons. Pick one of three after each descent. It stays for the rest of the run.
+- Blind Trials. Each descent can change the deck or the rules, and you find out which only when you arrive.
+- A score for how well you played. Getting deeper and keeping your health pay, and so does killing monsters without losing any, more so in a row. A run that dies still scores. Speed only breaks ties.
 
-What is new is everything around the room. Between descents you reach a
-sanctuary, where you forge your kit, inscribe custom cards into the deck, and
-take boons that carry forward. Each descent is themed, and the theme changes
-what the deck is made of. Earn ten sigils and you get out.
+Earn ten sigils to escape. There is a short guided tutorial. Plays in the browser with no account, saves on your device, and works on a phone.
 
-**What it plays like**
+This itch copy has no online leaderboards. High-score boards and the board for the Daily dungeon are at https://sigildeck.com/?utm_source=itch&utm_medium=referral&utm_campaign=launch06
 
-- Every room is a decision with a number attached. Swing and blunt your weapon,
-  or take the hit bare-handed and keep the edge for something worse.
-- No hidden information you could have played around — the risk is always
-  legible before you take it.
-- Runs are short. Losing is the normal outcome and starting again costs nothing.
-
-**Details**
-
-- Free, plays in the browser, no account, nothing to install
-- Saves to your device automatically; a run survives closing the tab
-- Mouse or keyboard, and the layout works on a phone
-- One session is 10–20 minutes
-
-*This copy runs entirely in your browser and saves locally. The version at
-[sigildeck.com](https://sigildeck.com) adds the score
-leaderboards and saves that follow you between devices.*
-
-Music by Kevin MacLeod (incompetech.com), licensed under CC BY 3.0. Bells are
-public domain. Card icons by Lorc, Delapouite and Sbed (game-icons.net), CC BY 3.0. Full credits are
-in the game.
-
----
-
-## After publishing
-
-- **Devlogs** post to your followers and land in itch's devlog feed — this is
-  the only recurring distribution itch gives you. The balance-data writeup works
-  as a devlog and as the Show HN post.
-- itch does not promote new pages beyond listing them in "newest". Traffic comes
-  from the tags, the devlogs, and whatever you point at the page.
+Made with a lot of help from an AI coding assistant.
+Music by Kevin MacLeod (incompetech.com), CC BY 3.0. Bells are public domain. Card icons by Lorc, Delapouite and Sbed (game-icons.net), CC BY 3.0.
+```

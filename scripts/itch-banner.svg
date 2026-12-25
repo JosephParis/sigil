@@ -2,7 +2,7 @@
   <!-- Wide store banner, 1200x400. Rasterised to docs/itch/banner.png by
        scripts/generate-icons.mjs.
 
-       Third sibling of og-image.svg (1200x630) and itch-cover.svg (630x500),
+       Third sibling of og-image.svg (1200x630) and the itch cover (630x500),
        and the only one of the three with room for the game itself: at 3:1 the
        wordmark needs less than half the frame, so the rest is a room. The
        cover cannot do this -- at 630x500 four cards would either shrink past

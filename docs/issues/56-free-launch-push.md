@@ -14,6 +14,6 @@ spent once, so it should show the finished game.
 - [ ] Every post draft checked against the shipped game and the current rules of
       the place it goes to. `docs/reddit/POSTS.md` predates seeds, the Daily,
       scoring and the new weapons, and promises "no payments".
-- [ ] One-page posting schedule with links and paste-ready text for Joey.
-- [ ] Each channel has its own trackable link, so results can be compared.
+- [x] One-page posting schedule with links and paste-ready text for Joey (docs/launch/posting-sheet.html).
+- [x] Each channel has its own trackable link (utm_source; recorded by PostHog on sigildeck.com only).
 - [ ] Joey posts from Joey's own accounts. No bots, no asking for votes.

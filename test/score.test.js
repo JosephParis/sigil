@@ -3,7 +3,7 @@ import {
   emptyScore, openDescent, scoreFight, clearDescent, sumParts, totalScore,
   vigorPoints, rankFor, SCORE_RANKS, points,
 } from '../src/games/scoundrel/score'
-import { createRun, playCard, playCardBare, playCardThrow, fleeRoom } from '../src/games/scoundrel/logic'
+import { createRun, backfillScore, playCard, playCardBare, playCardThrow, fleeRoom } from '../src/games/scoundrel/logic'
 import { buildRunRecord } from '../src/games/scoundrel/history'
 import { simulateRun } from '../sim/run'
 import { greedyPolicy } from '../sim/policies'
@@ -178,5 +178,25 @@ describe('ranks and the personal best', () => {
     recordBestScore({ dev: true, score: { total: 9000 } })
     expect(readBestScore()).toBe(300)
     uninstallLocalStorage()
+  })
+})
+
+describe('saves from before scoring', () => {
+  const old = (over = {}) => ({ ...createRun(), score: undefined, ...over })
+
+  it('scores a run that has not begun', () => {
+    expect(backfillScore(old()).score).toEqual(emptyScore())
+    expect(backfillScore(old({ tutorial: true, phase: 'descent' })).score).toEqual(emptyScore())
+  })
+
+  it('leaves a run already under way, or over, unscored', () => {
+    expect(backfillScore(old({ phase: 'descent' })).score).toBeUndefined()
+    expect(backfillScore(old({ sigilsEarned: 3 })).score).toBeUndefined()
+    expect(backfillScore(old({ phase: 'gameover' })).score).toBeUndefined()
+  })
+
+  it('never touches a score the save already has', () => {
+    const state = { ...createRun(), score: clean(opened(), 5) }
+    expect(backfillScore(state)).toBe(state)
   })
 })

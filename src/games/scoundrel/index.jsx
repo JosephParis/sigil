@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createRun, retireRun, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS, ASCENSION_MAX, fixInscribedSuit } from './logic'
+import { createRun, retireRun, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS, ASCENSION_MAX, fixInscribedSuit, backfillScore } from './logic'
 import { TopBar, RetireModal, TutorialReplayModal } from './components/TopBar'
 import { CreditsModal, DevModal, SettingsModal } from './components/modals'
 import { CardLibraryModal } from './components/cardLibrary'
@@ -135,7 +135,7 @@ function loadSavedGame() {
     for (const field of ['kit', 'deck', 'room', 'discard', 'quiver']) {
       if (Array.isArray(state[field])) state[field] = state[field].map(fixInscribedSuit)
     }
-    return state
+    return backfillScore(state)
   } catch {
     return null
   }

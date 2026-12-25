@@ -16,7 +16,7 @@ Requested by Joey, 2026-12-24. All five are inscribed frames in
 **Bow** (weapon, ♦, rank 2-6). Deals nothing on its own. A shot spends one
 arrow from the quiver and strikes at **bow rank + arrow rank**. With no arrow
 the bow cannot be used, so the fight is bare-handed. A bow **never binds**:
-arrows are its limit (a design choice made for balance; Joey may reverse it).
+arrows are its limit (a balance choice, approved by Joey on 2026-12-24).
 
 **Arrow** (tool, rank 2-6). Taking it from the room puts it in the quiver at no
 cost. It is spent by the shot, returns to the kit next descent like any kit

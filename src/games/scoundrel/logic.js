@@ -68,6 +68,7 @@ export {
 export {
   createRun,
   startNewRun,
+  backfillScore,
   setRunMode,
   setRunAscension,
   setRunSeed,

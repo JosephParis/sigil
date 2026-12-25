@@ -151,8 +151,9 @@ export function createRun(rng = Math.random, options = {}) {
     monstersSlain: 0,
     biggestKill: 0,
     bossesDefeated: [],
-    // The run's score so far (score.js). A save from before scoring has none and
-    // keeps none: half a run would be scored as if it were a whole one.
+    // The run's score so far (score.js). A save from before scoring has none, and
+    // a run already under way keeps none (see backfillScore): half a run would
+    // be scored as if it were a whole one.
     score: emptyScore(),
     // Decision funnels: per-sanctuary choices recorded for analytics. Like the
     // tallies above, they persist across descents and are snapshotted at run
@@ -181,6 +182,14 @@ export function createRun(rng = Math.random, options = {}) {
 
     log: ['You wake in the great hall. The rune-chains hum.'],
   }
+}
+
+// Give a save from before scoring its score, if the run has not begun: it is in
+// the tutorial, or in the opening visit. A run already under way stays unscored.
+export function backfillScore(state) {
+  if (state.score) return state
+  const begun = !state.tutorial && (state.phase !== 'sanctuary' || state.sigilsEarned > 0)
+  return begun ? state : { ...state, score: emptyScore() }
 }
 
 export function startNewRun(rng = Math.random, options = {}) {

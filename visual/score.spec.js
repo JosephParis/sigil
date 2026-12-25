@@ -82,3 +82,19 @@ test('a run from before scoring shows no score at all', async ({ page }) => {
   await expect(page.getByText('You fall in the dark')).toBeVisible()
   await expect(page.getByTestId('score-panel')).toHaveCount(0)
 })
+
+test('an opening visit saved before scoring still plays a scored run', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, 'true'), TUTORIAL_KEY)
+  await page.goto('/')
+  const descend = page.getByRole('button', { name: 'Descend' })
+  await expect(descend).toBeVisible()
+  await page.evaluate(key => {
+    const save = JSON.parse(localStorage.getItem(key))
+    delete save.state.score
+    delete save.state.quiver
+    localStorage.setItem(key, JSON.stringify(save))
+  }, SAVE_KEY)
+  await page.reload()
+  await descend.click()
+  await expect(page.getByTestId('live-score')).toContainText('0')
+})

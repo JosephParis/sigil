@@ -101,8 +101,14 @@ jobs:
   all-tests:
     name: All Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     needs: lint-and-build
+    # Four machines, each still running one test at a time. Unit tests are not
+    # repeated here: lint-and-build has already run them.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
@@ -126,12 +132,14 @@ jobs:
         run: npx playwright install --with-deps
 
       - name: Run all tests
-        run: npm test
+        # --fully-parallel splits by test, not by file: one file is a third of
+        # the suite. With one worker, tests on a machine still run in turn.
+        run: npx playwright test --fully-parallel --workers=1 --shard=${{ matrix.shard }}/4
 
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: all-tests-report
+          name: all-tests-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 30

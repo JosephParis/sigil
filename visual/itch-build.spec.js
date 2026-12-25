@@ -243,6 +243,13 @@ test('a screen taller than the frame is scaled to fit it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 400 })
   await openGame(page)
 
+  // Polled, as in the next test: the fit follows layout, so the first
+  // measurement can land before it. A fit that never settles still fails.
+  await expect.poll(async () => {
+    const { renderedHeight, frameHeight } = await measureStage(page)
+    return Math.abs(renderedHeight - frameHeight)
+  }, { message: 'the scaled app does not fill the frame exactly' }).toBeLessThan(0.5)
+
   const stage = await measureStage(page)
   expect(stage.layoutHeight, 'nothing overflows; pick a shorter viewport')
     .toBeGreaterThan(stage.frameHeight + 2)

@@ -8,6 +8,7 @@ import {
 import { Formula } from './atoms'
 import { AfflictionIcon, cardBorderTone } from './SuitIcon'
 import { BoonName } from './boons'
+import { weaponReadout, quiverRanks } from '../utils/cardHelpers'
 
 // The card-slot faces live in their own module; the classic/modern layout is
 // chosen from the player's display setting (see settings.js / useCardLayout).
@@ -213,30 +214,31 @@ export function ConditionsPanel({ game, theme }) {
 // -- Weapon panel ------------------------------------------------------
 
 export function WeaponBlock({ game, weapon, label }) {
-  const strength = describeWeaponStrength(game, weapon)
-  const lastSlain = weapon.lastSlain
+  const read = weaponReadout(game, weapon)
+  const title = [label, read.name].filter(Boolean).join(' · ')
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex-1 min-w-0">
-        {label && (
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{label}</div>
-        )}
-        <div className="text-[10px] uppercase tracking-wider text-slate-500 whitespace-nowrap">Strikes as</div>
-        <div className="font-mono font-bold text-parchment text-5xl leading-none">
-          {strength.value}
+    <div>
+      {title && (
+        <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{title}</div>
+      )}
+      <div className="flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="text-[10px] uppercase tracking-wider text-slate-500 whitespace-nowrap">{read.strikeLabel}</div>
+          <div className="font-mono font-bold text-parchment text-5xl leading-none">
+            {read.strike}
+          </div>
+        </div>
+        <div className="shrink-0 text-center">
+          <div className="text-[10px] uppercase tracking-wider text-slate-500 whitespace-nowrap">{read.sideLabel}</div>
+          <div
+            className={`font-mono font-bold leading-none text-5xl ${read.sideLit ? 'text-parchment' : 'text-stone-700'}`}
+            aria-label={read.sideAria}
+          >
+            {read.side}
+          </div>
         </div>
       </div>
-      <div className="shrink-0 text-center">
-        <div className="text-[10px] uppercase tracking-wider text-slate-500 whitespace-nowrap">Bound to</div>
-        <div
-          className={`font-mono font-bold leading-none text-5xl ${
-            lastSlain ? 'text-parchment' : 'text-stone-700'
-          }`}
-          aria-label={lastSlain ? `Bound to ${rankLabel(lastSlain.rank)}` : 'No binding'}
-        >
-          {lastSlain ? rankLabel(lastSlain.rank) : '–'}
-        </div>
-      </div>
+      {read.note && <div className="text-[11px] text-slate-400 mt-2 leading-snug">{read.note}</div>}
     </div>
   )
 }
@@ -244,6 +246,7 @@ export function WeaponBlock({ game, weapon, label }) {
 export function WeaponPanel({ game }) {
   const { weapon, spareWeapon } = game
   const hasQuartermaster = game.boons.includes('quartermaster')
+  const quiver = quiverRanks(game)
   // Snap the panel when the equipped weapon's strike value changes (equip,
   // replace, or a strength gain). A kill only moves the binding, not the
   // strike value, so those don't snap here; the HP bar handles the hit.
@@ -262,11 +265,11 @@ export function WeaponPanel({ game }) {
       <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
         {hasQuartermaster ? 'Weapons' : 'Weapon'}
       </div>
-      {weapon ? (
+      {weapon || spareWeapon ? (
         <div className="space-y-3">
-          <WeaponBlock game={game} weapon={weapon} label={hasQuartermaster ? 'Drawn' : null} />
+          {weapon && <WeaponBlock game={game} weapon={weapon} label={hasQuartermaster ? 'Drawn' : null} />}
           {spareWeapon && (
-            <div className="border-t border-stone-800 pt-3">
+            <div className={weapon ? 'border-t border-stone-800 pt-3' : ''}>
               <WeaponBlock game={game} weapon={spareWeapon} label="Spare" />
             </div>
           )}
@@ -278,6 +281,11 @@ export function WeaponPanel({ game }) {
         </div>
       ) : (
         <div className="text-sm text-slate-500 italic">Bare-handed.</div>
+      )}
+      {quiver && (
+        <div className="text-[12px] text-slate-400 border-t border-stone-800 mt-3 pt-2">
+          Quiver: <span className="font-mono text-parchment">{quiver}</span>
+        </div>
       )}
     </div>
   )

@@ -10,9 +10,9 @@
 
 import {
   pickBoon, applyForgeEdit, skipForgeEdit, forgeActive, descend,
-  playCard, playCardBare, fleeRoom,
-  canFleeRoom, isMonster, isPotion, isWeapon,
-  isWeaponUsableFor, previewMonsterDamage,
+  playCard, playCardBare, playCardThrow, fleeRoom,
+  canFleeRoom, isMonster, isPotion, isWeapon, isArrow, isBow,
+  isWeaponUsableFor, previewMonsterDamage, canThrowAt,
 } from '../src/games/scoundrel/logic'
 
 // Every action legal in the current phase, as thunks. Legality here is
@@ -47,6 +47,9 @@ export function legalActions(state) {
       actions.push({ kind: 'play', index, card, apply: s => playCard(s, index) })
       if (isMonster(card)) {
         actions.push({ kind: 'bare', index, card, apply: s => playCardBare(s, index) })
+        if (canThrowAt(state, card)) {
+          actions.push({ kind: 'throw', index, card, apply: s => playCardThrow(s, index) })
+        }
       }
     })
     if (canFleeRoom(state)) {
@@ -98,8 +101,7 @@ function monsterCost(state, card) {
   const preview = previewMonsterDamage(state, card)
   if (preview.faceDown) return Number.POSITIVE_INFINITY
   const weapon = isWeaponUsableFor(state, card) ? preview.weapon?.value : null
-  const bare = preview.bare?.value
-  const costs = [weapon, bare].filter(v => typeof v === 'number')
+  const costs = [weapon, preview.bare?.value, preview.thrown?.value].filter(v => typeof v === 'number')
   if (costs.length === 0) return Number.POSITIVE_INFINITY
   return Math.min(...costs)
 }
@@ -122,9 +124,13 @@ export function greedyPolicy(state, rng = Math.random) {
   const room = (state.room || []).map((card, index) => ({ card, index })).filter(e => e.card)
   const ordered = []
 
-  // Weapons and utilities first: they are free and only ever help.
+  // Weapons and utilities first: they are free and only ever help. The one
+  // exception is a bow with nothing to shoot, which would cost the weapon in
+  // hand; it is left until an arrow turns up or nothing else is left to do.
+  const arrows = (state.quiver || []).length + room.filter(e => isArrow(e.card)).length
+  const emptyBow = card => isBow(card) && arrows === 0 && !!state.weapon
   for (const { card, index } of room) {
-    if (isWeapon(card)) ordered.push({ apply: s => playCard(s, index) })
+    if (isWeapon(card) && !emptyBow(card)) ordered.push({ apply: s => playCard(s, index) })
   }
   for (const { card, index } of room) {
     if (!isWeapon(card) && !isPotion(card) && !isMonster(card)) {
@@ -153,7 +159,12 @@ export function greedyPolicy(state, rng = Math.random) {
 
   for (const { card, index } of monsters) {
     // playCard swings the best bound weapon when there is one; playCardBare is
-    // the fallback for a monster no weapon will answer.
+    // the fallback for a monster no weapon will answer. An axe is thrown when
+    // that saves HP over the swing, or when its binding rules the swing out.
+    const { weapon, thrown } = previewMonsterDamage(state, card)
+    if (thrown && (!weapon || thrown.value < weapon.value)) {
+      ordered.push({ apply: s => playCardThrow(s, index) })
+    }
     if (isWeaponUsableFor(state, card)) ordered.push({ apply: s => playCard(s, index) })
     ordered.push({ apply: s => playCardBare(s, index) })
   }

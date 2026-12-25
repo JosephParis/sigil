@@ -117,7 +117,7 @@ describe('mergeProfiles', () => {
     // a synced field is DECLARED; this is the fifth place it has to be listed,
     // and keeping it exhaustive is what makes the omission loud.
     expect(mergeProfiles(null, undefined)).toEqual({
-      library: [], ascensionUnlocked: 0, tutorialCompleted: false,
+      library: [], ascensionUnlocked: 0, bestScore: 0, tutorialCompleted: false,
       seenSpecials: [], history: [], save: null,
       leaderboardName: '', anonymous: false, nameSetAt: 0,
     })

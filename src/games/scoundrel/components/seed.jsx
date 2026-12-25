@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import {
   formatSeed, normalizeSeed, seedLink, activeChallenge, formatDaily, todayUtc, dailyLink,
-  dailyChallengeLink, challengeSigils, challengerName, spoken, sigilCount, challengeVerdict,
+  dailyChallengeLink, challengeSigils, challengerName, spoken, sigilCount, challengeVerdict, canDare,
 } from '../seed'
+import { points } from '../score'
 import { GAME_VERSION, SIGIL_TARGET } from '../constants'
 import { IS_STANDALONE, HOME_URL } from '../../../buildTarget.js'
 import { useEffectiveName, useAnonymous } from '../settings'
@@ -17,8 +18,9 @@ function shareUrl(seed, version, challenge = null) {
   return seedLink(seed, version || GAME_VERSION, IS_STANDALONE ? HOME_URL : undefined, challenge)
 }
 
-// What a friend's link asks the player to beat, on the opening visit. A win
-// is a time to beat; a death is a sigil count to pass, then a time. `where`
+// What a friend's link asks the player to beat, on the opening visit: their
+// score, or on a link from before scoring (issue 55) a win's time, or a
+// death's sigil count and then its time. `where`
 // names the dungeon ("this seed", "today’s Daily"). `board` is the board it
 // is on ({ seed } or { daily }), shown under it in miniature with the friend's
 // row marked: that row is what the server recorded, not what the link says.
@@ -28,18 +30,17 @@ function ChallengeBanner({ challenge, where, board, user, onOpenBoard }) {
   return (
     <div className="mt-2">
       <p className="text-[13px] text-parchment" data-testid="challenge-target">
-        {sigils >= SIGIL_TARGET
+        {challenge.score
+          ? <>Beat {name}’s <span className="font-mono text-rune">{points(challenge.score)}</span> points on {where}.</>
+          : sigils >= SIGIL_TARGET
           ? <>Beat {name}’s <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span> on {where}.</>
           : <>{name} reached <span className="font-mono text-rune">{sigils}</span> of {SIGIL_TARGET} sigils in <span className="font-mono text-rune">{spoken(challenge.durationMs)}</span>. Go further.</>}
       </p>
-      {/* The seed board lists escapes only, so a friend who died on the seed
-          is not on it, and the board says so. */}
       <MiniBoard
         user={user}
         seed={board.seed || null}
         daily={board.daily || null}
         inviter={challenge.by || null}
-        inviterEscaped={Boolean(board.daily) || sigils >= SIGIL_TARGET}
         onOpenFull={onOpenBoard}
       />
     </div>
@@ -72,11 +73,6 @@ function shareDay(date) {
   return `${MONTHS[Number(m) - 1]} ${Number(d)}`
 }
 
-// A death with no sigil is nothing to chase; any sigil, or a win, is.
-function canDare(won, sigils) {
-  return won || sigils > 0
-}
-
 
 // Share the link to a seed. The clipboard gets the bare link.
 function ShareSeedButton({ seed, version, className }) {
@@ -105,8 +101,9 @@ function ShareDailyButton({ className }) {
 }
 
 // One line: the seed and a Share button. Used in the pause menu and the run
-// summary (the end-of-run screen and the history modal).
-export function SeedLine({ seed, version, chosen = false }) {
+// summary (the end-of-run screen and the history modal). `phoneShare` is off
+// where a phone already has a share button above, and not the height for two.
+export function SeedLine({ seed, version, chosen = false, phoneShare = true }) {
   if (!seed) return null
   return (
     <p className="text-[12px] text-slate-400 flex items-center gap-x-1.5 flex-wrap">
@@ -115,7 +112,7 @@ export function SeedLine({ seed, version, chosen = false }) {
         {formatSeed(seed)}
       </span>
       {chosen && <span className="text-slate-500">(entered)</span>}
-      <ShareSeedButton seed={seed} version={version} className="my-2 [@media(max-height:600px)]:max-md:my-0 px-2.5 py-1 text-[12px] border-rune/60 text-rune hover:border-rune hover:bg-rune/10" />
+      <ShareSeedButton seed={seed} version={version} className={`${phoneShare ? '' : 'max-md:hidden '}my-2 [@media(max-height:600px)]:max-md:my-0 px-2.5 py-1 text-[12px] border-rune/60 text-rune hover:border-rune hover:bg-rune/10`} />
     </p>
   )
 }
@@ -222,7 +219,7 @@ export function DailyPanel({ game, user = null, challenge = null, onPlayDaily, o
         <div>
           <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Daily Descent</div>
           <p className="mt-1 text-[11px] text-slate-500 leading-snug">
-            One dungeon for everyone today, ranked by sigils, then time.
+            One dungeon for everyone today, ranked by score.
           </p>
         </div>
         <button
@@ -253,23 +250,26 @@ export function DailyOutcomePanel({ game, record, onPlayDaily, onOpenDailyBoard 
   const challenge = activeChallenge(game)
   const durationMs = record?.durationMs || 0
   const mine = won ? SIGIL_TARGET : sigils
+  const score = record?.score?.total ?? null
   return (
     <div className="mb-3 short:mb-2 sm:mb-4 max-w-md w-full flex flex-col items-center gap-2" data-testid="daily-outcome">
       <p className="text-[13px] text-parchment">
         Daily Descent, {formatDaily(game.daily)}: {sigils} {sigils === 1 ? 'sigil' : 'sigils'}.
-        {sigils === 0 && ' Set one to make the board.'}
+        {sigils === 0 && !record?.score?.total && ' Set one to make the board.'}
       </p>
       {challenge && (
         <p className="text-[13px] text-parchment" data-testid="challenge-verdict">
-          {challengeVerdict(challenge, { won, mine, durationMs, daily: true })}
+          {challengeVerdict(challenge, { won, mine, durationMs, daily: true, score })}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-3.5 short:max-md:gap-x-1 [@media(max-height:600px)]:max-md:gap-1">
         {sameDay && durationMs > 0 && canDare(won, mine) && (
           <DareButton
             className={`${dailyBtn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
-            makeLink={by => dailyChallengeLink(game.daily, { durationMs, sigils: mine, by }, IS_STANDALONE ? HOME_URL : undefined)}
-            text={won
+            makeLink={by => dailyChallengeLink(game.daily, { durationMs, sigils: mine, score, by }, IS_STANDALONE ? HOME_URL : undefined)}
+            text={score
+              ? `Sigil Daily, ${shareDay(game.daily)}: ${points(score)} points, ${won ? 'escaped' : sigilCount(mine)} in ${spoken(durationMs)}. Your turn.`
+              : won
               ? `Sigil Daily, ${shareDay(game.daily)}: escaped in ${spoken(durationMs)}. Your turn.`
               : `Sigil Daily, ${shareDay(game.daily)}: ${sigilCount(mine)} in ${spoken(durationMs)}. Your turn.`}
           />
@@ -393,32 +393,35 @@ export function SeedPanel({ seed, chosen, user = null, challenge = null, onEnter
 }
 
 // End-of-run block for a seeded run (issue 39): the result against a friend's
-// time, a link that dares someone to beat yours, another go at the same seed,
+// score, a link that dares someone to beat yours, another go at the same seed,
 // and that seed's board.
 export function SeedChallengePanel({ game, record, onReplaySeed, onOpenSeedBoard }) {
   // A daily has its own panel (DailyOutcomePanel): its race is the daily
-  // board, not a friend's time on the seed.
+  // board, not a friend's result on the seed.
   if (!game.seed || game.tutorial || game.daily) return null
 
   const won = game.phase === 'victory'
   const challenge = activeChallenge(game)
   const mine = won ? SIGIL_TARGET : (game.sigilsEarned || 0)
   const durationMs = record.durationMs
+  const score = record.score?.total ?? null
 
   const btn = 'px-3 py-1.5 rounded-md border text-[12px] short:max-md:px-1.5 short:max-md:text-[11px] transition'
   return (
     <div className="mb-3 short:mb-2 sm:mb-4 max-w-md w-full flex flex-col items-center gap-2" data-testid="seed-challenge">
       {challenge && (
         <p className="text-[13px] text-parchment" data-testid="challenge-verdict">
-          {challengeVerdict(challenge, { won, mine, durationMs })}
+          {challengeVerdict(challenge, { won, mine, durationMs, score })}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-3.5 short:max-md:gap-x-1 [@media(max-height:600px)]:max-md:gap-1">
         {durationMs > 0 && canDare(won, mine) && (
           <DareButton
             className={`${btn} border-rune/60 text-rune hover:border-rune hover:bg-rune/10`}
-            makeLink={by => shareUrl(game.seed, record.gameVersion, { durationMs, sigils: mine, by })}
-            text={won
+            makeLink={by => shareUrl(game.seed, record.gameVersion, { durationMs, sigils: mine, score, by })}
+            text={score
+              ? `I scored ${points(score)} on Sigil seed ${formatSeed(game.seed)}, ${won ? 'escaping' : sigilCount(mine)} in ${spoken(durationMs)}. Can you beat it?`
+              : won
               ? `I escaped Sigil seed ${formatSeed(game.seed)} in ${spoken(durationMs)}. Can you beat it?`
               : `I reached ${sigilCount(mine)} on Sigil seed ${formatSeed(game.seed)} in ${spoken(durationMs)}. Go further?`}
           />

@@ -102,7 +102,7 @@ export default function PrivacyPolicy() {
                 />
                 <Row
                   what="Leaderboard name"
-                  why="Shown publicly on the fastest-victory board. A random name like 'Ashen Vagrant 47' is assigned to your device unless you set your own, and you can ask in Settings not to be named at all."
+                  why="Shown publicly on the leaderboards. A random name like 'Ashen Vagrant 47' is assigned to your device unless you set your own, and you can ask in Settings not to be named at all."
                   who="Neon (and anyone viewing the board)"
                 />
                 <Row
@@ -152,15 +152,15 @@ export default function PrivacyPolicy() {
 
         <Section title="What is public">
           <p>
-            Only one thing: an entry on the fastest-victory leaderboard, listing the time,
-            mode and ascension of a winning run. Every victory that qualifies is listed,
-            and it carries a name.
+            Only one thing: your best run&rsquo;s entry on each leaderboard, listing its
+            score, sigils, time, date, mode and ascension. Every finished run that scores can be
+            listed, deaths included, and it carries a name.
           </p>
           <p>
             That name is one of three things. By default it is a random one picked for
             your device the first time you play &mdash; something like &ldquo;Ashen Vagrant
             47&rdquo; &mdash; which is generated from a random id and says nothing about
-            who you are. If you set your own name in Settings, or on the victory screen,
+            who you are. If you set your own name in Settings, or on the screen that ends a run,
             the entry carries that instead. And if you tick &ldquo;don&rsquo;t list a
             name&rdquo; in Settings, the entry carries none and reads
             &ldquo;Anonymous&rdquo;. The run is listed either way; only the name changes.

@@ -14,6 +14,7 @@ import { buildDescentDeck, buildTutorialDeck, buildStartingKit } from './deck'
 import { rollForgeGrants, initForgeBatch } from './sanctuary'
 import { applyRoomEntryEffects } from './combat'
 import { rngFor } from '../seed'
+import { emptyScore, openDescent, clearDescent } from '../score'
 
 // -- Run lifecycle ------------------------------------------------------
 
@@ -116,6 +117,8 @@ export function createRun(rng = Math.random, options = {}) {
     room: [],
     weapon: null,
     spareWeapon: null,
+    // Arrow cards taken this descent and not yet shot. A bow spends them.
+    quiver: [],
     potionsUsedThisRoom: 0,
     canFlee: true,
     discard: [],
@@ -148,6 +151,10 @@ export function createRun(rng = Math.random, options = {}) {
     monstersSlain: 0,
     biggestKill: 0,
     bossesDefeated: [],
+    // The run's score so far (score.js). A save from before scoring has none, and
+    // a run already under way keeps none (see backfillScore): half a run would
+    // be scored as if it were a whole one.
+    score: emptyScore(),
     // Decision funnels: per-sanctuary choices recorded for analytics. Like the
     // tallies above, they persist across descents and are snapshotted at run
     // end. boonPicks: { descent, offered[], picked }. forgeEdits:
@@ -175,6 +182,14 @@ export function createRun(rng = Math.random, options = {}) {
 
     log: ['You wake in the great hall. The rune-chains hum.'],
   }
+}
+
+// Give a save from before scoring its score, if the run has not begun: it is in
+// the tutorial, or in the opening visit. A run already under way stays unscored.
+export function backfillScore(state) {
+  if (state.score) return state
+  const begun = !state.tutorial && (state.phase !== 'sanctuary' || state.sigilsEarned > 0)
+  return begun ? state : { ...state, score: emptyScore() }
 }
 
 export function startNewRun(rng = Math.random, options = {}) {
@@ -307,6 +322,7 @@ export function descend(state) {
     room,
     weapon,
     spareWeapon,
+    quiver: [],
     potionsUsedThisRoom: 0,
     canFlee,
     discard: [],
@@ -340,6 +356,7 @@ export function descend(state) {
           sigilEarned: false,
           outcome: null,
         }],
+    score: state.tutorial ? state.score : openDescent(state.score, descentNo),
     mutedBoon,
     forgeOpen: false,
     forgeGrants: [],
@@ -498,6 +515,7 @@ export function endDescentVictory(state) {
   })
 
   const newSigils = state.sigilsEarned + 1
+  const score = clearDescent(state.score, state)
 
   // Each roll below takes its own stream on a seeded run (see seed.js), so the
   // next theme and the offers do not depend on what the player unlocked.
@@ -524,6 +542,7 @@ export function endDescentVictory(state) {
       carriedSpareWeapon,
       unlockedBoons: nextLibrary,
       descents: clearedDescents,
+      score,
     }
     won = appendLog(won, 'The final sigil is set in the threshold. The high gate opens.')
     if (discoveredBoonId) {
@@ -571,6 +590,7 @@ export function endDescentVictory(state) {
     carriedWeapon,
     carriedSpareWeapon,
     descents: clearedDescents,
+    score,
     nextTheme,
     nextThemeChildren,
     boonOffers,
@@ -591,6 +611,7 @@ export function endDescentVictory(state) {
     themeDeckChanges: [],
     weapon: null,
     spareWeapon: null,
+    quiver: [],
     discard: [],
     potionsUsedThisRoom: 0,
     monstersFoughtThisRoom: 0,

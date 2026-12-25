@@ -34,6 +34,7 @@ create table if not exists runs (
   ended_at      bigint,                  -- epoch ms
   duration_ms   bigint,
   game_version  text,                    -- balance version stamp (GAME_VERSION); null on legacy rows
+  score         integer,                 -- run score, worked out server-side; null before balance 0.6
   record        jsonb not null,          -- full buildRunRecord blob
   -- Two fields inside `record` are read by queries rather than only by the
   -- client, so changing them is a schema change in practice:
@@ -45,7 +46,7 @@ create table if not exists runs (
   created_at    timestamptz not null default now()
 );
 
--- Both columns were added after the table first shipped, so ensureRunsTable()
+-- These columns were added after the table first shipped, so ensureRunsTable()
 -- applies the same migrations in place and existing deployments pick them up on
 -- the next call. Old rows keep a null value in each.
 --
@@ -55,8 +56,12 @@ create table if not exists runs (
 --                   data. Load-bearing: api/stats.js and api/leaderboard.js
 --                   both filter on `dev is not true`, which reads a legacy null
 --                   as a real run.
+--   score        -- the total api/_lib/validate.js works out from the parts in
+--                   record->'score', never the client's own total. Null rows
+--                   predate scoring and stay off the High scores board.
 alter table runs add column if not exists game_version text;
 alter table runs add column if not exists dev boolean;
+alter table runs add column if not exists score integer;
 
 create index if not exists runs_outcome_idx on runs (outcome);
 create index if not exists runs_account_idx on runs (account_id);
@@ -64,6 +69,7 @@ create index if not exists runs_ended_idx   on runs (ended_at);
 create index if not exists runs_version_idx on runs (game_version);
 -- The per-seed board (issue 39) filters on record->>'seed'.
 create index if not exists runs_seed_idx   on runs ((record->>'seed'));
+create index if not exists runs_score_idx  on runs (score desc);
 
 -- ---------------------------------------------------------------------------
 -- profiles -- owned by api/save.js. One row per signed-in player: the cloud

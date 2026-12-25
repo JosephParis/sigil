@@ -10,6 +10,7 @@
 // reads `state.phase` and applies one action.
 
 import { createRun, DEFAULT_MODE } from '../src/games/scoundrel/logic'
+import { sumParts, totalScore } from '../src/games/scoundrel/score'
 
 // A run that has not ended by here is a bug, not a long run. The real cap is
 // far lower: ten descents of a fifty-card deck, plus sanctuary actions.
@@ -46,7 +47,11 @@ export function simulateRun(seed, policy, options = {}) {
   const gameRng = seededRng(seed)
   const policyRng = seededRng(seed ^ 0x9e3779b9)
 
-  let state = createRun(gameRng, { ...REFERENCE_POPULATION, ...options })
+  // `extraKit` is cards added to the starting kit, for asking what one card is
+  // worth without waiting for the Forge to roll it.
+  const { extraKit = [], ...runOptions } = options
+  let state = createRun(gameRng, { ...REFERENCE_POPULATION, ...runOptions })
+  state = { ...state, kit: state.kit.concat(extraKit) }
 
   let steps = 0
   let forgeVisits = 0
@@ -102,6 +107,15 @@ export function recordOf(state, seed, steps, forgeVisits) {
     deathSource: state.phase === 'gameover' ? (state.deathContext?.source || 'unknown') : null,
     deathDescent: state.phase === 'gameover' ? (state.deathContext?.descent ?? null) : null,
     forgeVisits,
+    // The score (issue 55), and the kills behind its mastery.
+    score: totalScore(state.score.descents, state.ascension),
+    ...sumParts(state.score.descents),
+    kills: state.score.descents.reduce((n, d) => n + d.kills, 0),
+    clean: state.score.descents.reduce((n, d) => n + d.clean, 0),
+    // Forge frames this run inscribed, by id.
+    inscribed: [...new Set((state.forgeEdits || [])
+      .filter(e => e.type === 'inscribe' && e.chosen?.inscribed)
+      .map(e => e.chosen.inscribed))],
     steps,
     descents,
   }

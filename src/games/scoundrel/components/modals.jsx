@@ -86,14 +86,14 @@ function LeaderboardHandleSection() {
       </div>
       <p className="text-[11.5px] text-slate-400 leading-snug mt-2">
         {anonymous
-          ? 'Your victories are listed without a name. They still place on the board — the row just says Anonymous.'
+          ? 'Your runs are listed without a name. They still place on the board — the row just says Anonymous.'
           : !credited
-            ? <>Victories are credited to <span className="text-rune">{assigned}</span>, the name this device was given. Type your own to change it.</>
+            ? <>Runs are credited to <span className="text-rune">{assigned}</span>, the name this device was given. Type your own to change it.</>
             : rejected === 'reserved'
-              ? <span className="text-red-300">That name is reserved for the game and its moderators, so it will not be listed — your victories appear as Anonymous instead. Pick another to be credited by it.</span>
+              ? <span className="text-red-300">That name is reserved for the game and its moderators, so it will not be listed — your runs appear as Anonymous instead. Pick another to be credited by it.</span>
               : rejected
-                ? <span className="text-red-300">This name will not be listed on the public leaderboard — your victories appear as Anonymous instead. Pick another to be credited by it.</span>
-                : <>Victories are credited to <span className="text-rune">{credited}</span> on the public leaderboard, visible to everyone.</>}
+                ? <span className="text-red-300">This name will not be listed on the public leaderboard — your runs appear as Anonymous instead. Pick another to be credited by it.</span>
+                : <>Runs are credited to <span className="text-rune">{credited}</span> on the public leaderboard, visible to everyone.</>}
       </p>
       <label className="flex items-center gap-2 text-[11px] text-slate-500 mt-2.5 cursor-pointer hover:text-slate-400">
         <input
@@ -387,7 +387,7 @@ export function CreditsModal({ open, onClose }) {
             Art
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
-            Card icons by Lorc (
+            Card icons by Lorc, Delapouite and Sbed (
             <span className="text-slate-300">game-icons.net</span>), CC-BY 3.0
           </p>
         </section>

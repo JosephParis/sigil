@@ -125,6 +125,7 @@ prefix in `localStorage`:
 | `scoundrel:boonLibrary` | Unlocked boons |
 | `scoundrel:seenSpecials` | Specials encountered |
 | `scoundrel:ascensionUnlocked` | Ladder progress |
+| `scoundrel:bestScore` | Personal best score |
 | `scoundrel:tutorialCompleted` | Tutorial flag |
 | `scoundrel:leaderboardHandle` | Public handle |
 | `scoundrel:flags` | Feature flags |
@@ -250,8 +251,8 @@ by the copyright holder — see [`LICENSE`](LICENSE). Without that, one outside
 contribution would make the project unsellable without tracking down its author.
 
 **The bundled assets are third-party works under their own terms**, and some are
-embedded *inside* source files: the game-icons.net artwork by Lorc and
-Delapouite is SVG path data living in `SuitIcon.jsx`, under CC BY 3.0. The music
+embedded *inside* source files: the game-icons.net artwork by Lorc,
+Delapouite and Sbed is SVG path data living in `SuitIcon.jsx`, under CC BY 3.0. The music
 is Kevin MacLeod under CC BY 3.0, and the combat sounds are CC BY-SA 3.0. All
 require attribution to be kept. See [`LICENSE`](LICENSE) and
 [`public/audio/music/CREDITS.md`](public/audio/music/CREDITS.md) before reusing

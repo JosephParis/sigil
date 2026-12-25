@@ -92,7 +92,7 @@ test.describe('seed challenges', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Challenge copied')
 
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied).toMatch(/^I escaped Sigil seed K7Q2-M9XD in 12:0\d\. Can you beat it\? http/)
+    expect(copied).toMatch(/^I scored 532 on Sigil seed K7Q2-M9XD, escaping in 12:0\d\. Can you beat it\? http/)
     const url = new URL(copied.slice(copied.indexOf('http')))
     expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
     expect(Number(url.searchParams.get('t'))).toBeGreaterThanOrEqual(720)
@@ -110,7 +110,7 @@ test.describe('seed challenges', () => {
     await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1)
     const [shared] = await page.evaluate(() => window.__shared)
     expect(shared.title).toBe('Sigil')
-    expect(shared.text).toMatch(/^I escaped Sigil seed K7Q2-M9XD in 12:0\d\. Can you beat it\?$/)
+    expect(shared.text).toMatch(/^I scored 532 on Sigil seed K7Q2-M9XD, escaping in 12:0\d\. Can you beat it\?$/)
     const url = new URL(shared.url)
     expect(url.searchParams.get('seed')).toBe('K7Q2-M9XD')
     expect(Number(url.searchParams.get('t'))).toBeGreaterThanOrEqual(720)
@@ -125,7 +125,7 @@ test.describe('seed challenges', () => {
     await expect(page.getByTestId('challenge-target')).toHaveText('Beat Cassandra’s 14:32 on this seed.')
   })
 
-  test('the seed board asks for this seed and lists who escaped it', async ({ page }) => {
+  test('the seed board asks for this seed and lists who played it', async ({ page }) => {
     const asked = []
     await page.route('**/api/leaderboard**', route => {
       asked.push(new URL(route.request().url()).searchParams.get('seed'))
@@ -150,7 +150,7 @@ test.describe('seed challenges', () => {
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Home menu' }).click()
     await page.getByRole('button', { name: /^Leaderboard/ }).click()
-    await expect(page.getByRole('heading', { name: 'Fastest descents' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'High scores' })).toBeVisible()
     expect(asked.at(-1)).toBeNull()
   })
 })

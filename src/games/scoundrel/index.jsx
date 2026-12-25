@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createRun, retireRun, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS, ASCENSION_MAX, fixInscribedSuit } from './logic'
+import { createRun, retireRun, STARTER_BOON_IDS, UNLOCKABLE_BOON_IDS, ASCENSION_MAX, fixInscribedSuit, backfillScore } from './logic'
 import { TopBar, RetireModal, TutorialReplayModal } from './components/TopBar'
 import { CreditsModal, DevModal, SettingsModal } from './components/modals'
 import { CardLibraryModal } from './components/cardLibrary'
@@ -28,9 +28,10 @@ import { isTerminal, legacyPlayedMs, runKeyOf } from './runClock'
 import { useRunClock } from './useRunClock'
 import {
   newSeed, normalizeSeed, formatSeed, parseChallenge, parseDailyChallenge, parseStaleDailyChallenge, staleDailyMessage,
-  dailySeed, todayUtc, activeChallenge, challengeSigils,
+  dailySeed, todayUtc, activeChallenge,
 } from './seed'
-import { GAME_VERSION, SIGIL_TARGET } from './constants'
+import { recordBestScore } from './bestScore'
+import { GAME_VERSION } from './constants'
 
 // -- Save / load -------------------------------------------------------
 // Bump SAVE_VERSION whenever the shape of game state in logic.js changes
@@ -127,13 +128,14 @@ function loadSavedGame() {
     if (typeof state.monstersSlain !== 'number') state.monstersSlain = 0
     if (typeof state.biggestKill !== 'number') state.biggestKill = 0
     if (!Array.isArray(state.bossesDefeated)) state.bossesDefeated = []
+    if (!Array.isArray(state.quiver)) state.quiver = []
     // Re-stamp inscribed-card suits from their frames so saves written before a
     // frame's suit changed stay consistent (the per-tool suits collapsed into one
     // TOOL suit). Additive, so no SAVE_VERSION bump needed.
-    for (const field of ['kit', 'deck', 'room', 'discard']) {
+    for (const field of ['kit', 'deck', 'room', 'discard', 'quiver']) {
       if (Array.isArray(state[field])) state[field] = state[field].map(fixInscribedSuit)
     }
-    return state
+    return backfillScore(state)
   } catch {
     return null
   }
@@ -239,8 +241,8 @@ function dailyRun(date = todayUtc(), challenge = null) {
 }
 
 // A shared link: /?seed=K7Q2-M9XD&v=0.4, plus &t=<seconds>&by=<name> when it
-// is a challenge (issue 39), and &s=<sigils> when the run that set it died.
-// /?daily&d=<date>&t=..&s=..&by=.. is a challenge on that day's Daily, kept
+// is a challenge (issue 39), &s=<sigils> when the run that set it died, and
+// &p=<points> for its score (issue 55). /?daily&d=<date>&t=..&s=..&p=..&by=.. is a challenge on that day's Daily, kept
 // only when the day is today. Read once per page load and taken out
 // of the address bar, so a reload does not try to start the run again. Cached
 // at module scope because StrictMode runs state initializers twice, and the
@@ -260,7 +262,7 @@ function takeLaunchLink() {
     }
     else if (raw === null) return launchLink
     else launchLink = { seed: normalizeSeed(raw), version: params.get('v'), challenge: parseChallenge(params) }
-    for (const key of ['daily', 'seed', 'v', 't', 's', 'by', 'd']) params.delete(key)
+    for (const key of ['daily', 'seed', 'v', 't', 's', 'p', 'by', 'd']) params.delete(key)
     const qs = params.toString()
     window.history.replaceState(
       window.history.state, '',
@@ -363,11 +365,8 @@ export default function Scoundrel() {
   // The name on the challenge link the player came in on, when it was opened
   // from that challenge: the board marks that player's row.
   const [leaderboardInviter, setLeaderboardInviter] = useState(null)
-  // False when that friend died on the seed: the seed board lists escapes only.
-  const [leaderboardInviterEscaped, setLeaderboardInviterEscaped] = useState(true)
   const closeLeaderboard = () => {
     setLeaderboardOpen(false); setLeaderboardSeed(null); setLeaderboardDaily(null); setLeaderboardInviter(null)
-    setLeaderboardInviterEscaped(true)
   }
   const [homeOpen, setHomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -543,7 +542,9 @@ export default function Scoundrel() {
     // Read the handle live rather than through a hook: what matters is the
     // opt-in as it stood when the run ended, and this is the only record that
     // is mirrored to the public board.
-    historyStore.appendRun(accountId, buildRunRecord(game, user, settings.effectiveName, deviceSeed()))
+    const record = buildRunRecord(game, user, settings.effectiveName, deviceSeed())
+    historyStore.appendRun(accountId, record)
+    recordBestScore(record)
   }, [game, user])
 
   // Rename the run the player is looking at, from the outcome screen.
@@ -690,7 +691,6 @@ export default function Scoundrel() {
     const challenge = activeChallenge(game)
     setLeaderboardSeed(game.seed)
     setLeaderboardInviter(challenge?.by || null)
-    setLeaderboardInviterEscaped(!challenge || challengeSigils(challenge) >= SIGIL_TARGET)
     setLeaderboardOpen(true)
   }
   const openDailyBoard = () => {
@@ -766,7 +766,6 @@ export default function Scoundrel() {
         daily={leaderboardDaily}
         playedToday={playedToday}
         inviter={leaderboardInviter}
-        inviterEscaped={leaderboardInviterEscaped}
         onClose={closeLeaderboard}
       />
       <HomeView

@@ -34,6 +34,16 @@ export const DESCENT = {
   sigilTarget: 10,
   hp: 18,
   maxHp: 20,
+  // Two descents cleared and the third under way, on a streak that pays (issue 55).
+  score: {
+    streak: 4,
+    bestStreak: 4,
+    descents: [
+      { descent: 1, cleared: true, depth: 100, vigor: 40, mastery: 33, streak: 6, kills: 9, clean: 5 },
+      { descent: 2, cleared: true, depth: 200, vigor: 80, mastery: 41, streak: 10, kills: 10, clean: 6 },
+      { descent: 3, cleared: false, depth: 0, vigor: 0, mastery: 17, streak: 5, kills: 4, clean: 3 },
+    ],
+  },
   mode: 'default',
   ascension: 0,
   boons: [],

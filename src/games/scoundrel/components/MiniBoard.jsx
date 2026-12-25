@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchLeaderboard, entryDisplayName, formatTime, pickMiniRows, miniTeaser } from '../../../utils/leaderboard'
+import { points } from '../score'
 import { deviceSeed } from '../assignedName'
 import { boardFreshness } from '../../../utils/historyStore'
 import { IS_STANDALONE } from '../../../buildTarget.js'
@@ -71,8 +72,8 @@ function MiniRow({ entry, daily, inviter }) {
         {entryDisplayName(entry)}
       </span>
       {inviter && !entry.you && <span className="shrink-0 text-[10px] text-amber-300">Invited you</span>}
-      {daily && <span className="shrink-0 text-rune tabular-nums">{sigilText(entry.sigilsEarned)}</span>}
-      <span className="shrink-0 tabular-nums text-parchment">{formatTime(entry.durationMs)}</span>
+      {(daily || entry.score != null) && <span className={`shrink-0 tabular-nums ${entry.score != null ? 'text-slate-400' : 'text-rune'}`}>{sigilText(entry.sigilsEarned)}</span>}
+      <span className="shrink-0 tabular-nums text-parchment">{entry.score != null ? points(entry.score) : formatTime(entry.durationMs)}</span>
     </li>
   )
 }
@@ -117,10 +118,8 @@ function TeaserButton({ daily, teaser, onOpen }) {
 }
 
 // `seed` or `daily` (YYYY-MM-DD) picks the board. `inviter` is the name on a
-// challenge link; `inviterEscaped` is false for a friend who died on a seed,
-// whose run the seed board (escapes only) cannot list. `onOpenFull` opens the
-// full leaderboard on this board.
-export function MiniBoard({ user, seed = null, daily = null, inviter = null, inviterEscaped = true, onOpenFull }) {
+// challenge link. `onOpenFull` opens the full leaderboard on this board.
+export function MiniBoard({ user, seed = null, daily = null, inviter = null, onOpenFull }) {
   const [state, setState] = useState({ status: 'loading', key: null })
   const budget = useRowBudget()
   // Whom the player's own runs are listed as, so a link of their own is known.
@@ -183,7 +182,6 @@ export function MiniBoard({ user, seed = null, daily = null, inviter = null, inv
     entries: data.entries,
     picked: rows,
     inviter,
-    inviterEscaped,
     limit: data.limit || BOARD_LIMIT,
   })
   const header = <TeaserButton daily={isDaily} teaser={teaser} onOpen={onOpenFull} />

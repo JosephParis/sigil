@@ -35,6 +35,7 @@ const TOKEN_KEY = 'scoundrel:session'
 const SAVE_KEY = 'scoundrel:save'
 const LIBRARY_KEY = 'scoundrel:boonLibrary'
 const ASCENSION_KEY = 'scoundrel:ascensionUnlocked'
+const BEST_SCORE_KEY = 'scoundrel:bestScore'
 const TUTORIAL_KEY = 'scoundrel:tutorialCompleted'
 const SEEN_SPECIALS_KEY = 'scoundrel:seenSpecials'
 const HISTORY_PREFIX = 'scoundrel:history:'
@@ -90,11 +91,14 @@ function writeJson(key, value) {
 export function snapshotLocalState(accountId) {
   let ascensionUnlocked = 0
   try { ascensionUnlocked = Number.parseInt(localStorage.getItem(ASCENSION_KEY) || '0', 10) || 0 } catch { /* ignore */ }
+  let bestScore = 0
+  try { bestScore = Number.parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10) || 0 } catch { /* ignore */ }
   let tutorialCompleted = false
   try { tutorialCompleted = localStorage.getItem(TUTORIAL_KEY) === 'true' } catch { /* ignore */ }
   return {
     library: readJson(LIBRARY_KEY, []),
     ascensionUnlocked,
+    bestScore,
     tutorialCompleted,
     seenSpecials: readJson(SEEN_SPECIALS_KEY, []),
     history: readJson(HISTORY_PREFIX + accountId, []),
@@ -193,6 +197,7 @@ function foldWithLocal(accountId, server) {
   return {
     library: union(local.library, server.library),
     ascensionUnlocked: Math.max(local.ascensionUnlocked || 0, server.ascensionUnlocked || 0),
+    bestScore: Math.max(local.bestScore || 0, server.bestScore || 0),
     tutorialCompleted: !!local.tutorialCompleted || !!server.tutorialCompleted,
     seenSpecials: union(local.seenSpecials, server.seenSpecials),
     history,
@@ -213,6 +218,7 @@ export function applyCloudState(accountId, data) {
   const final = foldWithLocal(accountId, data)
   writeJson(LIBRARY_KEY, final.library)
   try { localStorage.setItem(ASCENSION_KEY, String(final.ascensionUnlocked)) } catch { /* ignore */ }
+  try { localStorage.setItem(BEST_SCORE_KEY, String(final.bestScore)) } catch { /* ignore */ }
   if (final.tutorialCompleted) {
     try { localStorage.setItem(TUTORIAL_KEY, 'true') } catch { /* ignore */ }
   }

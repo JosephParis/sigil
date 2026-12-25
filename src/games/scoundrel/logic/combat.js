@@ -1,5 +1,6 @@
 import {
-  SUIT_GLYPH, isMonster, isWeapon, isPotion, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, rankLabel,
+  SUIT_GLYPH, isMonster, isWeapon, isPotion, isWound, isSkeletonKey, isMap, isWhetstone, isTorch,
+  isArrow, isBow, rankLabel,
   WOUND_DAMAGE_THRESHOLD, WOUND_CAP_PER_DESCENT, makeWoundCard,
   MAP_PEEK_COUNT,
 } from '../constants'
@@ -8,15 +9,17 @@ import { isEnabled as isFlagEnabled } from '../flags'
 import { makeBroodSpawn, getBoss, BOSSES } from '../bosses'
 import { hasAffliction, BLEEDING_DAMAGE } from '../afflictions'
 import { playRoll } from '../seed'
+import { scoreFight } from '../score'
 import {
   appendLog, fmt,
   activeThemes, themeFieldSum, themeFlagAny, getRoomSize,
   effectiveMonsterRank,
-  activeBoons, hasBoon, maxBoonField, sumBoonField,
-  computePotionsPerRoomLimit, effectiveWeaponRank, bonusVsSuitFor,
+  activeBoons, hasBoon, sumBoonField,
+  computePotionsPerRoomLimit,
   markTutorialLesson,
   inflictAffliction, tickAfflictions, applyHeal,
 } from './helpers'
+import { canFightBare, canThrowAt, describeDamage, isWeaponUsable, pickBestWeaponFor } from './damage'
 import { endDescentDeath, endDescentVictory } from './lifecycle'
 
 // -- HP loss / death checks --------------------------------------------
@@ -24,8 +27,9 @@ import { endDescentDeath, endDescentVictory } from './lifecycle'
 // Apply pre-mitigated HP damage, honoring Twin Souls and Second Wind.
 // Used by combat, Tithe, and Apothecary's sour second potion.
 // `cause` describes the killing blow (source/card/weapon) for death analytics;
-// it is only read if this hit is lethal. Returns { state, dead }. If dead,
-// state is already in gameover phase.
+// it is only read if this hit is lethal. Returns { state, dead, lost }: `lost` is
+// the HP the hit took after Numb, which HP before and after cannot say when a
+// Boon catches the fall. If dead, state is already in gameover phase.
 export function applyHpLoss(state, amount, cause = null) {
   const hpBefore = state.hp
   let next = { ...state }
@@ -68,50 +72,13 @@ export function applyHpLoss(state, amount, cause = null) {
   }
   if (next.hp <= 0) {
     const death = { ...(cause || {}), damage: amount, hpBefore }
-    return { state: endDescentDeath({ ...next, hp: 0 }, death), dead: true }
+    return { state: endDescentDeath({ ...next, hp: 0 }, death), dead: true, lost: amount }
   }
   if (next.hp > 0 && next.hp <= 3 && hasBoon(next, 'second_wind') && !next.secondWindUsed) {
     next = appendLog({ ...next, hp: Math.min(next.maxHp, 6), secondWindUsed: true },
       'Second Wind catches you. Breath returns, HP steadies at 6.')
   }
-  return { state: next, dead: false }
-}
-
-// -- Weapon usability --------------------------------------------------
-
-// Cracked Blade lifts the binding cap. The weapon swings at any monster,
-// but shatters if it kills a monster crackedMargin ranks above itself (handled in
-// applyMonsterFight). Without that theme, the usual lastSlain rule applies.
-function isWeaponBoundFor(state, weapon, monsterCard) {
-  if (!weapon) return false
-  if (!weapon.lastSlain) return true
-  if (themeFlagAny(activeThemes(state), 'crackedBlade')) return true
-  return monsterCard.rank <= weapon.lastSlain.rank
-}
-
-// Pick the best weapon for swinging at this monster.
-// Prefers the highest *effective* rank among usable weapons.
-export function pickBestWeaponFor(state, monsterCard) {
-  // Armored monsters ignore the weapon entirely: the fight resolves
-  // bare-handed and the blade's binding stays clean.
-  if (monsterCard.armored) return null
-  const candidates = []
-  if (state.weapon && isWeaponBoundFor(state, state.weapon, monsterCard)) {
-    candidates.push({ weapon: state.weapon, slot: 'primary' })
-  }
-  if (state.spareWeapon && isWeaponBoundFor(state, state.spareWeapon, monsterCard)) {
-    candidates.push({ weapon: state.spareWeapon, slot: 'spare' })
-  }
-  if (candidates.length === 0) return null
-  return candidates.reduce((best, cur) => {
-    const a = effectiveWeaponRank(state, best.weapon)
-    const b = effectiveWeaponRank(state, cur.weapon)
-    return b > a ? cur : best
-  })
-}
-
-export function isWeaponUsable(state, monsterCard) {
-  return !!pickBestWeaponFor(state, monsterCard)
+  return { state: next, dead: false, lost: amount }
 }
 
 // -- Room entry effects -------------------------------------------------
@@ -149,6 +116,7 @@ export function applyRoomEntryEffects(state, room, firstNewIdx) {
       ...m,
       id: `${m.id}_echo${roomsEntered}`,
       faceDown: false,
+      copy: true,
     }))
     next = { ...next, deck: next.deck.concat(dups) }
     next = appendLog(next,
@@ -167,6 +135,7 @@ export function applyRoomEntryEffects(state, room, firstNewIdx) {
         suit: mimic.suit,
         rank: mimic.rank,
         id: `${c.id}_mimic_${mimic.id}`,
+        copy: true,
         ...(c.faceDown ? { faceDown: true } : null),
       }
     })
@@ -207,37 +176,6 @@ export function applyRoomEntryEffects(state, room, firstNewIdx) {
 
 // -- Combat -------------------------------------------------------------
 
-// Returns the damage the player takes from this monster, given the chosen
-// weapon (or null for bare-handed). Applies theme rank bonuses, Vanguard,
-// Vendetta/Hunter and Riposte in that order.
-function getMonsterDamage(state, monsterCard, weaponUsed) {
-  const effRank = effectiveMonsterRank(state, monsterCard)
-
-  let dmg
-  if (weaponUsed) {
-    let weapRank = effectiveWeaponRank(state, weaponUsed)
-    // The Hollow One halves whatever rank your weapon would have brought
-    // to the fight. Bare hands hit at full effective rank.
-    if (monsterCard.boss === 'hollow_one') weapRank = Math.floor(weapRank / 2)
-    dmg = Math.max(0, effRank - weapRank)
-  } else {
-    dmg = effRank
-    const brawler = maxBoonField(activeBoons(state), 'brawlerReduction', 0)
-    if (brawler > 0) dmg = Math.max(0, dmg - brawler)
-  }
-  if (state.monstersFoughtThisRoom === 0) {
-    const reduction = maxBoonField(activeBoons(state), 'vanguardReduction', 0)
-    dmg = Math.max(0, dmg - reduction)
-    if (weaponUsed && hasBoon(state, 'cowards_reward') && (state.cowardsRewardCharge || 0) > 0) {
-      dmg = Math.max(0, dmg - state.cowardsRewardCharge)
-    }
-  }
-  const suitBonus = bonusVsSuitFor(state, monsterCard)
-  if (suitBonus) dmg = Math.max(0, dmg - suitBonus.amount)
-  if (state.riposteCharge > 0) dmg = Math.max(0, dmg - state.riposteCharge)
-  return dmg
-}
-
 // Cracked Blade (The Anvil): how many ranks above the weapon a slain monster
 // must be to shatter it. Read from the theme's crackedMargin; a crackedBlade
 // theme without one keeps the original rule (any higher rank, i.e. 1).
@@ -252,10 +190,17 @@ function carrionRank(rank) {
   return Math.max(2, Math.ceil(rank / 2))
 }
 
-function applyMonsterFight(state, monsterCard, index, useWeapon) {
-  const chosen = useWeapon ? pickBestWeaponFor(state, monsterCard) : null
+// `how` is 'weapon' (swing, or loose an arrow), 'throw' (the axe in hand) or
+// 'bare'. Callers check that the choice is allowed.
+function applyMonsterFight(state, monsterCard, index, how) {
+  const thrown = how === 'throw'
+  const chosen = thrown
+    ? { weapon: state.weapon, slot: 'primary', arrow: null }
+    : how === 'weapon' ? pickBestWeaponFor(state, monsterCard) : null
   const weaponUsed = chosen?.weapon || null
-  const damage = getMonsterDamage(state, monsterCard, weaponUsed)
+  const arrow = chosen?.arrow || null
+  // One blow, before Numb: applyHpLoss below takes Numb off itself.
+  const damage = describeDamage(state, monsterCard, weaponUsed, arrow).hit
   const wasFirstFight = state.monstersFoughtThisRoom === 0
   const consumedCowardsCharge = wasFirstFight ? (state.cowardsRewardCharge || 0) : 0
   const room = state.room.slice()
@@ -278,7 +223,8 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
   let next = {
     ...state,
     room,
-    discard: state.discard.concat(monsterCard),
+    discard: state.discard.concat(monsterCard, arrow || []),
+    quiver: arrow ? state.quiver.filter(a => a.id !== arrow.id) : (state.quiver || []),
     monstersFoughtThisRoom: state.monstersFoughtThisRoom + 1,
     monstersSlain: (state.monstersSlain || 0) + 1,
     biggestKill: Math.max(state.biggestKill || 0, monsterCard.rank),
@@ -300,10 +246,14 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
   // Brittle Fang (the ace of diamonds) breaks itself after one kill,
   // regardless of the kill's rank or the Cracked Blade theme.
   let brittleShatter = false
-  if (chosen) {
+  if (thrown) {
+    next.weapon = null
+  } else if (chosen) {
     brittleShatter = weaponUsed.inscribed === 'brittle_fang'
+    // A bow's own rank for this test is the shot it just loosed.
+    const ownRank = weaponUsed.rank + (arrow?.rank || 0)
     const shatters = brittleShatter ||
-      (themeFlagAny(themes, 'crackedBlade') && monsterCard.rank >= weaponUsed.rank + crackedMargin(themes))
+      (themeFlagAny(themes, 'crackedBlade') && monsterCard.rank >= ownRank + crackedMargin(themes))
     if (shatters) {
       weaponShattered = true
       if (chosen.slot === 'primary') next.weapon = null
@@ -311,7 +261,7 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
     } else {
       const crushed = hasBoon(state, 'crushing_blow') && damage === 0
       const cracked = themeFlagAny(themes, 'crackedBlade')
-      if (!crushed && !cracked) {
+      if (!crushed && !cracked && !isBow(weaponUsed)) {
         const updated = { ...weaponUsed, lastSlain: { rank: monsterCard.rank } }
         if (chosen.slot === 'primary') next.weapon = updated
         else next.spareWeapon = updated
@@ -321,7 +271,7 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
     // Bare-handed kills raise the equipped weapon's ceiling. Even slay
     // a K with your fists to free the blade for everything below.
     const lift = (w) => {
-      if (!w) return w
+      if (!w || isBow(w)) return w
       const prior = w.lastSlain?.rank ?? 0
       if (monsterCard.rank <= prior) return w
       return { ...w, lastSlain: { rank: monsterCard.rank } }
@@ -339,6 +289,7 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
       rank: carrionRank(monsterCard.rank),
       id: `${monsterCard.id}_carrion`,
       carrioned: true,
+      copy: true,
     }
     const roll = playRoll(next)
     next = roll.state
@@ -384,16 +335,21 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
   }
 
   const glyph = SUIT_GLYPH[monsterCard.suit]
-  const how = weaponUsed
-    ? `with the ${rankLabel(weaponUsed.rank)}♦`
-    : 'bare-handed'
+  const means = thrown ? `with the thrown ${rankLabel(weaponUsed.rank)}♦ axe`
+    : arrow ? `with the ${rankLabel(weaponUsed.rank)}♦ bow and an arrow of ${arrow.rank}`
+      : weaponUsed ? `with the ${rankLabel(weaponUsed.rank)}♦`
+        : 'bare-handed'
   // Use effective rank in the log so the Devourer reads at its scaled
   // value, not the base 3. Plain monsters land on their printed rank.
   const logRank = effectiveMonsterRank(state, monsterCard)
-  next = appendLog(next, `Fought ${rankLabel(logRank)}${glyph} ${how}, took ${damage}.`)
+  next = appendLog(next, `Fought ${rankLabel(logRank)}${glyph} ${means}, took ${damage}.`)
 
   if (consumedCowardsCharge > 0 && weaponUsed) {
     next = appendLog(next, `Coward's Reward: the opening swing landed +${consumedCowardsCharge}.`)
+  }
+
+  if (thrown) {
+    next = appendLog(next, 'The axe is gone.')
   }
 
   if (weaponShattered) {
@@ -443,14 +399,18 @@ function applyMonsterFight(state, monsterCard, index, useWeapon) {
   const dmgResult = applyHpLoss(next, damage, monsterCause)
   if (dmgResult.dead) return dmgResult.state
   next = dmgResult.state
+  let lost = dmgResult.lost
 
   // Relentless monsters strike a second time. Each hit is a real applyHpLoss so
   // Numb, wound-bleed, and death all evaluate per hit.
   if (monsterCard.relentless) {
     const second = applyHpLoss(next, damage, monsterCause)
     if (second.dead) return second.state
+    lost += second.lost
     next = appendLog(second.state, `${fmt(monsterCard)} strikes twice.`)
   }
+
+  next = { ...next, score: scoreFight(next.score, { rank: killedRank, lost, copy: monsterCard.copy === true }) }
 
   // Vampiric Edge: striking a monster with the blade returns 2 HP, capped
   // at maxHp. Bare-handed fights (weaponUsed null) never trigger it. Sealed
@@ -696,8 +656,23 @@ function playWeapon(state, index, card) {
   return checkRefillAndComplete(next)
 }
 
+// A click on a monster always resolves: swing if a weapon can, else throw the
+// axe that keeps the hands full, else fight bare-handed. Face-down cards have no
+// other control, so this fallback is what keeps every room playable.
 function playMonster(state, index, card) {
-  return applyMonsterFight(state, card, index, isWeaponUsable(state, card))
+  const how = isWeaponUsable(state, card) ? 'weapon' : canThrowAt(state, card) ? 'throw' : 'bare'
+  return applyMonsterFight(state, card, index, how)
+}
+
+// Arrow: slips into the quiver, where the bow finds it. Costs nothing.
+function playArrow(state, index, card) {
+  const room = state.room.slice()
+  room[index] = null
+  const quiver = [...(state.quiver || []), card]
+  return checkRefillAndComplete(appendLog(
+    { ...state, room, quiver },
+    `An arrow of ${card.rank} goes into the quiver. It holds ${quiver.length}.`
+  ))
 }
 
 export function playCard(state, index) {
@@ -717,6 +692,7 @@ export function playCard(state, index) {
   if (isSkeletonKey(card)) return playSkeletonKey(state, index, card)
   if (isMap(card)) return playMap(state, index, card)
   if (isWhetstone(card)) return playWhetstone(state, index, card)
+  if (isArrow(card)) return playArrow(state, index, card)
   if (isPotion(card)) return playPotion(state, index, card)
   if (isWeapon(card)) return playWeapon(state, index, card)
   if (isMonster(card)) return playMonster(state, index, card)
@@ -864,11 +840,17 @@ export function playCardBare(state, index) {
   if (state.phase !== 'descent') return state
   const card = state.room[index]
   if (!card || !isMonster(card)) return state
-  // Iron Bones forbids bare-handed fights while a usable weapon is equipped.
-  if (themeFlagAny(activeThemes(state), 'ironBones') && isWeaponUsable(state, card)) {
-    return state
-  }
-  return applyMonsterFight(state, card, index, false)
+  if (!canFightBare(state, card)) return state
+  return applyMonsterFight(state, card, index, 'bare')
+}
+
+// Throw the axe in hand: it strikes at full strength whatever it is bound to,
+// and is lost whatever comes of it.
+export function playCardThrow(state, index) {
+  if (state.phase !== 'descent') return state
+  const card = state.room[index]
+  if (!canThrowAt(state, card)) return state
+  return applyMonsterFight(state, card, index, 'throw')
 }
 
 // -- Room refill / descent completion ----------------------------------

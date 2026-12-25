@@ -568,6 +568,30 @@ describe('challenge verdicts', () => {
   })
 })
 
+describe('a challenge with a score (issue 55)', () => {
+  const theirs = { durationMs: 10 * 60000, sigils: 4, score: 1500, by: 'Cassandra' }
+  const verdict = (score, durationMs = 12 * 60000) => challengeVerdict(theirs, { won: false, mine: 9, durationMs, score })
+
+  it('travels on the link, and only as a plausible number', () => {
+    const url = new URL(seedLink('K7Q2M9XD', '0.6', 'https://x.test', theirs))
+    expect(parseChallenge(url.searchParams)).toEqual(theirs)
+    for (const p of ['0', '-5', '1e9', '999999', 'abc', '']) {
+      expect(parseChallenge(new URLSearchParams({ t: '60', p })), p).not.toHaveProperty('score')
+    }
+  })
+
+  it('is settled by score, then by time', () => {
+    expect(verdict(1720)).toBe('You beat Cassandra’s 1,500 by 220 points.')
+    expect(verdict(900)).toBe('Cassandra’s 1,500 points stand, to your 900. The seed is still there.')
+    expect(verdict(1500)).toBe('Level with Cassandra on 1,500 points.')
+    expect(verdict(1500, 60000)).toBe('Level with Cassandra on 1,500 points, and you were faster.')
+  })
+
+  it('falls back to sigils and time when a run has no score', () => {
+    expect(verdict(null)).toBe('You went further than Cassandra: 9 sigils to their 4.')
+  })
+})
+
 describe('a Daily challenge from another day', () => {
   const params = q => new URLSearchParams(q)
 

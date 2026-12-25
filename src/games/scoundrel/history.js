@@ -11,6 +11,7 @@ import { getAscension } from './ascensions'
 import { BOONS } from './boons'
 import { getTheme } from './themes'
 import { MAX_HANDLE_LENGTH } from './handle'
+import { totalScore } from './score'
 
 // v2 added `death` (where/how the run ended). v3 added the decision funnels
 // `boonPicks` and `forgeEdits` (offered-vs-chosen). v4 added `retire` (soft
@@ -20,9 +21,11 @@ import { MAX_HANDLE_LENGTH } from './handle'
 // tool, so it is test data and admin stats exclude it). v7 added `playerName`
 // (the opt-in handle shown on the public leaderboard; null unless set). v8
 // added `deviceId` (an opaque per-device id, so guest runs can be told apart
-// without using the player's name as identity -- see api/leaderboard.js). Older
+// without using the player's name as identity -- see api/leaderboard.js). v9
+// added `score` (the total and its parts per descent; null on a run saved
+// before scoring). Older
 // records simply lack the newer fields; readers treat them as null/[]/0/false.
-const RECORD_VERSION = 8
+const RECORD_VERSION = 9
 const GUEST_ID = 'guest'
 
 function outcomeOf(state) {
@@ -78,6 +81,13 @@ function finalWeaponOf(state) {
   const w = state.carriedWeapon || state.weapon
   if (!w) return null
   return { rank: w.rank, originalRank: w.originalRank ?? w.rank }
+}
+
+// The total is for reading here; the server works it out again from the parts.
+function scoreOf(state) {
+  if (!state.score) return null
+  const { descents, bestStreak } = state.score
+  return { total: totalScore(descents, state.ascension), bestStreak, descents }
 }
 
 /**
@@ -147,6 +157,7 @@ export function buildRunRecord(state, user, handle = '', deviceId = null) {
     monstersSlain: state.monstersSlain || 0,
     biggestKill: state.biggestKill || 0,
     finalWeapon: finalWeaponOf(state),
+    score: scoreOf(state),
     // Where and how the run ended. Only the matching outcome is populated.
     death: outcome === 'death' ? (state.deathContext || null) : null,
     retire: outcome === 'retired' ? (state.retireContext || null) : null,

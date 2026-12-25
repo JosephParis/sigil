@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchLeaderboard, entryDisplayName, formatTime, sameName } from '../../../utils/leaderboard'
+import { points } from '../score'
 import { getMode } from '../constants'
 import { useEffectiveName } from '../settings'
 import { deviceSeed } from '../assignedName'
 import { formatSeed, formatDaily, todayUtc } from '../seed'
 import { boardFreshness, BOARD_FRESH_EVENT } from '../../../utils/historyStore'
 
-// The public fastest-victory board. Only wins are ranked, one entry per
-// player, fastest first. Data comes from /api/leaderboard, which is absent in
+// The public boards, one entry per player. High scores, one seed's board and a
+// day's Daily rank by score (issue 55); Fastest ranks victories by time. Data comes from /api/leaderboard, which is absent in
 // dev and on a deployment without a database, so the unavailable state is a
 // normal outcome here rather than an error to shout about.
 
@@ -30,14 +31,17 @@ const MEDAL_COLOR = {
   3: 'text-amber-700',
 }
 
-// `daily` adds the sigil count beside the time: on the daily board it is what
-// ranks first, and a death is listed, so the time alone would mislead.
+// A score board leads with the score and keeps the sigils and the time, its
+// tie-break, in the small print. A run from before scoring shows its time, with
+// the sigil count beside it on `daily`, where deaths were always listed.
 //
 // `inviter` marks the row of the friend whose challenge link brought the
 // player here. It is matched against the name the server listed, so the row
 // is their real result, whatever the link claimed.
 function Row({ entry, daily = false, inviter = false }) {
   const modeName = getMode(entry.mode)?.name
+  const scored = entry.score != null
+  const sigils = `${entry.sigilsEarned ?? 0} ${entry.sigilsEarned === 1 ? 'sigil' : 'sigils'}`
   return (
     <li
       data-testid={inviter ? 'board-inviter' : undefined}
@@ -72,6 +76,7 @@ function Row({ entry, daily = false, inviter = false }) {
         </span>
         <span className="block text-[10px] text-slate-500 truncate">
           {inviter && <span className="text-amber-300">Invited you · </span>}
+          {scored && <><span data-testid="board-sigils">{entry.outcome === 'victory' ? 'Escaped' : sigils}</span> · {formatTime(entry.durationMs)} · </>}
           {formatDate(entry.endedAt)}
           {modeName && modeName !== 'Default' && ` ✦ ${modeName}`}
         </span>
@@ -81,13 +86,13 @@ function Row({ entry, daily = false, inviter = false }) {
           A{entry.ascension}
         </span>
       )}
-      {daily && (
+      {daily && !scored && (
         <span className="text-[12px] text-rune shrink-0 tabular-nums" data-testid="board-sigils">
-          {entry.sigilsEarned ?? 0} {entry.sigilsEarned === 1 ? 'sigil' : 'sigils'}
+          {sigils}
         </span>
       )}
       <span className="font-display text-base text-parchment shrink-0 tabular-nums">
-        {formatTime(entry.durationMs)}
+        {scored ? points(entry.score) : formatTime(entry.durationMs)}
       </span>
     </li>
   )
@@ -97,24 +102,21 @@ function Row({ entry, daily = false, inviter = false }) {
 // every open. That means it starts on the right tab and refetches each time,
 // without an effect having to reset state on the way in.
 //
-// Two boards are always a tab away: All-time (the fastest-victory board) and
-// Today's Daily. It opens on Today's Daily when `playedToday` says the player
-// has had a go at it, else on All-time.
+// Three boards are always a tab away: High scores, Today's Daily and Fastest.
+// It opens on Today's Daily when `playedToday` says the player has had a go at
+// it, else on High scores.
 //
-// `seed` opens that seed's board (issue 39): every victory on the one seed,
+// `seed` opens that seed's board (issue 39): every run on the one seed,
 // including runs where the seed was entered rather than minted, which the
-// main board leaves out.
+// main boards leave out.
 //
-// `daily` (a YYYY-MM-DD date) opens that day's Daily Descent board (issue 42):
-// every attempt with a sigil, deaths included, most sigils first and then
-// fastest. It takes precedence over `seed`. Today's is the Today's Daily tab;
-// any other day, like a seed, gets a tab of its own ahead of the two.
+// `daily` (a YYYY-MM-DD date) opens that day's Daily Descent board (issue 42).
+// It takes precedence over `seed`. Today's is the Today's Daily tab; any other
+// day, like a seed, gets a tab of its own ahead of the three.
 //
 // `inviter` is the name a challenge link came with. On the board it was
-// opened for, the row listed under that name is marked. `inviterEscaped` is
-// false for a friend who died on a seed, whose run the seed board (escapes
-// only) cannot list.
-export function LeaderboardModal({ open, onClose, user, seed = null, daily = null, playedToday = false, inviter = null, inviterEscaped = true }) {
+// opened for, the row listed under that name is marked.
+export function LeaderboardModal({ open, onClose, user, seed = null, daily = null, playedToday = false, inviter = null }) {
   if (!open) return null
   return (
     <LeaderboardBody
@@ -124,23 +126,23 @@ export function LeaderboardModal({ open, onClose, user, seed = null, daily = nul
       daily={daily}
       playedToday={playedToday}
       inviter={inviter}
-      inviterEscaped={inviterEscaped}
     />
   )
 }
 
 const TAB_ASKED = 'asked'
-const TAB_ALL = 'all'
+const TAB_SCORE = 'score'
+const TAB_FASTEST = 'fastest'
 const TAB_TODAY = 'today'
 
-function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inviterEscaped }) {
+function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter }) {
   // Fixed while the modal is open, so a board left up past midnight UTC keeps
   // the day it opened on.
   const [today] = useState(() => todayUtc())
   const asked = daily ? (daily === today ? null : { daily }) : seed ? { seed } : null
   const [tab, setTab] = useState(() => {
     if (asked) return TAB_ASKED
-    return daily || playedToday ? TAB_TODAY : TAB_ALL
+    return daily || playedToday ? TAB_TODAY : TAB_SCORE
   })
   // The invite is about the board it was opened for, not the other tabs.
   const inviterTab = inviter && (seed || daily) ? (asked ? TAB_ASKED : TAB_TODAY) : null
@@ -168,8 +170,9 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inv
 
   const tabs = [
     ...(asked ? [{ id: TAB_ASKED, label: asked.daily ? `Daily ${formatDaily(asked.daily)}` : 'This seed' }] : []),
-    { id: TAB_ALL, label: 'All-time' },
+    { id: TAB_SCORE, label: 'High scores' },
     { id: TAB_TODAY, label: 'Today’s Daily' },
+    { id: TAB_FASTEST, label: 'Fastest' },
   ]
   const board = tab === TAB_ASKED ? asked : tab === TAB_TODAY ? { daily: today } : {}
 
@@ -245,9 +248,9 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inv
             user={user}
             seed={board.seed || null}
             daily={board.daily || null}
+            fastest={tab === TAB_FASTEST}
             fresh={fresh}
             inviter={tab === inviterTab ? inviter : null}
-            inviterEscaped={inviterEscaped}
           />
         </div>
       </div>
@@ -255,7 +258,7 @@ function LeaderboardBody({ onClose, user, seed, daily, playedToday, inviter, inv
   )
 }
 
-function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
+function Board({ user, seed, daily, fastest, fresh, inviter }) {
   const [state, setState] = useState({ status: 'loading' })
   // What a run finished now is credited to: the chosen name, else the assigned
   // one, else nothing when the player opted out (issue 44).
@@ -273,6 +276,7 @@ function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
       limit: BOARD_LIMIT,
       seed,
       daily,
+      board: fastest ? 'fastest' : 'score',
       fresh,
       signal: controller.signal,
     })
@@ -286,7 +290,7 @@ function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
         // Aborted by the cleanup below; the modal is gone.
       })
     return () => controller.abort()
-  }, [user, seed, daily, fresh])
+  }, [user, seed, daily, fastest, fresh])
 
   const data = state.status === 'ready' ? state.data : null
   // Their best run, shown pinned below the page when its rank fell outside it.
@@ -304,14 +308,16 @@ function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
       <h2 className="font-display text-rune text-2xl mb-1">
         {daily
           ? <>Daily Descent <span className="text-parchment text-lg">· {formatDaily(daily)}</span></>
-          : seed ? <>Seed <span className="font-mono tracking-wider">{formatSeed(seed)}</span></> : 'Fastest descents'}
+          : seed ? <>Seed <span className="font-mono tracking-wider">{formatSeed(seed)}</span></> : fastest ? 'Fastest victories' : 'High scores'}
       </h2>
       <p className="text-[12px] text-slate-500 mb-4">
         {daily
-          ? 'Everyone’s best attempt that day: most sigils first, then fastest. Deaths count. One entry per player.'
+          ? 'Everyone’s best score that day, deaths included. One entry per player.'
           : seed
-            ? 'Everyone who escaped this seed, fastest first, one entry per player.'
-            : 'Victories only, fastest first, one entry per player.'}
+            ? 'Everyone’s best score on this seed, deaths included. One entry per player.'
+            : fastest
+              ? 'Victories only, fastest first, one entry per player.'
+              : 'Everyone’s best run by score, deaths included. One entry per player.'}
         {listedAs
           ? <> Your runs are listed as <span className="text-slate-300">{listedAs}</span>; change it in Settings.</>
           : ' Your runs are listed as Anonymous, as chosen in Settings.'}
@@ -329,10 +335,12 @@ function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
       ) : data.entries.length === 0 ? (
         <div className="py-12 text-center text-slate-500 text-sm">
           {daily
-            ? 'Nobody has set a sigil on this Daily yet. Clear a descent and the top spot is yours.'
+            ? 'Nobody has scored on this Daily yet. The top spot is yours to take.'
             : seed
-            ? 'Nobody has escaped this seed yet. Clear it and the first time is yours.'
-            : 'Nobody is listed yet. Clear a run and the first time is yours.'}
+            ? 'Nobody has scored on this seed yet. The top spot is yours to take.'
+            : fastest
+            ? 'Nobody has escaped yet. Win a run and the first time is yours.'
+            : 'Nobody is listed yet. Play a run and the top spot is yours.'}
         </div>
       ) : (
         <>
@@ -353,9 +361,7 @@ function Board({ user, seed, daily, fresh, inviter, inviterEscaped = true }) {
       )}
       {inviterMissing && (
         <p className="mt-3 text-center text-[12px] text-slate-500" data-testid="board-inviter-missing">
-          {inviterEscaped
-            ? <>{inviter} isn’t in the top {data.limit || BOARD_LIMIT} on this board.</>
-            : <>{inviter}’s run isn’t on the board — only escapes are ranked here.</>}
+          {inviter} isn’t in the top {data.limit || BOARD_LIMIT} on this board.
         </p>
       )}
     </>

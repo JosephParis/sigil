@@ -172,7 +172,7 @@ describe('mergeProfiles non-history fields', () => {
   it('handles empty and missing profiles', () => {
     expect(mergeProfiles(null, null)).toEqual({
       library: [],
-      ascensionUnlocked: 0,
+      ascensionUnlocked: 0, bestScore: 0,
       tutorialCompleted: false,
       seenSpecials: [],
       history: [],

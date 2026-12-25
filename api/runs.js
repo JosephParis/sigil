@@ -73,13 +73,13 @@ async function insertRun(record) {
   await sql`
     insert into runs (
       run_key, account_id, outcome, mode, ascension, sigils_earned,
-      started_at, ended_at, duration_ms, game_version, dev, record
+      started_at, ended_at, duration_ms, game_version, dev, score, record
     ) values (
       ${runKeyFor(record)}, ${record.accountId}, ${record.outcome},
       ${record.mode?.id ?? null}, ${record.ascension ?? null},
       ${record.sigilsEarned ?? null}, ${record.startedAt ?? null},
       ${record.endedAt ?? null}, ${record.durationMs ?? null},
-      ${record.gameVersion ?? null}, ${record.dev === true}, ${JSON.stringify(record)}::jsonb
+      ${record.gameVersion ?? null}, ${record.dev === true}, ${record.score?.total ?? null}, ${JSON.stringify(record)}::jsonb
     )
     on conflict (run_key) do nothing
   `

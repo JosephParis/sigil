@@ -1,11 +1,13 @@
 /**
- * Client for the public fastest-victory board (GET /api/leaderboard).
+ * Client for the public leaderboards (GET /api/leaderboard).
  *
  * Read-only and best-effort, like the rest of the server seam: there is no
  * /api in `vite dev`, and a deployment without DATABASE_URL 503s, so every
  * failure resolves to a plain error object the modal can render instead of
  * throwing. Nothing here can affect a run.
  */
+
+import { points } from '../games/scoundrel/score.js'
 
 const LEADERBOARD_API = '/api/leaderboard'
 
@@ -57,16 +59,19 @@ export function entryDisplayName(entry) {
  * @param {number} [opts.limit] - rows to request (server caps at 100).
  * @param {string} [opts.seed] - one seed's board instead of the main one.
  * @param {string} [opts.daily] - one day's Daily Descent board, YYYY-MM-DD
- *   (issue 42). Ranked by sigils then time, deaths included.
+ *   (issue 42).
+ * @param {string} [opts.board] - which main board: 'score' (issue 55) or
+ *   'fastest'. One seed's and one day's boards always rank by score.
  * @param {AbortSignal} [opts.signal] - abort when the modal closes.
  * @returns {Promise<{ok: true, data: object} | {ok: false, reason: string}>}
  */
-export async function fetchLeaderboard({ accountId, deviceId, limit, seed, daily, fresh, signal } = {}) {
+export async function fetchLeaderboard({ accountId, deviceId, limit, seed, daily, board = 'score', fresh, signal } = {}) {
   const params = new URLSearchParams()
   // One day's daily board (issue 42), or one seed's board (issue 39), instead
   // of the main one.
   if (daily) params.set('daily', daily)
   else if (seed) params.set('seed', seed)
+  else params.set('board', board)
   const signedIn = accountId && accountId !== 'guest'
   if (signedIn) params.set('me', accountId)
   else if (deviceId) params.set('device', deviceId)
@@ -144,29 +149,30 @@ export function pickMiniRows(entries, { inviter = null, self = null, myName = nu
 /**
  * The one line a mini board leads with, on the button that opens the full
  * board: the fact most worth a tap, from what the board already returned.
- * A challenge link's friend comes first (where they rank, or why they are not
+ * A challenge link's friend comes first (where they rank, or that they are not
  * listed), then the player's own rank, then the leader. An empty board says
  * so.
  *
- * `picked` is pickMiniRows' result for the same board. `inviterEscaped` is
- * false for a friend who died on a seed, whose run the seed board (escapes
- * only) cannot list. `limit` is the size of the page fetched.
+ * `picked` is pickMiniRows' result for the same board. `limit` is the size of
+ * the page fetched.
  */
-export function miniTeaser({ daily = false, entries = [], picked = {}, inviter = null, inviterEscaped = true, limit = 25 } = {}) {
+export function miniTeaser({ daily = false, entries = [], picked = {}, inviter = null, limit = 25 } = {}) {
   const where = daily ? 'today’s Daily' : 'this seed'
   const { inviter: inviterRow = null, me = null, inviterIsMe = false } = picked
   const empty = !Array.isArray(entries) || entries.length === 0
   if (inviter && !inviterIsMe) {
     if (inviterRow) return `${entryDisplayName(inviterRow)} is #${inviterRow.rank} on ${where}`
-    if (!inviterEscaped) return `${inviter}’s run isn’t ranked here (only escapes)`
     // An empty board has no top to be outside of.
     if (!empty) return `${inviter} isn’t in the top ${limit} on ${where}`
   }
   if (me) return `You’re #${me.rank} on ${where}`
   const leader = empty ? null : entries[0]
   if (!leader) return 'No runs yet — be the first'
-  const score = daily
+  const result = leader.score != null
+    ? `${points(leader.score)} points`
+    // A run from before scoring.
+    : daily
     ? `${leader.sigilsEarned ?? 0} ${leader.sigilsEarned === 1 ? 'sigil' : 'sigils'}`
     : formatTime(leader.durationMs)
-  return `Leader: ${entryDisplayName(leader)} · ${score}`
+  return `Leader: ${entryDisplayName(leader)} · ${result}`
 }

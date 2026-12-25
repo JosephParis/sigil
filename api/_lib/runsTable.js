@@ -33,6 +33,10 @@ export function ensureRunsTable(sql) {
       // dev marks runs that used the Dev overrides tool (test data). Legacy
       // rows keep a null dev, which `dev is not true` reads as a real run.
       .then(() => sql`alter table runs add column if not exists dev boolean`)
+      // score is the total api/_lib/validate.js worked out from the record's
+      // parts (issue 55). Runs from before scoring keep a null and stay off
+      // the High scores board.
+      .then(() => sql`alter table runs add column if not exists score integer`)
       .then(() => Promise.all([
         sql`create index if not exists runs_outcome_idx on runs (outcome)`,
         sql`create index if not exists runs_account_idx on runs (account_id)`,
@@ -40,6 +44,7 @@ export function ensureRunsTable(sql) {
         sql`create index if not exists runs_version_idx on runs (game_version)`,
         // The per-seed board (issue 39) filters on the seed inside the blob.
         sql`create index if not exists runs_seed_idx on runs ((record->>'seed'))`,
+        sql`create index if not exists runs_score_idx on runs (score desc)`,
       ]))
     // Never cache a failure: this promise settles once, so a rejected one would
     // fail every later request on this instance.

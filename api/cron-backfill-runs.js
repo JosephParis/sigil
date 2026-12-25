@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless'
 import { ensureRunsTable } from './_lib/runsTable.js'
+import { validateRunRecord, withServerScore } from './_lib/validate.js'
 
 /**
  * Weekly backfill: fold every signed-in account's stored run history into the
@@ -11,7 +12,7 @@ import { ensureRunsTable } from './_lib/runsTable.js'
  * them. When a guest signs in, migrateGuest folds their guest runs into the
  * account history, so this backfill picks those up on the next pass too.
  *
- * The whole job is one idempotent insert-select run entirely in Postgres: no
+ * The copy is one idempotent insert-select run entirely in Postgres: no
  * rows are shipped to the function, and on-conflict-do-nothing drops everything
  * already stored, so a weekly (or ad-hoc) run only ever writes genuine misses.
  *
@@ -23,6 +24,33 @@ import { ensureRunsTable } from './_lib/runsTable.js'
  * string as ADMIN_TOKEN and the weekly run authenticates with it. Requires
  * DATABASE_URL and at least one of ADMIN_TOKEN / CRON_SECRET.
  */
+
+// Rows scored per run of the job. A copied run arrives with no score, because
+// the one in a profile blob is the client's word (issue 55).
+const SCORE_BATCH = 200
+
+// Score the copied runs the way /api/runs would have: checked, then totalled
+// here. Parts that fail the check are dropped, so the row is not looked at again
+// next week and stays off the score boards.
+async function scoreBackfilled() {
+  const rows = await sql`
+    select run_key, record from runs
+    where score is null and jsonb_typeof(record->'score') = 'object'
+    limit ${SCORE_BATCH}
+  `
+  for (const { run_key: key, record } of rows) {
+    if (validateRunRecord(record).ok) {
+      const { score } = withServerScore(record)
+      await sql`
+        update runs set score = ${score.total},
+               record = jsonb_set(record, '{score}', ${JSON.stringify(score)}::jsonb)
+        where run_key = ${key}
+      `
+    } else {
+      await sql`update runs set record = record - 'score' where run_key = ${key}`
+    }
+  }
+}
 
 const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null
 
@@ -79,6 +107,7 @@ export default async function handler(req, res) {
       on conflict (run_key) do nothing
       returning 1
     `
+    await scoreBackfilled()
     return res.status(200).json({ ok: true, backfilled: rows.length })
   } catch {
     return res.status(500).json({ error: 'backfill_failed' })

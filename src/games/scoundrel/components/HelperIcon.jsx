@@ -11,6 +11,7 @@
 // sibling note: this is layout robustness, not styling.
 //
 //   weapon   – upright sword  (monster: your weapon will swing)
+//   throw    – arcing arrow   (monster: throw the axe)
 //   bare     – clenched fist  (monster: bare-handed)
 //   heal     – heart          (sweet potion)
 //   sour     – droplet        (sour potion deals damage)
@@ -29,6 +30,16 @@ const GLYPHS = {
       />
       <circle cx="12" cy="19.4" r="1.5" />
     </>
+  ),
+  throw: (
+    <path
+      d="M3.5 17.5C6 8.5 13 6 19.5 10.5M20.5 4.8v6.4h-6.4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   ),
   bare: (
     <>

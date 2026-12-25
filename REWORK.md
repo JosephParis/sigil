@@ -123,6 +123,16 @@ the player carries each one out. The agency is "how do I spend the edits I was h
   the like). It absorbed a separate Add; the `customCards` flag gates only the special
   frames within it, not the plain-tool adds. Cursed Idol is dropped (the player builds only
   tools). Inscribe is weighted high so kit growth is never starved.
+  Balance v0.6 added five weapon frames (issue 54), all in `INSCRIBED_FRAMES`:
+  - **Bow** (♦ 2-6): each shot spends an arrow and strikes at bow + arrow. It never
+    binds, and does nothing with an empty quiver. Inscribing one adds three rank-4
+    arrows to the kit with it.
+  - **Arrow** (tool, 2-6): taken into the quiver at no cost, back in the kit next
+    descent. Offered on its own only to a kit that holds a bow.
+  - **Axe** (♦ 4-9): no bare hands while it is in hand, except against armor. **Throw**
+    strikes past the binding and loses the axe.
+  - **Gravebane** and **Houndsbane** (♦ 3-7, one each per run): +3 against spades and
+    against clubs.
 - **Upgrade** raises a kit card's rank by +2 (capped at 10), chosen from up to 4 of your
   upgradable kit cards. Replaces the old Heft.
 - **Remove** drops one of up to 4 of your kit cards. A real verb, not a penalty: thinning a
@@ -149,6 +159,21 @@ Everything that makes it Scoundrel, because the merged result is one shuffled de
   deliberately brings several weapons and manages which to bind on what. Quartermaster
   stops being exotic and becomes the native texture of a kit with multiple weapons.
 - The draw gamble: fully intact. You packed the tools; you do not control their order.
+
+### The run score (issue 55)
+
+Every finished run scores, deaths included; the rules are in `score.js`.
+
+- **Depth** `100 x n` and **Vigor** `50 x n x HP / max HP`, for clearing
+  descent `n`.
+- **Mastery**: the rank of each monster killed at no cost in HP.
+- **Streak**: from the 3rd clean kill in a row mastery pays 1.5x, from the 6th
+  2x. A fight that costs HP ends the streak; fleeing and tools do not.
+- The total is multiplied by `1 + 0.1 x ascension`. Copies the dungeon makes
+  score nothing. Time only breaks ties.
+
+The High scores, seed and Daily boards rank by it; Fastest still ranks wins by
+time. The server works the total out from the parts.
 
 ## 7. The new scarcity
 

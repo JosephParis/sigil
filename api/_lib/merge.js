@@ -8,6 +8,7 @@
  * lose unlocks:
  *   - library / seenSpecials : set union (unlocks only ever accumulate)
  *   - ascensionUnlocked       : max (the ladder never walks backward)
+ *   - bestScore               : max (shown to its owner only, never ranked)
  *   - tutorialCompleted       : logical OR (once done, always done)
  *   - history                 : union keyed by run, newest kept, capped
  *
@@ -125,6 +126,7 @@ export function mergeProfiles(base, incoming) {
   return {
     library: union(a.library, b.library),
     ascensionUnlocked: Math.max(Number(a.ascensionUnlocked) || 0, Number(b.ascensionUnlocked) || 0),
+    bestScore: Math.max(Number(a.bestScore) || 0, Number(b.bestScore) || 0),
     tutorialCompleted: !!a.tutorialCompleted || !!b.tutorialCompleted,
     seenSpecials: union(a.seenSpecials, b.seenSpecials),
     history: mergeHistory(a.history, b.history),

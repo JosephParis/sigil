@@ -237,7 +237,8 @@ The player picks a frame and fills in a number. Frames cap the numbers so nothin
 Inscribed cards persist for the run. They show in their own tray on the sanctuary screen so the player remembers what they've authored into their own deck.
 
 *Of these frames, Inscribe still offers Lucky Coin, Honed Edge, Skeleton Key and
-kin as special kit cards. Cursed Idol was dropped — the player builds only tools.*
+kin as special kit cards, and since balance 0.6 the bow, arrows, axe, Gravebane and
+Houndsbane (REWORK.md §5). Cursed Idol was dropped — the player builds only tools.*
 
 ### Why the Forge is gated to three openings per run
 
@@ -305,8 +306,9 @@ roll, and `specialMonsters` widens the Tier 4 and 5 pools.
   begun at 23:58 UTC counts for that day. Another seed entered on the opening
   visit drops it.
 - **Unlimited attempts; every one counts.** The daily board
-  (`/api/leaderboard?daily=YYYY-MM-DD`) lists each player's best attempt with
-  at least one sigil, deaths included, ranked by sigils and then time.
+  (`/api/leaderboard?daily=YYYY-MM-DD`) lists each player's best attempt by
+  score, deaths included, then sigils and time. Attempts from before scoring
+  (issue 55) follow, if they set a sigil.
 - **Off the main board.** A daily is `seedChosen`, since a player who has seen
   the dungeon has a head start.
 - Entry points: *Play today's Daily* on the opening visit; *Try the Daily

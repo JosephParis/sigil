@@ -1,6 +1,6 @@
 import {
   HEART, DIAMOND, SUIT_GLYPH, rankLabel,
-  isMonster, isWeapon, isPotion, isTool, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, isBoss,
+  isMonster, isWeapon, isPotion, isTool, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, isArrow, isBoss,
   INSCRIBED_FRAMES, BOSSES, TRAITS,
 } from '../logic'
 import { formatFormula } from './atoms'
@@ -22,15 +22,15 @@ import { useCardLayout } from '../settings'
 // by both faces so the combat/potion math lives in one place. Returns the
 // inner spans; each face wraps them in its own container.
 function CardPreview({
-  card, monsterPreview, willUseWeapon, potionHeal, potionSour, potionStrength,
-  potionSkip, isWoundCard, isKeyCard, isMapCard, isStoneCard, isTorchCard, footerKind,
+  monsterPreview, monsterHow, potionHeal, potionSour, potionStrength,
+  potionSkip, isWoundCard, isKeyCard, isMapCard, isStoneCard, isTorchCard, isArrowCard, footerKind,
 }) {
   if (monsterPreview) {
     return (
       <>
         <span className="text-[12px] tracking-normal text-stone-800 font-medium flex items-center justify-center gap-1">
-          <HelperIcon kind={willUseWeapon ? 'weapon' : 'bare'} />
-          take {monsterPreview.value}{card.relentless ? ' ×2' : ''}
+          <HelperIcon kind={monsterHow} />
+          {monsterHow === 'throw' ? 'throw, ' : ''}take {monsterPreview.value}
         </span>
         {monsterPreview.parts.length > 1 && (
           <span className="text-[10px] tracking-normal text-stone-500 leading-tight">
@@ -83,6 +83,7 @@ function CardPreview({
   if (isMapCard) return <span className="text-[11px] tracking-normal text-sky-800 font-medium">Read the map</span>
   if (isStoneCard) return <span className="text-[11px] tracking-normal text-slate-700 font-medium">Hone the blade</span>
   if (isTorchCard) return <span className="text-[11px] tracking-normal text-orange-700 font-medium">Burn a foe</span>
+  if (isArrowCard) return <span className="text-[11px] tracking-normal text-amber-800 font-medium">Into the quiver</span>
   return <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500">{footerKind}</span>
 }
 
@@ -168,7 +169,7 @@ function ModernFace({ f }) {
 
 // -- Card slot (shared shell) ------------------------------------------
 
-export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage, potionPreview, reveal, recommended, tutorialTip, blocked, bareBlocked, bareRecommended, displayRank, dealIndex, forceBack, obscured }) {
+export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, thrownDamage = null, bareDamage, potionPreview, reveal, recommended, tutorialTip, blocked, bareBlocked, bareRecommended, displayRank, dealIndex, forceBack, obscured }) {
   const layout = useCardLayout()
   // Slight per-slot delay so a refill of several cards cascades in.
   const dealStyle = dealIndex != null ? { animationDelay: `${dealIndex * 0.04}s` } : undefined
@@ -231,8 +232,9 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
   // the card's rank.
   const shownRank = displayRank != null ? displayRank : card.rank
   const monster = isMonster(card)
-  const willUseWeapon = monster && weaponDamage !== null
-  const monsterPreview = !monster ? null : willUseWeapon ? weaponDamage : bareDamage
+  // What a click on the card does, in the order playMonster tries them.
+  const monsterPreview = !monster ? null : weaponDamage || thrownDamage || bareDamage
+  const monsterHow = weaponDamage ? 'weapon' : thrownDamage ? 'throw' : 'bare'
   const potionHeal = potionPreview && potionPreview.mode === 'heal' ? potionPreview : null
   const potionSour = potionPreview && potionPreview.mode === 'damage' ? potionPreview : null
   const potionStrength = potionPreview && potionPreview.mode === 'strength' ? potionPreview : null
@@ -271,14 +273,20 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
   // lifted card peeks out above them. Match the lift only when the card lifts.
   const overlayLift = !reveal && !blocked && !cardLockedForBare ? 'group-hover:-translate-y-1' : ''
 
-  // The bare-hands button floats over the card face, and what it floats over is
+  // The monster's second option, one button: bare hands, or with an axe in hand,
+  // Throw. The two never apply at once (canFightBare).
+  const second = onThrow
+    ? { kind: 'throw', label: 'Throw', run: onThrow, damage: thrownDamage }
+    : onBareHands ? { kind: 'bare', label: 'Bare hands', run: onBareHands, damage: bareDamage } : null
+
+  // That button floats over the card face, and what it floats over is
   // the action preview -- the other half of the same decision ("swing for 3" vs
   // "punch for 8"). Covering it hid the number the button is asking to be
   // compared against, so the face gives up a fixed strip at the bottom whenever
   // the button is drawn. BARE_RESERVE must stay >= the button's own height plus
   // its bottom offset, which is why the button is pinned to h-9 and its label
   // kept to one line rather than being allowed to size itself.
-  const hasBare = !!onBareHands
+  const hasBare = !!second
   // h-9 (2.25rem) + bottom-3 (0.75rem) = 3rem of button. The rest is clearance,
   // and it is deliberately more than it looks like it needs: the preview line's
   // height comes from font metrics, so it grows a fraction when the display face
@@ -292,9 +300,10 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
   // isXCard aliases below, which is what the faces actually read.
   const f = {
     card, red, wound, map, stone, torch, tool, inscribed, noRank, boss, bossDef,
-    traitLabel, frame, kind, footerKind, shownRank, willUseWeapon, monsterPreview,
+    traitLabel, frame, kind, footerKind, shownRank, monsterPreview, monsterHow,
     potionHeal, potionSour, potionStrength, potionSkip, obscured, rules, useModern, hasBare,
     isWoundCard: wound, isKeyCard: skeletonKey, isMapCard: map, isStoneCard: stone, isTorchCard: torch,
+    isArrowCard: isArrow(card),
   }
 
   return (
@@ -319,7 +328,7 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
       {traitLabel && !boss && !inscribed && (
         <TraitIcon trait={traitLabel} className="absolute top-3 right-3 z-20 w-6 h-6 text-red-800" />
       )}
-      {onBareHands && (
+      {second && (
         <>
           {bareRecommended && (
             <div
@@ -330,7 +339,7 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
             </div>
           )}
           <button
-            onClick={(blocked || bareBlocked) ? undefined : onBareHands}
+            onClick={(blocked || bareBlocked) ? undefined : second.run}
             disabled={blocked || bareBlocked}
             className={`absolute bottom-3 left-3 right-3 h-9 z-20 px-1.5 rounded-md bg-stone-800/95 backdrop-blur-sm text-parchment font-medium border border-stone-700 transition text-center ${(blocked || bareBlocked) ? 'cursor-not-allowed opacity-40' : 'hover:bg-stone-700'} ${bareRecommended ? 'tutorial-recommended' : ''}`}
           >
@@ -338,7 +347,7 @@ export function CardSlot({ card, onClick, onBareHands, weaponDamage, bareDamage,
                 label that wrapped would grow the button back over the preview.
                 Narrowest case is two columns at 320px. */}
             <span className="flex items-center justify-center gap-1 h-full whitespace-nowrap text-[10px] sm:text-xs">
-              <HelperIcon kind="bare" /> Bare hands · take {bareDamage ? bareDamage.value : '?'}
+              <HelperIcon kind={second.kind} /> {second.label} · take {second.damage ? second.damage.value : '?'}
             </span>
           </button>
         </>

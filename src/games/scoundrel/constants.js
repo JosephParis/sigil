@@ -41,7 +41,9 @@ export const ROOM_SIZE = 4
 // rank (minimum 2); The Long Night pairs a Tier 3 with a Tier 4 theme; and
 // Cramped Halls is out of rotation. The starting kit grows to diamonds and
 // hearts 2-7.
-export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4', '0.5']
+// 0.6: the Forge can Inscribe bows and arrows, axes, Gravebane and Houndsbane,
+// which changes every Inscribe roll after them; runs carry a score.
+export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6']
 
 // The live version: always the newest entry above. Stamped onto each run.
 export const GAME_VERSION = VERSION_HISTORY[VERSION_HISTORY.length - 1]
@@ -101,6 +103,10 @@ export function isMap(c) { return !!c && c.inscribed === 'map' }
 export function isWhetstone(c) { return !!c && c.inscribed === 'whetstone' }
 export function isTorch(c) { return !!c && c.inscribed === 'torch' }
 export function isCoin(c) { return !!c && c.inscribed === 'lucky_coin' }
+export function isArrow(c) { return !!c && c.inscribed === 'arrow' }
+// Take either a card or the equipped weapon object: both carry `inscribed`.
+export function isBow(w) { return !!w && w.inscribed === 'bow' }
+export function isAxe(w) { return !!w && w.inscribed === 'axe' }
 export function rankLabel(r) { return RANK_LABEL[r] ?? String(r) }
 export function suitColor(suit) {
   if (suit === WOUND) return 'wound'
@@ -145,6 +151,13 @@ export function makeMonsterCard(suit, rank) {
   monsterCounter += 1
   return { suit, rank, id: `mon_${suit}${rank}_${monsterCounter}_${Date.now().toString(36)}` }
 }
+
+// The arrows a Bow brings into the kit when it is inscribed. Fixed rather than
+// rolled, so the card can say what the player is getting.
+export const BOW_ARROW_RANKS = [4, 4, 4]
+
+// What Gravebane and Houndsbane add against their suit.
+export const BANE_BONUS = 3
 
 // Inscribed cards: player-authored tools added via the Inscribe verb. Each
 // frame is one template; the player picks a rank within the frame's range, and
@@ -260,6 +273,59 @@ export const INSCRIBED_FRAMES = {
     rankMin: 0,
     rankMax: 0,
     playEffect: 'sharpen',
+  },
+  bow: {
+    id: 'bow',
+    name: 'Bow',
+    description: `Each shot spends an arrow and strikes at bow plus arrow. It never binds, but does nothing without arrows. Comes with ${BOW_ARROW_RANKS.length} arrows.`,
+    suit: DIAMOND,
+    rankMin: 2,
+    rankMax: 6,
+    playEffect: 'shoot',
+  },
+  arrow: {
+    id: 'arrow',
+    name: 'Arrow',
+    description: 'Goes into your quiver at no cost. A bow spends it to strike. The quiver empties when the descent ends.',
+    suit: TOOL,
+    rankMin: 2,
+    rankMax: 6,
+    playEffect: 'quiver',
+    // Offered on its own only to a kit that can shoot it.
+    requires: 'bow',
+  },
+  axe: {
+    id: 'axe',
+    name: 'Axe',
+    description: 'You cannot fight bare-handed while you hold it, except against armor. Throw it to strike any monster, bound or not. A thrown axe is lost.',
+    suit: DIAMOND,
+    rankMin: 4,
+    rankMax: 9,
+    playEffect: 'throw',
+  },
+  gravebane: {
+    id: 'gravebane',
+    name: 'Gravebane',
+    description: `A weapon that strikes at +${BANE_BONUS} against spades. One per run.`,
+    suit: DIAMOND,
+    rankMin: 3,
+    rankMax: 7,
+    playEffect: 'bane',
+    oncePerRun: true,
+    bonusVsSuit: SPADE,
+    bonusVsSuitAmount: BANE_BONUS,
+  },
+  houndsbane: {
+    id: 'houndsbane',
+    name: 'Houndsbane',
+    description: `A weapon that strikes at +${BANE_BONUS} against clubs. One per run.`,
+    suit: DIAMOND,
+    rankMin: 3,
+    rankMax: 7,
+    playEffect: 'bane',
+    oncePerRun: true,
+    bonusVsSuit: CLUB,
+    bonusVsSuitAmount: BANE_BONUS,
   },
 }
 

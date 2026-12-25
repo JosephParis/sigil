@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  playCard, playCardBare, fleeRoom,
+  playCard, playCardBare, playCardThrow, fleeRoom,
   dismissMapPeek,
   getTheme,
-  isMonster, isWeapon, isPotion,
-  previewMonsterDamage,
+  isMonster, isWeapon, isPotion, isArrow,
+  previewMonsterDamage, canThrowAt,
   describePotion,
-  describeWeaponStrength,
   canFleeRoom,
   tutorialAllLessonsDone,
   devourerEffectiveRank,
@@ -22,6 +21,7 @@ import { CardSlot, HpBar, AfflictionBadges, WeaponPanel, ConditionsPanel, Foresi
 import { MapPeekModal } from './boons'
 import { KitModal } from './KitModal'
 import { SuitIcon, TraitIcon, cardBorderTone, suitIconTone } from './SuitIcon'
+import { weaponReadout, quiverRanks } from '../utils/cardHelpers'
 import { getSeenSpecials, markSpecialsSeen } from '../seenSpecials'
 import { audio } from '../audio'
 
@@ -50,7 +50,7 @@ function collectPresentSpecials(game) {
 // reveals computed at click time too.
 function sfxForPlayedCard(game, card) {
   if (!card) return null
-  if (isWeapon(card)) return 'equip'
+  if (isWeapon(card) || isArrow(card)) return 'equip'
   if (isMonster(card)) return 'hit'
   if (isPotion(card)) {
     const heals = game.potionsUsedThisRoom === 0 && game.hp < game.maxHp
@@ -118,6 +118,11 @@ export function DescentView({ game, setGame }) {
     audio.sfx('hit')
     setGame(g => playCardBare(g, i))
   }, [revealing, setGame])
+  const onCardThrow = useCallback((i) => {
+    if (revealing != null) return
+    audio.sfx('hit')
+    setGame(g => playCardThrow(g, i))
+  }, [revealing, setGame])
   const onFlee = useCallback(() => {
     if (revealing != null) return
     audio.sfx('flee')
@@ -154,6 +159,11 @@ export function DescentView({ game, setGame }) {
   }, [kitOpen])
 
   const theme = getTheme(game.theme)
+
+  // A spare left behind by a shattered or thrown weapon still swings.
+  const held = game.weapon || game.spareWeapon
+  const read = held ? weaponReadout(game, held) : null
+  const quiver = quiverRanks(game)
 
   const themeIronBones = (game.themeChildren
     ? game.themeChildren.map(id => getTheme(id))
@@ -255,32 +265,32 @@ export function DescentView({ game, setGame }) {
               The basis is the width the labels need plus the button, not a
               round number: 150 + gap + 32. */}
           <div className="flex items-center gap-2.5 flex-1 basis-[192px] min-w-0">
-          {game.weapon ? (
-            <div className="panel px-2 py-1.5 flex-1 min-w-0">
-              <div className="text-[9px] uppercase tracking-widest text-slate-500 leading-none mb-1">Weapon</div>
+          <div className="panel px-2 py-1.5 flex-1 min-w-0">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 leading-none mb-1 truncate">
+              {[read?.name || 'Weapon', quiver && `quiver ${quiver}`].filter(Boolean).join(' · ')}
+            </div>
+            {read ? (
               <div className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-500 leading-none mb-1">Strikes as</div>
+                  <div className="text-[9px] uppercase tracking-wider text-slate-500 leading-none mb-1">{read.strikeLabel}</div>
                   <div className="font-mono font-bold text-parchment text-4xl leading-none">
-                    {describeWeaponStrength(game, game.weapon).value}
+                    {read.strike}
                   </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-500 leading-none mb-1">Bound to</div>
-                  <div className={`font-mono font-bold leading-none text-4xl ${
-                    game.weapon.lastSlain ? 'text-parchment' : 'text-stone-700'
-                  }`}>
-                    {game.weapon.lastSlain ? rankLabel(game.weapon.lastSlain.rank) : '–'}
+                  <div className="text-[9px] uppercase tracking-wider text-slate-500 leading-none mb-1">{read.sideLabel}</div>
+                  <div
+                    className={`font-mono font-bold leading-none text-4xl ${read.sideLit ? 'text-parchment' : 'text-stone-700'}`}
+                    aria-label={read.sideAria}
+                  >
+                    {read.side}
                   </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="panel px-2 py-1.5 flex-1 min-w-0">
-              <div className="text-[9px] uppercase tracking-widest text-slate-500 leading-none mb-1">Weapon</div>
+            ) : (
               <div className="text-base text-slate-500 italic leading-none">Bare-handed.</div>
-            </div>
-          )}
+            )}
+          </div>
 
           <button
             onClick={() => setKitOpen(true)}
@@ -369,6 +379,7 @@ export function DescentView({ game, setGame }) {
             {(() => { const blind = hasAffliction(game, 'blind'); const obscuredAll = hasAffliction(game, 'obscured'); const murky = hasAffliction(game, 'murky'); return game.room.map((c, i) => {
               let weaponDamage = null
               let bareDamage = null
+              let thrownDamage = null
               let potionPreview = null
               // Obscured hides every rank and Murky (The Murk) only monster
               // ranks; a hidden rank gets no damage/heal preview. Blind hides
@@ -381,6 +392,7 @@ export function DescentView({ game, setGame }) {
                 const preview = previewMonsterDamage(game, previewCard)
                 weaponDamage = preview.weapon
                 bareDamage = preview.bare
+                thrownDamage = preview.thrown
               } else if (!obscured && !blind && c && (isPotion(c) || c.inscribed === 'lucky_coin') && !c.faceDown) {
                 potionPreview = describePotion(game, c)
               }
@@ -391,7 +403,10 @@ export function DescentView({ game, setGame }) {
               // so offer bare hands without a number. Shown for any equipped
               // weapon so the button itself never hints at the rank.
               const hiddenMonster = obscured && !blind && !!c && isMonster(c) && !c.faceDown
-              const showBare = (weaponDamage !== null || (hiddenMonster && !!game.weapon)) && !themeIronBones && revealing !== i
+              // An axe replaces the bare-hands option with Throw. Iron Bones is
+              // about bare hands, so it does not take Throw away.
+              const showThrow = (thrownDamage !== null || (hiddenMonster && canThrowAt(game, c))) && revealing !== i
+              const showBare = !showThrow && (weaponDamage !== null || (hiddenMonster && !!game.weapon)) && !themeIronBones && revealing !== i
               const isRecommended = tutorialActive && tutorialCue && c?.id === tutorialCue.recommendedId && revealing !== i
               const tip = isRecommended && c ? tutorialTipFor(game, c) : null
               const blocked = cueHasTarget && !!c && !isRecommended
@@ -413,7 +428,9 @@ export function DescentView({ game, setGame }) {
                   reveal={revealing === i}
                   onClick={() => c && onCard(i)}
                   onBareHands={showBare ? () => onCardBare(i) : null}
+                  onThrow={showThrow ? () => onCardThrow(i) : null}
                   weaponDamage={weaponDamage}
+                  thrownDamage={thrownDamage}
                   bareDamage={bareDamage}
                   potionPreview={potionPreview}
                   recommended={isRecommended}

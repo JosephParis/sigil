@@ -15,6 +15,7 @@
     "itch:shots": "node scripts/itch-screenshots.mjs",
     "dawn:shots": "node scripts/dawn-shots.mjs",
     "itch:publish": "node scripts/itch-publish.mjs",
+    "sim": "node scripts/sim.mjs",
     "test": "vitest run && playwright test",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",

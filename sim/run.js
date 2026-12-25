@@ -46,7 +46,11 @@ export function simulateRun(seed, policy, options = {}) {
   const gameRng = seededRng(seed)
   const policyRng = seededRng(seed ^ 0x9e3779b9)
 
-  let state = createRun(gameRng, { ...REFERENCE_POPULATION, ...options })
+  // `extraKit` is cards added to the starting kit, for asking what one card is
+  // worth without waiting for the Forge to roll it.
+  const { extraKit = [], ...runOptions } = options
+  let state = createRun(gameRng, { ...REFERENCE_POPULATION, ...runOptions })
+  state = { ...state, kit: state.kit.concat(extraKit) }
 
   let steps = 0
   let forgeVisits = 0
@@ -102,6 +106,10 @@ export function recordOf(state, seed, steps, forgeVisits) {
     deathSource: state.phase === 'gameover' ? (state.deathContext?.source || 'unknown') : null,
     deathDescent: state.phase === 'gameover' ? (state.deathContext?.descent ?? null) : null,
     forgeVisits,
+    // Forge frames this run inscribed, by id.
+    inscribed: [...new Set((state.forgeEdits || [])
+      .filter(e => e.type === 'inscribe' && e.chosen?.inscribed)
+      .map(e => e.chosen.inscribed))],
     steps,
     descents,
   }

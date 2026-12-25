@@ -12,11 +12,11 @@ import { CLUB, SPADE } from './constants'
 //   2. Add any mechanic-specific data field (the existing ones are
 //      documented as Mechanic fields below). Reuse one if it fits, or
 //      introduce a new field plus a hook in the right gameplay module:
-//        - effectiveMonsterRank   (logic/helpers.js)    rank manipulation
-//        - getMonsterDamage       (logic/combat.js)     combat-time effects
+//        - describeMonsterRank    (logic/helpers.js)    rank manipulation
+//        - describeDamage         (logic/damage.js)     combat-time effects,
+//                                 shared by the fight and the card preview
 //        - applyMonsterFight      (logic/combat.js)     on-kill hooks
 //        - applyRoomEntryEffects  (logic/combat.js)     when a room forms
-//        - describeDamage         (logic/sanctuary.js)  so the preview matches
 //   3. (Optional) add a custom icon path in BOSS_ICON_PATHS in
 //      components/SuitIcon.jsx. Without one, the card renders with the
 //      regular suit silhouette.
@@ -24,7 +24,7 @@ import { CLUB, SPADE } from './constants'
 // Mechanic fields currently in use:
 //   rank               fixed effective rank baseline
 //   rankRange          [min, max], rolled at descent start (Mimic)
-//   dynamicRank        string key picked up by effectiveMonsterRank (Devourer)
+//   dynamicRank        string key picked up by describeMonsterRank (Devourer)
 //   chain              spawn ladder, ranks (The Brood)
 //   copyRoomOnEnter    when the boss is in a freshly-formed room, every
 //                      other slot becomes a plain copy of the boss (Mimic)
@@ -136,20 +136,8 @@ export function rollBossForDescent(rng) {
   return makeBossCard(BOSS_IDS[idx], rng)
 }
 
-// Devourer rank resolver. Called from effectiveMonsterRank.
+// Devourer rank resolver. Called from describeMonsterRank.
 export function devourerEffectiveRank(state) {
   const ranks = state.lastKilledMonsterRanks || []
   return 3 + ranks.reduce((s, r) => s + r, 0)
-}
-
-// Sum of `roomMonsterRankBonus` across every boss currently in the room
-// other than `card` itself. Used by effectiveMonsterRank and the sanctuary
-// damage preview so face-card auras (The Warden) read at their live value.
-export function roomBossAuraBonus(state, card) {
-  let total = 0
-  for (const c of state.room || []) {
-    if (!c || c.id === card.id || !c.boss) continue
-    total += BOSSES[c.boss]?.roomMonsterRankBonus || 0
-  }
-  return total
 }

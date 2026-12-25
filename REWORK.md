@@ -123,6 +123,16 @@ the player carries each one out. The agency is "how do I spend the edits I was h
   the like). It absorbed a separate Add; the `customCards` flag gates only the special
   frames within it, not the plain-tool adds. Cursed Idol is dropped (the player builds only
   tools). Inscribe is weighted high so kit growth is never starved.
+  Balance v0.6 added five weapon frames (issue 54), all in `INSCRIBED_FRAMES`:
+  - **Bow** (♦ 2-6): each shot spends an arrow and strikes at bow + arrow. It never
+    binds, and does nothing with an empty quiver. Inscribing one adds three rank-4
+    arrows to the kit with it.
+  - **Arrow** (tool, 2-6): taken into the quiver at no cost, back in the kit next
+    descent. Offered on its own only to a kit that holds a bow.
+  - **Axe** (♦ 4-9): no bare hands while it is in hand, except against armor. **Throw**
+    strikes past the binding and loses the axe.
+  - **Gravebane** and **Houndsbane** (♦ 3-7, one each per run): +3 against spades and
+    against clubs.
 - **Upgrade** raises a kit card's rank by +2 (capped at 10), chosen from up to 4 of your
   upgradable kit cards. Replaces the old Heft.
 - **Remove** drops one of up to 4 of your kit cards. A real verb, not a penalty: thinning a

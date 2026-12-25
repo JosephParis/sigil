@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BOONS, getVisibleThemes, SIGIL_TARGET } from '../logic'
+import { BANE_BONUS, BOONS, getVisibleThemes, SIGIL_TARGET } from '../logic'
 import { CardLibraryContent } from './cardLibrary'
 
 // -- Tutorial intro (shown in sanctuary action slot) -------------------
@@ -272,6 +272,15 @@ function RulesContentFull() {
           Sometimes "Bare hands" is the right call even when you could swing. Eat a mid-rank
           monster to keep the weapon's binding clean for the king you can see waiting in the room.
         </p>
+      </RuleSection>
+
+      <RuleSection title="Forged weapons">
+        <p className="text-slate-400 text-[12px] mb-1">The Forge sometimes offers these. A click still fights with the best weapon you can use.</p>
+        <RuleRow term="Bow">Spends an arrow each shot and strikes at bow plus arrow. Never binds. No arrows, no shot.</RuleRow>
+        <RuleRow term="Arrow">Taking one costs nothing and fills your quiver. The shot picks the weakest arrow that costs you no HP, or else your strongest.</RuleRow>
+        <RuleRow term="Axe">You can't fight bare-handed while you hold it, except against armor. <span className="text-rune">Throw</span> it to strike any monster, bound or not. It is then lost.</RuleRow>
+        <RuleRow term="Gravebane">Strikes at +{BANE_BONUS} against spades ♠.</RuleRow>
+        <RuleRow term="Houndsbane">Strikes at +{BANE_BONUS} against clubs ♣.</RuleRow>
       </RuleSection>
 
       <RuleSection title="Win / lose">

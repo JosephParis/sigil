@@ -10,8 +10,8 @@ export {
   WOUND_DAMAGE_THRESHOLD, WOUND_CAP_PER_DESCENT, makeWoundCard,
   INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS, makeInscribedCard, fixInscribedSuit,
   TRAITS, TRAIT_IDS,
-  MAP_PEEK_COUNT,
-  isMonster, isWeapon, isPotion, isTool, isCoin, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, rankLabel, suitColor,
+  MAP_PEEK_COUNT, BOW_ARROW_RANKS, BANE_BONUS,
+  isMonster, isWeapon, isPotion, isTool, isCoin, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, isArrow, isBow, isAxe, rankLabel, suitColor,
 } from './constants'
 
 export { THEMES, getTheme, getVisibleThemes, LONG_NIGHT_FIRST_IDS, LONG_NIGHT_SECOND_IDS } from './themes'
@@ -43,7 +43,7 @@ export {
 
 export {
   TUTORIAL_LESSONS, tutorialAllLessonsDone, canFleeRoom,
-  inflictAffliction, tickAfflictions, applyHeal,
+  inflictAffliction, tickAfflictions, applyHeal, describeWeaponStrength,
 } from './logic/helpers'
 
 export {
@@ -54,7 +54,16 @@ export {
 export {
   playCard,
   playCardBare,
+  playCardThrow,
 } from './logic/combat'
+
+export {
+  isWeaponUsable as isWeaponUsableFor,
+  canThrowAt,
+  canFightBare,
+  previewMonsterDamage,
+  describeDamage,
+} from './logic/damage'
 
 export {
   createRun,
@@ -76,12 +85,8 @@ export {
   rollForgeChoices,
   initForgeBatch,
   dismissMapPeek,
-  isWeaponUsableFor,
-  previewMonsterDamage,
   getActiveThemesForState,
   describeMaxHp,
-  describeWeaponStrength,
-  describeDamage,
   describePotion,
   UPGRADE_BONUS,
   UPGRADE_RANK_CAP,

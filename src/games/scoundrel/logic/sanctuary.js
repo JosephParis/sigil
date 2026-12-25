@@ -1,21 +1,18 @@
 import {
   SUIT_GLYPH, BASE_MAX_HP, isMonster, isWeapon, isPotion, rankLabel,
   HEART, DIAMOND, INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS, makeInscribedCard, makeKitCard,
+  isBow, BOW_ARROW_RANKS,
 } from '../constants'
 import { isEnabled as isFlagEnabled } from '../flags'
 import { BOONS } from '../boons'
-import { getAscensionEffectsForState } from '../ascensions'
-import { BOSSES } from '../bosses'
 import { rngFor } from '../seed'
 import {
   appendLog,
   activeThemes, themeFlagAny,
-  activeBoons, hasBoon, minMaxHpOverride,
-  bonusVsSuitFor,
+  activeBoons, minMaxHpOverride,
   computePotionsPerRoomLimit,
   sumParts, sumBoonField,
 } from './helpers'
-import { isWeaponUsable, pickBestWeaponFor } from './combat'
 
 // -- Sanctuary actions -------------------------------------------------
 
@@ -87,11 +84,13 @@ function sampleN(arr, n, rng) {
 }
 
 // Tool/neutral inscribe frames the kit can still take (monster frames excluded;
-// oncePerRun frames already in the kit excluded).
+// oncePerRun frames already in the kit excluded, and so is a frame whose
+// required partner the kit does not hold).
 function inscribeFramePool(kit) {
   return INSCRIBED_FRAME_IDS.map(id => INSCRIBED_FRAMES[id]).filter(frame => {
     if (isMonster({ suit: frame.suit })) return false
     if (frame.oncePerRun && (kit || []).some(c => c.inscribed === frame.id)) return false
+    if (frame.requires && !(kit || []).some(c => c.inscribed === frame.requires)) return false
     return true
   })
 }
@@ -218,17 +217,20 @@ export function applyForgeEdit(state, cardId) {
       const frame = INSCRIBED_FRAMES[card.inscribed]
       if (frame?.oncePerRun && kit.some(c => c.inscribed === card.inscribed)) return state
     }
+    const added = isBow(card)
+      ? [card, ...BOW_ARROW_RANKS.map(rank => makeInscribedCard('arrow', rank))]
+      : [card]
     next = appendLog(
       {
         ...state,
-        kit: [...kit, card],
+        kit: [...kit, ...added],
         kitEdits: (state.kitEdits || 0) + 1,
         // Held out of any Upgrade later in this same visit. Reset when the
         // forge next opens, so the card is upgradeable from then on.
-        forgeInscribedIds: [...(state.forgeInscribedIds || []), card.id],
+        forgeInscribedIds: [...(state.forgeInscribedIds || []), ...added.map(c => c.id)],
       },
       card.inscribed
-        ? `Added ${INSCRIBED_FRAMES[card.inscribed]?.name || 'a tool'}${card.rank > 0 ? ` (${rankLabel(card.rank)})` : ''} to the kit.`
+        ? `Added ${INSCRIBED_FRAMES[card.inscribed]?.name || 'a tool'}${card.rank > 0 ? ` (${rankLabel(card.rank)})` : ''}${isBow(card) ? ` and ${BOW_ARROW_RANKS.length} arrows` : ''} to the kit.`
         : `Added ${rankLabel(card.rank)}${SUIT_GLYPH[card.suit]} to the kit.`
     )
   } else if (type === 'upgrade') {
@@ -274,36 +276,6 @@ export function dismissMapPeek(state) {
   return { ...state, mapPeek: null }
 }
 
-export function isWeaponUsableFor(state, card) {
-  return isWeaponUsable(state, card)
-}
-
-export function previewMonsterDamage(state, card) {
-  if (!card || !isMonster(card)) {
-    return { weapon: null, bare: { value: 0, parts: [], clamped: false }, faceDown: false }
-  }
-  if (card.faceDown) {
-    return { weapon: null, bare: null, faceDown: true }
-  }
-  // Cursed Idol bypasses combat entirely: no weapon swing, no theme bonus,
-  // no Vanguard/Riposte. The card always inflicts its rank straight.
-  if (card.inscribed === 'cursed_idol') {
-    return {
-      weapon: null,
-      bare: {
-        value: card.rank,
-        parts: [{ label: 'cursed idol', value: card.rank, op: '+' }],
-        clamped: false,
-      },
-      faceDown: false,
-    }
-  }
-  const bare = describeDamage(state, card, null)
-  const chosen = pickBestWeaponFor(state, card)
-  const weapon = chosen ? describeDamage(state, card, chosen.weapon) : null
-  return { weapon, bare, faceDown: false }
-}
-
 // Returns the resolved list of active themes for this descent: the parent
 // for single-theme nights, or the children of a compound theme like
 // The Long Night. UI uses this to display theme expansively.
@@ -340,134 +312,6 @@ export function describeMaxHp(state) {
     })
   }
   return { value: Math.max(0, sumParts(parts)), parts }
-}
-
-// Describe the strength of a specific weapon (or state.weapon by default).
-export function describeWeaponStrength(state, weapon = state.weapon) {
-  if (!weapon) return null
-  const parts = [{ label: 'base', value: weapon.rank, op: '+' }]
-  for (const id of activeBoons(state)) {
-    const bonus = BOONS[id]?.weaponRankBonus || 0
-    if (bonus > 0) parts.push({ label: BOONS[id].name, value: bonus, op: '+' })
-    else if (bonus < 0) parts.push({ label: BOONS[id].name, value: -bonus, op: '-' })
-  }
-  if (hasBoon(state, 'wounded_lion') && state.hp < 10) {
-    parts.push({ label: 'Wounded Lion', value: 2, op: '+' })
-  }
-  if (hasBoon(state, 'berserker') && (state.monstersFoughtThisRoom || 0) > 0) {
-    parts.push({ label: 'Berserker', value: state.monstersFoughtThisRoom, op: '+' })
-  }
-  if ((weapon.strengthBonus || 0) > 0) {
-    parts.push({ label: 'Strength', value: weapon.strengthBonus, op: '+' })
-  }
-  return { value: Math.max(0, sumParts(parts)), parts }
-}
-
-// `weaponUsed` is the actual weapon object (or null for bare-handed).
-export function describeDamage(state, card, weaponUsed) {
-  const parts = []
-  // Devourer's printed rank is 3, but the live rank is 3 + last 3 kills.
-  // Sum the components into a single line so the breakdown is honest.
-  if (card.boss === 'devourer') {
-    const kills = state.lastKilledMonsterRanks || []
-    const live = 3 + kills.reduce((s, r) => s + r, 0)
-    parts.push({ label: 'Devourer (3 + last kills)', value: live, op: '+' })
-  } else {
-    parts.push({ label: 'monster', value: card.rank, op: '+' })
-  }
-
-  const themes = activeThemes(state)
-  for (const t of themes) {
-    const bonus = t.monsterRankBonus || 0
-    if (bonus) parts.push({ label: t.name, value: Math.abs(bonus), op: bonus < 0 ? '-' : '+' })
-    const suitBonus = t.monsterRankBonusBySuit?.[card.suit] || 0
-    if (suitBonus) parts.push({ label: t.name, value: Math.abs(suitBonus), op: suitBonus < 0 ? '-' : '+' })
-  }
-
-  // Ascension face-card bonus (A6): J/Q/K/A monsters hit at +N effective rank.
-  const ascEffects = getAscensionEffectsForState(state)
-  const liveBase = card.boss === 'devourer'
-    ? 3 + (state.lastKilledMonsterRanks || []).reduce((s, r) => s + r, 0)
-    : card.rank
-  if (ascEffects.faceCardRankBonus && liveBase >= 11) {
-    parts.push({
-      label: `Asc ${ascEffects.level}`,
-      value: ascEffects.faceCardRankBonus,
-      op: '+',
-    })
-  }
-
-  // Room-aura bosses (The Warden, etc.) add a flat bonus to every other
-  // monster in their room. Surface them by name so the breakdown reads true.
-  for (const c of state.room || []) {
-    if (!c || c.id === card.id || !c.boss) continue
-    const bonus = BOSSES[c.boss]?.roomMonsterRankBonus || 0
-    if (bonus) parts.push({ label: BOSSES[c.boss].name, value: bonus, op: '+' })
-  }
-
-  // Monster-trait rank bonuses, mirroring effectiveMonsterRank so the preview
-  // matches the hit. Swelling rides on the carrier card's own trait; Vengeful
-  // is a room-wide lingering +1 (per fallen vengeful monster) that touches every
-  // card while it lasts, so it shows on all of them, not just the carrier.
-  if (card.swelling && (state.monstersFoughtThisRoom || 0) > 0) {
-    parts.push({ label: 'Swelling', value: state.monstersFoughtThisRoom, op: '+' })
-  }
-  if ((state.vengefulBonus || 0) > 0) {
-    parts.push({ label: 'Vengeful', value: state.vengefulBonus, op: '+' })
-  }
-
-  if (weaponUsed) {
-    const ws = describeWeaponStrength(state, weaponUsed)
-    if (ws) {
-      // The Hollow One only lets half a weapon's swing land. Show the
-      // halved value so the player sees what they actually subtract.
-      const value = card.boss === 'hollow_one' ? Math.floor(ws.value / 2) : ws.value
-      const label = card.boss === 'hollow_one' ? 'weapon (halved)' : 'weapon'
-      parts.push({ label, value, op: '-' })
-    }
-  } else {
-    for (const id of activeBoons(state)) {
-      const reduction = BOONS[id]?.brawlerReduction || 0
-      if (reduction) {
-        parts.push({ label: BOONS[id].name, value: reduction, op: '-' })
-        break
-      }
-    }
-  }
-
-  if (state.monstersFoughtThisRoom === 0) {
-    for (const id of activeBoons(state)) {
-      const reduction = BOONS[id]?.vanguardReduction || 0
-      if (reduction) {
-        parts.push({ label: BOONS[id].name, value: reduction, op: '-' })
-        break
-      }
-    }
-    if (weaponUsed && hasBoon(state, 'cowards_reward') && (state.cowardsRewardCharge || 0) > 0) {
-      parts.push({ label: "Coward's Reward", value: state.cowardsRewardCharge, op: '-' })
-    }
-  }
-
-  const suitBonus = bonusVsSuitFor(state, card)
-  if (suitBonus) parts.push({ label: suitBonus.name, value: suitBonus.amount, op: '-' })
-
-  if (state.riposteCharge > 0) {
-    parts.push({ label: 'Riposte', value: state.riposteCharge, op: '-' })
-  }
-
-  if (hasBoon(state, 'numb') && (state.numbRemaining || 0) > 0) {
-    const beforeNumb = sumParts(parts)
-    if (beforeNumb > 0) {
-      parts.push({
-        label: 'Numb',
-        value: Math.min(state.numbRemaining, beforeNumb),
-        op: '-',
-      })
-    }
-  }
-
-  const raw = sumParts(parts)
-  return { value: Math.max(0, raw), parts, clamped: raw < 0 }
 }
 
 // Describe what playing this potion now would do. Returns one of:

@@ -127,10 +127,11 @@ function loadSavedGame() {
     if (typeof state.monstersSlain !== 'number') state.monstersSlain = 0
     if (typeof state.biggestKill !== 'number') state.biggestKill = 0
     if (!Array.isArray(state.bossesDefeated)) state.bossesDefeated = []
+    if (!Array.isArray(state.quiver)) state.quiver = []
     // Re-stamp inscribed-card suits from their frames so saves written before a
     // frame's suit changed stay consistent (the per-tool suits collapsed into one
     // TOOL suit). Additive, so no SAVE_VERSION bump needed.
-    for (const field of ['kit', 'deck', 'room', 'discard']) {
+    for (const field of ['kit', 'deck', 'room', 'discard', 'quiver']) {
       if (Array.isArray(state[field])) state[field] = state[field].map(fixInscribedSuit)
     }
     return state

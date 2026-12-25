@@ -1,4 +1,34 @@
-import { isMonster, isWeapon, isPotion, isTool, isWound, isBoss } from '../logic'
+import {
+  isMonster, isWeapon, isPotion, isTool, isWound, isBoss, isBow, isAxe,
+  describeWeaponStrength, rankLabel, INSCRIBED_FRAMES,
+} from '../logic'
+
+// How a weapon in hand reads, for the desktop panel and the phone header. A bow
+// has no binding and no strike of its own, so its second figure is the arrows
+// it has left and its first says what it adds to one.
+export function weaponReadout(game, weapon) {
+  const quiver = game.quiver || []
+  const bow = isBow(weapon)
+  const bound = weapon.lastSlain ? rankLabel(weapon.lastSlain.rank) : null
+  return {
+    name: weapon.inscribed ? INSCRIBED_FRAMES[weapon.inscribed]?.name : null,
+    strike: describeWeaponStrength(game, weapon).value,
+    strikeLabel: bow ? 'Arrow plus' : 'Strikes as',
+    side: bow ? String(quiver.length) : bound || '–',
+    sideLabel: bow ? 'Arrows' : 'Bound to',
+    sideLit: bow ? quiver.length > 0 : !!bound,
+    sideAria: bow ? `${quiver.length} arrows in the quiver` : bound ? `Bound to ${bound}` : 'No binding',
+    note: bow
+      ? (quiver.length ? 'Never binds. Each shot spends an arrow.' : 'No arrows: fights are bare-handed.')
+      : isAxe(weapon) ? 'No bare hands while you hold it. Throw it and it is lost.' : null,
+  }
+}
+
+// The ranks waiting in the quiver, weakest first, or null when it is empty.
+export function quiverRanks(game) {
+  const quiver = game.quiver || []
+  return quiver.length ? quiver.map(a => a.rank).sort((a, b) => a - b).join(', ') : null
+}
 
 // Border color by card type: monsters deep green, weapons cool gray, potions
 // deep purple, wounds dull rust, tools warm gold. Bosses overlap with monsters

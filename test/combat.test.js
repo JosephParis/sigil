@@ -10,9 +10,9 @@
 
 import { describe, it, expect } from 'vitest'
 import {
-  playCard, playCardBare, applyHpLoss, pickBestWeaponFor, isWeaponUsable,
-  checkRefillAndComplete,
+  playCard, playCardBare, applyHpLoss, checkRefillAndComplete,
 } from '../src/games/scoundrel/logic/combat'
+import { pickBestWeaponFor, isWeaponUsable } from '../src/games/scoundrel/logic/damage'
 import { WOUND } from '../src/games/scoundrel/constants'
 import {
   descentState, equipped, club, spade, weaponCard, potionCard, roomOf, seededRng,

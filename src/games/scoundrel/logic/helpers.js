@@ -8,7 +8,7 @@ import {
 import { getActiveThemes } from '../themes'
 import { BOONS } from '../boons'
 import { getAscensionEffectsForState } from '../ascensions'
-import { devourerEffectiveRank, roomBossAuraBonus } from '../bosses'
+import { BOSSES, devourerEffectiveRank } from '../bosses'
 import { AFFLICTIONS, hasAffliction } from '../afflictions'
 
 // -- Log ---------------------------------------------------------------
@@ -90,33 +90,40 @@ export function canFleeRoom(state) {
   return !(state.room || []).some(c => c && c.warded)
 }
 
-export function effectiveMonsterRank(state, card) {
-  const themes = activeThemes(state)
-  let bonus = 0
-  for (const t of themes) {
-    bonus += t.monsterRankBonus || 0
-    bonus += t.monsterRankBonusBySuit?.[card.suit] || 0
+// The rank a monster fights at, itemised as { value, parts }. The fight, the
+// card preview and the log all read this one list, so a bonus added here can
+// never show on one and be missing from another.
+export function describeMonsterRank(state, card) {
+  const devourer = card.boss === 'devourer'
+  const baseRank = devourer ? devourerEffectiveRank(state) : card.rank
+  const parts = [{ label: devourer ? 'Devourer (3 + last kills)' : 'monster', value: baseRank, op: '+' }]
+  const add = (label, bonus) => {
+    if (bonus) parts.push({ label, value: Math.abs(bonus), op: bonus < 0 ? '-' : '+' })
   }
-  // The Devourer overrides its baseline rank with `3 + sum of last 3
-  // killed monster ranks`. Theme bonuses still stack on top.
-  const baseRank = card.boss === 'devourer'
-    ? devourerEffectiveRank(state)
-    : card.rank
+
+  for (const t of activeThemes(state)) {
+    add(t.name, t.monsterRankBonus || 0)
+    add(t.name, t.monsterRankBonusBySuit?.[card.suit] || 0)
+  }
   // Ascension A6: face-card monsters hit at +N effective rank. Driven by
   // the effective base, so a Devourer scaled above 11 also picks it up.
   const asc = getAscensionEffectsForState(state)
-  if (asc.faceCardRankBonus && baseRank >= 11) {
-    bonus += asc.faceCardRankBonus
-  }
+  if (baseRank >= 11) add(`Asc ${asc.level}`, asc.faceCardRankBonus || 0)
   // The Warden (and any future room-aura boss) adds a flat bonus to every
   // other monster sharing its room.
-  bonus += roomBossAuraBonus(state, card)
+  for (const c of state.room || []) {
+    if (c?.boss && c.id !== card.id) add(BOSSES[c.boss]?.name, BOSSES[c.boss]?.roomMonsterRankBonus || 0)
+  }
   // Swelling: each monster already slain this room makes it hit harder.
-  if (card.swelling) bonus += (state.monstersFoughtThisRoom || 0)
+  if (card.swelling) add('Swelling', state.monstersFoughtThisRoom || 0)
   // Vengeful deaths leave a lingering +1 on every monster in the room (set in
   // applyMonsterFight, cleared on each new room by applyRoomEntryEffects).
-  bonus += (state.vengefulBonus || 0)
-  return baseRank + bonus
+  add('Vengeful', state.vengefulBonus || 0)
+  return { value: sumParts(parts), parts }
+}
+
+export function effectiveMonsterRank(state, card) {
+  return describeMonsterRank(state, card).value
 }
 
 // -- Boon helpers ------------------------------------------------------
@@ -183,16 +190,32 @@ export function computePotionsPerRoomLimit(boons) {
   return maxBoonField(boons, 'potionsPerRoom', 1)
 }
 
-export function effectiveWeaponRank(state, weapon) {
-  if (!weapon) return 0
-  const boons = activeBoons(state)
-  let bonus = sumBoonField(boons, 'weaponRankBonus')
-  if (hasBoon(state, 'wounded_lion') && state.hp < 10) bonus += 2
-  if (hasBoon(state, 'berserker')) bonus += (state.monstersFoughtThisRoom || 0)
+// A weapon's rank with every bonus that rides on the player or the weapon
+// itself, itemised. What one target or one arrow adds is not here: that is
+// describeStrike in damage.js.
+export function describeWeaponStrength(state, weapon = state.weapon) {
+  if (!weapon) return null
+  const parts = [{ label: 'base', value: weapon.rank, op: '+' }]
+  for (const id of activeBoons(state)) {
+    const bonus = BOONS[id]?.weaponRankBonus || 0
+    if (bonus) parts.push({ label: BOONS[id].name, value: Math.abs(bonus), op: bonus < 0 ? '-' : '+' })
+  }
+  if (hasBoon(state, 'wounded_lion') && state.hp < 10) {
+    parts.push({ label: 'Wounded Lion', value: 2, op: '+' })
+  }
+  if (hasBoon(state, 'berserker') && (state.monstersFoughtThisRoom || 0) > 0) {
+    parts.push({ label: 'Berserker', value: state.monstersFoughtThisRoom, op: '+' })
+  }
   // Potion of Strength is banked on the weapon itself, so it only lifts the
   // blade that drank it, not every weapon the player picks up afterwards.
-  bonus += weapon.strengthBonus || 0
-  return Math.max(0, weapon.rank + bonus)
+  if ((weapon.strengthBonus || 0) > 0) {
+    parts.push({ label: 'Strength', value: weapon.strengthBonus, op: '+' })
+  }
+  return { value: Math.max(0, sumParts(parts)), parts }
+}
+
+export function effectiveWeaponRank(state, weapon) {
+  return weapon ? describeWeaponStrength(state, weapon).value : 0
 }
 
 export function bonusVsSuitFor(state, card) {

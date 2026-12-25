@@ -13,11 +13,11 @@ import { resetAllFlags } from '../src/games/scoundrel/flags'
 import { buildDescentDeck } from '../src/games/scoundrel/logic/deck'
 import {
   BOSSES, BOSS_IDS, makeBossCard, makeBroodSpawn, isBoss, getBoss,
-  rollBossForDescent, devourerEffectiveRank, roomBossAuraBonus,
+  rollBossForDescent, devourerEffectiveRank,
 } from '../src/games/scoundrel/bosses'
 import { playCard, playCardBare, applyRoomEntryEffects } from '../src/games/scoundrel/logic/combat'
 import { effectiveMonsterRank } from '../src/games/scoundrel/logic/helpers'
-import { describeDamage } from '../src/games/scoundrel/logic/sanctuary'
+import { describeDamage } from '../src/games/scoundrel/logic/damage'
 import { CLUB, SPADE } from '../src/games/scoundrel/constants'
 import {
   descentState, equipped, club, spade, potionCard, roomOf, seededRng,
@@ -197,8 +197,6 @@ describe('The Warden', () => {
   it('lifts every other monster in its room by 3, never itself', () => {
     const warden = boss('warden')
     const s = descentState({ room: roomOf(spade(5), warden, club(7), potionCard(2)) })
-    expect(roomBossAuraBonus(s, s.room[0])).toBe(3)
-    expect(roomBossAuraBonus(s, warden)).toBe(0)
     expect(effectiveMonsterRank(s, s.room[0])).toBe(8)
     expect(effectiveMonsterRank(s, warden)).toBe(13)
   })

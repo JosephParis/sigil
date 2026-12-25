@@ -237,7 +237,8 @@ The player picks a frame and fills in a number. Frames cap the numbers so nothin
 Inscribed cards persist for the run. They show in their own tray on the sanctuary screen so the player remembers what they've authored into their own deck.
 
 *Of these frames, Inscribe still offers Lucky Coin, Honed Edge, Skeleton Key and
-kin as special kit cards. Cursed Idol was dropped — the player builds only tools.*
+kin as special kit cards, and since balance 0.6 the bow, arrows, axe, Gravebane and
+Houndsbane (REWORK.md §5). Cursed Idol was dropped — the player builds only tools.*
 
 ### Why the Forge is gated to three openings per run
 

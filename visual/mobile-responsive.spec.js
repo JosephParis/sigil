@@ -60,7 +60,8 @@ const MID_RUN_SANCTUARY = {
     { id: 'k3', suit: 'D', rank: 4 },
     { id: 'k4', suit: 'H', rank: 6 },
   ],
-  carriedWeapon: { suit: 'D', rank: 7, originalRank: 7 },
+  // No suit: a carried weapon is what endDescentVictory writes, not a card.
+  carriedWeapon: { rank: 7, originalRank: 7 },
   weapon: null,
   deck: [],
   room: [],
@@ -358,6 +359,7 @@ test.describe('Mobile Responsive - Sanctuary View', () => {
     // the carried weapon stay and are sized to match what the descent shows, so
     // neither figure changes size when the player descends.
     await expect(mobileHeader.getByText('HP', { exact: true })).toBeVisible()
+    await expect(mobileHeader.getByText('7♦', { exact: true })).toBeVisible()
     await expect(mobileHeader.getByText(/sigil/i)).toHaveCount(0)
     await expect(sanctuaryKitButton(page)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Boons', exact: true })).toBeVisible()

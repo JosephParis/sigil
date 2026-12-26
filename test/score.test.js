@@ -31,6 +31,20 @@ describe('the four parts', () => {
     expect(vigorPoints(1, 5, 0)).toBe(0)
   })
 
+  it('pays every whole vigor point that 50 x descent x HP / max HP comes to', () => {
+    // 50 x 7 x 14 / 20 is 245 exactly. Worked as 350 x 0.7 it is a hair less.
+    expect(vigorPoints(7, 14, 20)).toBe(245)
+    for (let maxHp = 1; maxHp <= 60; maxHp++) {
+      for (let hp = 1; hp <= maxHp; hp++) {
+        for (let n = 1; n <= 10; n++) {
+          // Whole-number arithmetic, so there is no fraction to lose.
+          const owed = Number(BigInt(50 * n * hp) / BigInt(maxHp))
+          expect(vigorPoints(n, hp, maxHp), `${hp}/${maxHp} HP on descent ${n}`).toBe(owed)
+        }
+      }
+    }
+  })
+
   it('pays the rank of a monster killed for no HP, and nothing for one that cost some', () => {
     const s = scoreFight(clean(opened(), 9), { rank: 14, lost: 1 })
     expect(s.descents[0]).toMatchObject({ mastery: 9, kills: 2, clean: 1 })

@@ -58,7 +58,8 @@ export function scoreFight(score, { rank, lost, copy = false }) {
 }
 
 export function vigorPoints(descent, hp, maxHp) {
-  return maxHp > 0 ? whole(VIGOR_POINTS * descent * Math.min(1, hp / maxHp)) : 0
+  // Divide last: hp / maxHp on its own can round a whole point away.
+  return maxHp > 0 ? whole(VIGOR_POINTS * descent * Math.min(hp, maxHp) / maxHp) : 0
 }
 
 // The descent is cleared: only now do depth and vigor count.

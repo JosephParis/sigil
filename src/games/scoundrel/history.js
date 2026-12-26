@@ -77,8 +77,10 @@ function leaderboardName(handle) {
 }
 
 function finalWeaponOf(state) {
-  // Victory carries the weapon out; death/retire reads the live weapon.
-  const w = state.carriedWeapon || state.weapon
+  // Between descents the weapon is the carried one. Inside a descent it is the
+  // one in hand: carriedWeapon still holds whatever the descent began with.
+  const betweenDescents = state.phase === 'victory' || (state.retired && state.retireContext?.phase === 'sanctuary')
+  const w = betweenDescents ? state.carriedWeapon : state.weapon
   if (!w) return null
   return { rank: w.rank, originalRank: w.originalRank ?? w.rank }
 }

@@ -7,6 +7,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { buildRunRecord, computeLifetimeStats } from '../src/games/scoundrel/history'
+import { createRun, descend, endDescentDeath, retireRun } from '../src/games/scoundrel/logic/lifecycle'
 import { GAME_VERSION, SIGIL_TARGET } from '../src/games/scoundrel/constants'
 import { MAX_HANDLE_LENGTH } from '../src/games/scoundrel/handle'
 
@@ -147,9 +148,28 @@ describe('buildRunRecord outcome', () => {
       weapon: { rank: 5, originalRank: 4, lastSlain: { rank: 3 } },
       carriedWeapon: { rank: 9, originalRank: 8 },
     }
-    expect(buildRunRecord(finished(weapons), null).finalWeapon).toEqual({ rank: 9, originalRank: 8 })
+    const won = buildRunRecord(finished({ ...weapons, phase: 'victory' }), null)
+    expect(won.finalWeapon).toEqual({ rank: 9, originalRank: 8 })
     expect(buildRunRecord(finished({ weapon: weapons.weapon }), null).finalWeapon)
       .toEqual({ rank: 5, originalRank: 4 })
+  })
+
+  // A descent keeps the weapon it was entered with in carriedWeapon until it is
+  // cleared, so a run that ends inside one has both, and only one is in hand.
+  it('names the weapon in hand when a run ends inside a descent, not the one it began with', () => {
+    const entered = { ...createRun(), carriedWeapon: { rank: 9, originalRank: 9 } }
+    const armed = { ...descend(entered), weapon: { rank: 4, originalRank: 4, lastSlain: null } }
+    expect(armed.carriedWeapon).toEqual({ rank: 9, originalRank: 9 })
+    expect(buildRunRecord(endDescentDeath(armed), null).finalWeapon).toEqual({ rank: 4, originalRank: 4 })
+    expect(buildRunRecord(retireRun(armed), null).finalWeapon).toEqual({ rank: 4, originalRank: 4 })
+
+    const emptyHanded = { ...armed, weapon: null }
+    expect(buildRunRecord(endDescentDeath(emptyHanded), null).finalWeapon).toBeNull()
+  })
+
+  it('names the carried weapon when a run is retired from the sanctuary', () => {
+    const resting = { ...createRun(), carriedWeapon: { rank: 9, originalRank: 8 } }
+    expect(buildRunRecord(retireRun(resting), null).finalWeapon).toEqual({ rank: 9, originalRank: 8 })
   })
 
   it('falls back to rank when a weapon has no originalRank', () => {

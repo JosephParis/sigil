@@ -1,6 +1,6 @@
 # Launch-readiness backlog
 
-58 issues, scoped against one milestone: **sending the game to the first batch of
+59 issues, scoped against one milestone: **sending the game to the first batch of
 users.** Issues 01–25 came from a read-only audit of the codebase, API layer, and
 markdown docs; issue 26 surfaced when the full test suite was actually run, and
 issue 28 came from playing it. **Issues 29–36 came from a second full read on
@@ -21,6 +21,7 @@ first time the Daily and the name rules ran against the real database.
 **Issues 47–50 came from Joey playing the installed app (2026-11-29).**
 **Issues 54–58 are Joey's requests of 2026-12-24**: new weapons, a run score, a
 launch push, monetization and a spade icon free of someone else's trademark.
+**Issue 59 was found by the unattended run of 2026-12-26.**
 
 Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 
@@ -35,7 +36,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/lifecycle.test.js` | vitest | 58 pass |
 | `test/dedupeKeys.test.js` | vitest | 40 pass |
 | `test/sanctuary.test.js` | vitest | 40 pass |
-| `test/history.test.js` | vitest | 37 pass |
+| `test/history.test.js` | vitest | 39 pass |
 | `test/deck.test.js` | vitest | 32 pass |
 | `test/themes.test.js` | vitest | 42 pass |
 | `test/handleDenylist.test.js` | vitest | 41 pass |
@@ -93,12 +94,14 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `visual/mobile-touch.spec.js` | dev | 3 pass |
 | `visual/fonts.spec.js` | dev | 5 pass |
 | `test/weapons.test.js` | vitest | 31 pass |
-| `test/score.test.js` | vitest | 19 pass |
+| `test/score.test.js` | vitest | 23 pass |
 | `test/credits.test.js` | vitest | 3 pass |
 | `visual/new-weapons.spec.js` | dev | 8 pass |
 | `visual/score.spec.js` | dev | 7 pass |
 
 **Full suite: 1124 unit + 542 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Unit re-measured 2026-12-26** (self-directed, no issue): 1130 pass, +3 for the
+final weapon a run records and the rounding of vigor.
 **Re-measured 2026-12-25** on issues 54, 55 and 58 (new: `weapons`, `score` and
 `credits` unit files, `new-weapons` and `score` specs), lint and build clean.
 `device-lab`'s other three tests timed out on `page.goto('/lab')`, and do the
@@ -559,6 +562,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [33](33-untested-api-handlers.md) | Five API handlers untested, including the one that can lose a save | testing | L | **done** |
 | [35](35-no-service-worker.md) | No service worker: manifest-only PWA, no offline play | performance | M | declined |
 | [37](37-no-balance-simulator.md) | Nothing can measure the winrate targets the design doc sets | testing | L | declined |
+| [59](59-sealed-heal-preview.md) | A potion promises healing that the Sealed affliction then refuses (experimental Trial only) | bug | S | open |
 
 ### P4 — hygiene and doc accuracy
 
@@ -573,6 +577,8 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [36](36-doc-drift-schema-and-backlog.md) | `schema.sql` miscounts its tables; README lists a done item as open | docs | S | **done** |
 
 ## Pick order
+
+**59 is open and may be taken unattended** (2026-12-26). It is small, and behind an experimental Trial.
 
 **52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is done** (2026-12-14, the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11). Nothing is open. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —

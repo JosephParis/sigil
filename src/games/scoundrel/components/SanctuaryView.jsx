@@ -14,7 +14,7 @@ import { activeChallenge } from '../seed'
 import { LibraryPanel } from './library'
 import { AscensionPickerPanel, AscensionBadge } from './ascensions'
 import { audio } from '../audio'
-import { rankLabel, SUIT_GLYPH } from '../logic'
+import { rankLabel, SUIT_GLYPH, DIAMOND } from '../logic'
 
 export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateSigil = false, onSigilCelebrated, onOpenRules, onPlayDaily, onLeaveDaily, onOpenSeedBoard, onOpenDailyBoard, staleDailyNotice = null, onDismissStaleDaily, user = null }) {
   const isOpeningVisit = game.sigilsEarned === 0
@@ -164,7 +164,7 @@ export function SanctuaryView({ game, setGame, ascensionUnlocked = 0, celebrateS
             <div className="flex flex-col items-center justify-center">
               <span className="text-[9px] uppercase tracking-wider text-slate-500 leading-none mb-1">Weapon</span>
               <span className="font-mono font-bold text-parchment text-4xl leading-none">
-                {rankLabel(game.carriedWeapon.rank)}{SUIT_GLYPH[game.carriedWeapon.suit]}
+                {rankLabel(game.carriedWeapon.rank)}{SUIT_GLYPH[DIAMOND]}
               </span>
             </div>
           )}

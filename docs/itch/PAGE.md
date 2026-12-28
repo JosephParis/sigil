@@ -16,14 +16,15 @@ The uploaded build is the standalone target (`npm run build:itch`): no leaderboa
 | Pricing | No payments |
 | Genre | Card Game |
 | Tags | card-game, roguelike, roguelite, deckbuilding, singleplayer, turn-based, dungeon-crawler, dark-fantasy, solitaire (pick from itch's suggestions) |
-| AI disclosure | Yes: **Code** and **Text & Dialog** |
+| AI disclosure | Yes: **Code**, **Graphics** and **Text & Dialog** |
 | Embed | 1280 x 900, fullscreen button on, mobile friendly on, auto-start off |
 | Community | Comments on |
 | Visibility | Public already |
 
 AI disclosure: itch's staff say code from a language model counts, and the quality guidelines ask projects to tag it
 (https://itch.io/t/4309690/generative-ai-disclosure-tagging and https://itch.io/docs/creators/quality-guidelines, read 2026-12-25).
-Graphics and Sound are left unticked: icons, music and bells are by people; cover and screenshots are the game's own art.
+Graphics is ticked because the spade skulls and the low and high stages of the other suits were drawn with an AI assistant.
+Sound is left unticked: the music and bells are by people.
 
 ## Images (upload in this order)
 `cover.png` (630x500) is the cover. Screenshots: `gameplay.gif`, `01-bow.png`, `02-forge.png`, `03-axe.png`,
@@ -52,5 +53,5 @@ Earn ten sigils to escape. There is a short guided tutorial. Plays in the browse
 This itch copy has no online leaderboards. High-score boards and the board for the Daily dungeon are at https://sigildeck.com/?utm_source=itch&utm_medium=referral&utm_campaign=launch06
 
 Made with a lot of help from an AI coding assistant.
-Music by Kevin MacLeod (incompetech.com), CC BY 3.0. Bells are public domain. Card icons by Lorc, Delapouite and Sbed (game-icons.net), CC BY 3.0.
+Music by Kevin MacLeod (incompetech.com), CC BY 3.0. Bells are public domain. Card icons by Lorc, Delapouite and Sbed (game-icons.net), CC BY 3.0, some modified. Skulls drawn for Sigil.
 ```

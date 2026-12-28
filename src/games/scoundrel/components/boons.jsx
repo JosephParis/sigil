@@ -367,7 +367,7 @@ function PeekCard({ card, index }) {
           {rankLabel(card.rank)}{SUIT_GLYPH[card.suit]}
         </div>
         <div className="flex-1 min-h-0 flex items-center justify-center py-1">
-          <SuitIcon suit={card.suit} inscribed={card.inscribed} boss={card.boss} className={`w-[60%] h-auto ${suitIconTone(card)}`} />
+          <SuitIcon suit={card.suit} rank={card.rank} inscribed={card.inscribed} boss={card.boss} className={`w-[60%] h-auto ${suitIconTone(card)}`} />
         </div>
       </div>
     </div>

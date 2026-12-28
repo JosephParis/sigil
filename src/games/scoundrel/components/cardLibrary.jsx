@@ -198,7 +198,7 @@ function PreviewCard({ card }) {
         <TraitIcon trait={traitLabel} className="absolute top-2 right-2 w-3.5 h-3.5 text-red-800" />
       )}
       <div className="flex-1 min-h-0 flex items-center justify-center">
-        <SuitIcon suit={card.suit} inscribed={card.inscribed} boss={card.boss} className={`w-[68%] h-auto ${suitIconTone(card)}`} />
+        <SuitIcon suit={card.suit} rank={card.rank} inscribed={card.inscribed} boss={card.boss} className={`w-[68%] h-auto ${suitIconTone(card)}`} />
       </div>
     </div>
   )

@@ -1,25 +1,84 @@
 /* eslint-disable react-refresh/only-export-components */
 import { HEART, SPADE, CLUB, DIAMOND, WOUND } from '../logic'
-import { cardBorderTone, suitIconTone } from '../utils/cardHelpers'
+import { useId } from 'react'
+import { cardBorderTone, suitIconTone, suitStage } from '../utils/cardHelpers'
 
 export { cardBorderTone, suitIconTone }
 
 // SVG paths from game-icons.net (CC-BY 3.0). The Credits modal names every
 // author used in this file; keep it in step when adding an icon.
-// One silhouette per suit so the room reads at a glance.
-//   ♠ grim-reaper (Lorc):        a robed reaper
+// One silhouette per suit so the room reads at a glance. These are the middle
+// of three stages; SUIT_STAGES below has the low and high ranks.
+//   ♠ skull (drawn for Sigil):   the risen dead
 //   ♣ animal-skull (Lorc):       beast
 //   ♦ broadsword (Lorc):         weapon
 //   ♥ potion-ball (Lorc):        potion vial
 // Boss faces (also Lorc, CC-BY 3.0) live in BOSS_ICON_PATHS below.
 const SUIT_ICON_PATHS = {
-  [SPADE]: 'M246.53 21.03c-62.334.34-123.514 15.678-165 39.44l-6.155 2.06c19.528 58.267 48.163 98.687 80.938 132.376l-1.72 67.47 64.5 30.437c-19 58.985-34.515 128.892-50.405 197.656h191.125c-10.308-47.13-20.516-94.494-32.157-138.72 23.774 28.113 46.51 61.63 67.063 104.313l16.842-8.094c-22.568-46.87-47.938-83.34-74.312-113.626l31.125-24.28-47.47-104.377 48.22-33.75c-18.963-35.457-37.446-71.306-72.28-92.656-32.51 19.993-52 56.712-72.22 92.5l-29.22 34.69c-28.89-25.67-54.975-53.34-76.093-90.532C192.195 60.42 315.858 47.172 419.656 72.56 373.43 35.602 309.392 20.69 246.53 21.032z',
+  [SPADE]: 'M256 44C138 44 66 122 66 216 66 270 90 308 128 326V372L158 404 180 372 206 404 230 372 256 404 282 372 306 404 332 372 354 404 384 372V326C422 308 446 270 446 216 446 122 374 44 256 44ZM116 190 226 222C222 268 190 284 160 274 130 264 114 232 116 190ZM396 190 286 222C290 268 322 284 352 274 382 264 398 232 396 190ZM256 268 230 318H282ZM128 408 158 440 180 410 206 440 230 410 256 440 282 410 306 440 332 410 354 440 384 408 366 492H146Z',
   [CLUB]: 'M179.3 38.94C154.7 77.7 142.7 139.7 168.4 185.9l-16.3 9.2c-6.7-11.9-11.2-24.4-13.9-37.2-34.5-6.3-69.42-7.5-104.98-2.1 34.07 10.1 52.77 23.7 76.68 46.7-26.82 9.7-60.25 30.2-92.93 70.2 35.47-8.8 64.83-11.5 89.43-6.3-36.94 22.5-64.06 56.1-88.34 114.1 35.9-17.2 64.89-18.8 102.94-18.8-23.07 32.7-35.27 77.2-36.31 112.8 24.51-26 57.61-60.2 87.21-79 3 29.9 15 58.3 35.9 85.3-.2-43.9 10.3-88.3 31.6-133.4-18.8 9-32.4 18.1-49.9 29.3 6.2-27.9 12.4-55.8 18.7-83.7-23.3 2.4-39 10-60.5 18.5 16.3-33.1 32.7-66.1 49.1-99.2l16.8 8.3-28.4 57.4c18.4-4.4 28.7-4.1 45.7-1.3-4.5 20.4-9 40.7-13.6 61 65.3-36.2 148.3-45.9 226.7-50 7.6-12.9 13.8-24.2 18.8-34.8l-6.3-24.4-24.4 30.8-7.8-27.5-22.5 29.2-7.5-26.1-23.9 31.5-7.7-28.2-23.8 31.4 1.2-41.1 22.6-42.7 7.6 28.3 23.9-31.5 7.6 28.2 23.5-30 6.5 26.9 24.5-30.8 7.8 27.5 24.6-32c2.3-10.8 4.6-22.4 7.4-35.7-55.5-3.7-106.3 4.8-154 9.8-38-20.8-80.8-26.8-121.9-18.5-13.6-29.69-27.2-59.38-40.9-89.06zM325.5 158.3c-4.5 14.2-13 18.3-24.7 20.6-16.1-4.4-28.3-15.5-34.4-30.2 20.4-3.8 42.4 3.4 59.1 9.6z',
   [DIAMOND]: 'm491.844 22.533-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996a52.936 52.936 0 0 0-16.027-2.477c-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237a545.915 545.915 0 0 1-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827a548.134 548.134 0 0 1-12.792-20.068L72.093 258.68l58.314 58.314a52.94 52.94 0 0 0-2.49 16.063 52.86 52.86 0 0 0 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16a52.885 52.885 0 0 0 21.498 4.562 52.94 52.94 0 0 0 16.063-2.49l58.363 58.363L296.5 401.48a548.745 548.745 0 0 1-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44a550.258 550.258 0 0 1-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L476.98 105.95l14.864-83.417zm-66.227 53.012 13.215 13.215-191.684 191.68-13.214-13.213L425.617 75.545zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666z',
   [HEART]: 'M94.055 21.9 18.998 96.96l42.727 23.6-26.98 26.952L142.35 212.39c-40.443 70.148-30.72 161.07 29.2 220.958 71.605 71.606 187.737 71.587 259.356 0 71.62-71.587 71.642-187.654.037-259.22-59.915-59.878-150.896-69.57-221.084-29.177L144.95 37.415l-8.44 8.432-18.588 18.57L94.055 21.9zm47.224 45.598 62.337 103.275 8.098-5.248c44.21-28.663 99.014-34.044 147.166-16.078-1.16-.026-2.328-.04-3.503-.04-38.988 0-70.594 14.807-70.594 33.073 0 18.27 31.606 33.075 70.594 33.075 31.53 0 58.225-9.684 67.287-23.05 15.942 17.34 27.492 37.224 34.65 58.253-7.76-3.387-18.28-6.706-30.902-9.563-31.383-7.1-75.547-11.615-124.305-11.615-48.757 0-92.92 4.514-124.304 11.615-13.71 3.102-24.997 6.75-32.893 10.438a163.85 163.85 0 0 1 18.018-37.383l5.263-8.104-103.33-62.3 13.894-13.88 46.937 25.923 27.914-27.915-26.18-46.635 13.855-13.842zm-1.087 201.287c.482.28.982.56 1.506.84 7.89 4.22 20.41 8.487 36.103 12.037 31.383 7.1 75.547 11.615 124.304 11.615 48.758 0 92.922-4.514 124.305-11.615 15.687-3.55 28.203-7.813 36.094-12.033a164.248 164.248 0 0 1 2.746 17.643c-9.432 4.277-21.204 7.893-35.074 11.032-33.205 7.513-78.27 12.037-128.07 12.037-49.802 0-94.866-4.524-128.07-12.037-14.67-3.32-27-7.17-36.69-11.776a164.503 164.503 0 0 1 2.845-17.745z',
   // Simple ragged X for wounds, kept lo-fi to read as "scar" rather than a
   // proper sigil. Drawn as two thick crossed strokes in path commands.
   [WOUND]: 'M120 100 L412 392 M412 100 L120 392',
+}
+
+// The low and high stages of each suit. A card's art grows with its rank: each
+// stage is larger and keeps the parts of the one before. Adapted from the Lorc
+// icons above (CC-BY 3.0), except the skulls, which were drawn for Sigil.
+// `fit` centres the drawing in the 512 box; a high stage spills a little past it.
+const LOW_SKULL = 'M256 44C138 44 66 122 66 216 66 270 90 308 128 326V396C128 410 136 418 150 418H362C376 418 384 410 384 396V326C422 308 446 270 446 216 446 122 374 44 256 44ZM222 226a44 44 0 1 0-88 0 44 44 0 1 0 88 0ZM378 226a44 44 0 1 0-88 0 44 44 0 1 0 88 0ZM256 268 230 318H282ZM178 350H210V386H178ZM218 350H250V386H218ZM258 350H290V386H258ZM298 350H330V386H298Z'
+const SKULL_HORNS = 'M70 176C6 160-44 96-34-6 0 58 62 78 134 74L170 110 110 200ZM442 176C506 160 556 96 546-6 512 58 450 78 378 74L342 110 402 200Z'
+const PUP = 'M179 45C150 82 144 140 164 184 126 194 98 218 84 258 112 250 132 252 144 262 112 288 96 322 92 366 122 344 152 336 180 344 178 376 186 404 206 430 206 392 210 360 217 337C282 301 365 291 444 287L463 246 340 254 340 226 366 219 378 246 394 211 436 199 446 224 460 192 489 180 495 137C440 133 390 141 342 146C303 127 262 122 220 128ZM325 158C320 172 312 176 300 179 284 174 272 163 266 149 286 145 308 152 325 158Z'
+const OUTER_MANE = 'M150 200C110 130 60 90 -20 78 10 104 24 128 30 156 0 160 -40 190 -62 232-30 224-10 226 6 232-30 270-60 330-60 400-36 372-16 358 6 352-6 410 0 470 34 524 40 480 54 450 76 430 84 480 120 530 176 548 160 510 160 470 170 440 200 470 240 490 280 490 240 460 230 400 240 350ZM205 128C190 60 130 10 40 14 90 34 120 70 128 118 140 150 170 160 205 128ZM262 122C262 60 214-10 130-38 160 0 190 60 214 124Z'
+const DAGGER_BLADE = 'M185.5 263.7 297.3 152.0 386.4 127.9 362.3 217.0 250.6 328.8ZM232.2 270.8 243.5 282.1 331.9 193.7 320.6 182.4Z'
+const DAGGER_HILT = 'M138.9 228.3 286.0 375.4 257.7 403.7 110.6 256.6ZM154.9 317.4a42 42 0 1 1 84 0 42 42 0 1 1-84 0ZM167.9 319.6 194.7 346.4 126.9 414.3 100.0 387.4ZM121.9 392.4 121.9 440.5 73.8 440.5 73.8 392.4Z'
+const GREATSWORD = 'M517.9 -3.6 359.5 44.5L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996-5.065-1.606-10.448-2.477-16.027-2.477-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237c-4.515-5.772-8.907-11.645-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827c-4.403-6.59-8.67-13.278-12.792-20.068l-40.802 40.803 58.314 58.314c-1.613 5.075-2.49 10.47-2.49 16.063 0 7.666 1.65 14.96 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16c6.586 2.922 13.858 4.562 21.498 4.562 5.593 0 10.988-.877 16.063-2.49l58.363 58.363L296.5 401.48c-6.797-4.127-13.486-8.395-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44c-5.962-4.29-11.835-8.683-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L469.8 154.8ZM252.0 248.1 266.2 262.3 421.7 106.7 407.6 92.6ZM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666zM162 333a19 19 0 1 0 38 0 19 19 0 1 0-38 0Z'
+const BUBBLES = 'M360 56a30 30 0 1 0 60 0 30 30 0 1 0-60 0ZM294 34a18 18 0 1 0 36 0 18 18 0 1 0-36 0ZM444 122a18 18 0 1 0 36 0 18 18 0 1 0-36 0Z'
+
+// The outer mane sits behind the wolf, cut back so a line of card shows between.
+function DireWolf() {
+  const id = useId()
+  const wolf = SUIT_ICON_PATHS[CLUB]
+  return (
+    <>
+      <mask id={id} maskUnits="userSpaceOnUse" x="-100" y="-100" width="712" height="712">
+        <path fill="#fff" d="M-100-100H612V612H-100Z" />
+        <path fill="#000" stroke="#000" strokeWidth="24" strokeLinejoin="round" d={wolf} />
+      </mask>
+      <path mask={`url(#${id})`} d={OUTER_MANE} />
+      <path d={wolf} />
+    </>
+  )
+}
+
+const fit = (scale, cx, cy) => `translate(${256 - scale * cx} ${256 - scale * cy}) scale(${scale})`
+const SUIT_STAGES = {
+  [SPADE]: {
+    1: { at: fit(0.86, 256, 231), art: <path fillRule="evenodd" d={LOW_SKULL} /> },
+    3: { at: fit(0.97, 256, 243), art: <><path d={SKULL_HORNS} /><path fillRule="evenodd" d={SUIT_ICON_PATHS[SPADE]} /></> },
+  },
+  [CLUB]: {
+    1: { at: fit(1, 289, 237), art: <path fillRule="evenodd" d={PUP} /> },
+    3: { at: fit(0.97, 217, 255), art: <DireWolf /> },
+  },
+  [DIAMOND]: {
+    1: { at: fit(1, 230, 284), art: <><path fillRule="evenodd" d={DAGGER_BLADE} /><path d={DAGGER_HILT} /></> },
+    3: { at: fit(1.15, 269, 244), art: <path fillRule="evenodd" d={GREATSWORD} /> },
+  },
+  [HEART]: {
+    1: {
+      at: fit(0.82, 248, 246),
+      art: (
+        <>
+          <path fill="none" stroke="currentColor" strokeWidth="27" d="M137 46 204 163A171 171 0 1 1 160 211L42 141" />
+          <path d="M94 22 19 97 125 156 153 128ZM178 380C220 398 262 366 306 380 350 394 390 372 424 380A146 146 0 0 1 178 380Z" />
+        </>
+      ),
+    },
+    3: { at: fit(1.2, 252, 251), art: <path d={SUIT_ICON_PATHS[HEART] + BUBBLES} /> },
+  },
 }
 
 // Wounds use a stroked path instead of a filled silhouette; render them
@@ -49,7 +108,7 @@ function WoundIcon({ className }) {
 //   torch              → torch (Delapouite); a lit torch on a handle
 //   whetstone          → hand-made: a knife resting on a flat sharpening stone
 // wildedge, brittle_fang, panacea, and draught_of_vigor are real game-icons
-// silhouettes (Lorc/Delapouite, CC-BY 3.0). Only vampiric_edge is hand-authored
+// silhouettes (Lorc/Delapouite, CC-BY 3.0). Only vampiric_edge is modified
 // (the ♦ broadsword path with blood drops appended); before it, Vampiric Edge
 // fell back to the plain ♦ suit icon and looked like a normal weapon.
 //   vampiric_edge      → the ♦ broadsword with blood drops running off the blade
@@ -176,7 +235,9 @@ export function AfflictionIcon({ id, className }) {
   )
 }
 
-export function SuitIcon({ suit, inscribed, boss, className }) {
+// `rank` picks the stage of a plain card. Leave it out when the player cannot
+// read the rank, or the art would give it away.
+export function SuitIcon({ suit, rank, inscribed, boss, className }) {
   if (boss && BOSS_ICON_PATHS[boss]) {
     return <FilledIcon d={BOSS_ICON_PATHS[boss]} className={className} />
   }
@@ -190,9 +251,11 @@ export function SuitIcon({ suit, inscribed, boss, className }) {
   if (!d) return null
   // Hearts (potion-ball) mirrored so the flask reads better next to the rank.
   const flip = suit === HEART ? '-scale-x-100' : ''
+  const stage = inscribed ? 2 : suitStage(suit, rank)
+  const drawn = SUIT_STAGES[suit]?.[stage]
   return (
-    <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" className={`${className} ${flip}`} aria-hidden="true">
-      <path fill="currentColor" d={d} />
+    <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" className={`${className} ${flip} overflow-visible`} data-stage={stage} aria-hidden="true">
+      {drawn ? <g fill="currentColor" transform={drawn.at}>{drawn.art}</g> : <path fill="currentColor" fillRule={suit === SPADE ? 'evenodd' : undefined} d={d} />}
     </svg>
   )
 }

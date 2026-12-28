@@ -101,7 +101,7 @@ function ClassicFace({ f }) {
       {/* max-h-full so the art letterboxes instead of spilling when the face
           gives up its lower strip to the bare-hands reserve. */}
       <div className="flex-1 min-h-0 flex items-center justify-center py-1">
-        <SuitIcon suit={card.suit} inscribed={card.inscribed} boss={card.boss} className={`w-[62%] h-auto max-h-full ${suitIconTone(card)}`} />
+        <SuitIcon suit={card.suit} rank={obscured ? undefined : shownRank} inscribed={card.inscribed} boss={card.boss} className={`w-[62%] h-auto max-h-full ${suitIconTone(card)}`} />
       </div>
       {(f.boss ? f.bossDef : f.inscribed ? f.frame : null) && (
         <div className="-mt-2 text-center text-[12px] uppercase tracking-[0.12em] font-semibold leading-tight px-1 truncate text-stone-900">
@@ -145,7 +145,7 @@ function ModernFace({ f }) {
       {/* Art sits below the rank glyph, sized to read as the centerpiece while
           still leaving the lower half for the rules text. */}
       <div className={`${artBox} flex items-center justify-center`}>
-        <SuitIcon suit={card.suit} inscribed={card.inscribed} boss={card.boss} className={`${artWidth} h-auto ${suitIconTone(card)}`} />
+        <SuitIcon suit={card.suit} rank={obscured ? undefined : shownRank} inscribed={card.inscribed} boss={card.boss} className={`${artWidth} h-auto ${suitIconTone(card)}`} />
       </div>
       {name && (
         <div className="text-center text-[12px] uppercase tracking-[0.1em] font-semibold leading-tight px-1 text-stone-900">

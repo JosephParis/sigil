@@ -172,8 +172,11 @@ ARTWORK — Creative Commons Attribution 3.0 (CC BY 3.0)
     CC BY 3.0 third-party work regardless of the license on the code around it.
     Attribution as shipped is in the game's Credits screen. Keep it.
 
-    One icon, `vampiric_edge`, is hand-authored for this project and is covered
-    by the PolyForm grant rather than by CC BY.
+    Some are modified: `vampiric_edge` and the low and high stages of clubs,
+    diamonds and hearts are adapted from Lorc's icons, and stay CC BY 3.0.
+
+    The spade skulls and the whetstone were drawn for this project and are
+    covered by the PolyForm grant rather than by CC BY.
 
 MUSIC — Creative Commons Attribution 3.0 (CC BY 3.0)
     The two looping tracks in `public/audio/music/` are by Kevin MacLeod

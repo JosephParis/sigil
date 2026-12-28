@@ -23,7 +23,7 @@ describe('icon credits', () => {
       expect(ICONS, `${author} in SuitIcon.jsx`).toContain(author)
       expect(CREDITS, `${author} in Credits`).toContain(author)
     }
-    expect(CREDITS).toContain('CC-BY 3.0')
+    expect(CREDITS).toMatch(/CC-BY 3\.0, some modified/)
   })
 
   it('and the sound authors whose licences ask for it', () => {

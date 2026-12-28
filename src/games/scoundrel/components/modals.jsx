@@ -389,7 +389,7 @@ export function CreditsModal({ open, onClose }) {
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
             Card icons by Lorc, Delapouite and Sbed (
-            <span className="text-slate-300">game-icons.net</span>), CC-BY 3.0
+            <span className="text-slate-300">game-icons.net</span>), CC-BY 3.0, some modified. Skulls drawn for Sigil.
           </p>
         </section>
         <section className="mt-6 pt-4 border-t border-stone-800">
@@ -398,7 +398,7 @@ export function CreditsModal({ open, onClose }) {
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
             Music by Kevin MacLeod (
-            <span className="text-slate-300">incompetech.com</span>), CC-BY 3.0
+            <span className="text-slate-300">incompetech.com</span>), CC-BY 3.0, some modified. Skulls drawn for Sigil.
           </p>
         </section>
         <section className="mt-6 pt-4 border-t border-stone-800">

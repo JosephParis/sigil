@@ -595,7 +595,7 @@ function IntroCard({ card, delay, removed }) {
           {rankLabel(card.rank)}{SUIT_GLYPH[card.suit]}
         </div>
         <div className="flex-1 min-h-0 flex items-center justify-center">
-          <SuitIcon suit={card.suit} boss={card.boss} className={`w-[60%] h-auto ${suitIconTone(card)}`} />
+          <SuitIcon suit={card.suit} rank={card.rank} boss={card.boss} className={`w-[60%] h-auto ${suitIconTone(card)}`} />
         </div>
       </div>
       {removed && (

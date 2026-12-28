@@ -16,7 +16,7 @@ const icon = key => {
 const font = (await readFile(new URL('../src/fonts/Cinzel-700-latin.woff2', import.meta.url))).toString('base64')
 const GREEN = '#0b5d34', RED = '#a3161b', INK = '#1c1713'
 const card = (d, color, w, x, y, rot, z) => `<div class="card" style="width:${w}px;height:${w * 1.42}px;left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${rot}deg);z-index:${z}">
-  <svg viewBox="0 0 512 512" style="width:80%"><path fill="${color}" d="${d}"/></svg></div>`
+  <svg viewBox="0 0 512 512" style="width:80%"><path fill="${color}" fill-rule="${d === icon('[SPADE]') ? 'evenodd' : 'nonzero'}" d="${d}"/></svg></div>`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 630, height: 500 } })

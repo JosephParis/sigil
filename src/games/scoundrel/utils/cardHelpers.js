@@ -56,3 +56,12 @@ export function suitIconTone(card) {
   if (isWound(card)) return 'text-red-900'
   return 'text-stone-700'
 }
+
+// Which of a suit's three drawings a plain card wears. Monsters run 2 to A.
+// Kit cards stop at 10 (UPGRADE_RANK_CAP), so theirs split sooner or the last
+// drawing would never be seen. No rank means it is hidden: the middle drawing.
+export function suitStage(suit, rank) {
+  if (rank == null) return 2
+  const [low, mid] = isMonster({ suit }) ? [5, 10] : [4, 7]
+  return rank <= low ? 1 : rank <= mid ? 2 : 3
+}

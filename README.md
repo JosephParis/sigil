@@ -252,7 +252,7 @@ contribution would make the project unsellable without tracking down its author.
 
 **The bundled assets are third-party works under their own terms**, and some are
 embedded *inside* source files: the game-icons.net artwork by Lorc,
-Delapouite and Sbed is SVG path data living in `SuitIcon.jsx`, under CC BY 3.0. The music
+Delapouite and Sbed, some of it modified, is SVG path data living in `SuitIcon.jsx`, under CC BY 3.0. The music
 is Kevin MacLeod under CC BY 3.0, and the combat sounds are CC BY-SA 3.0. All
 require attribution to be kept. See [`LICENSE`](LICENSE) and
 [`public/audio/music/CREDITS.md`](public/audio/music/CREDITS.md) before reusing

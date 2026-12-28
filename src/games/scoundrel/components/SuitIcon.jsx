@@ -108,7 +108,7 @@ function WoundIcon({ className }) {
 //   torch              → torch (Delapouite); a lit torch on a handle
 //   whetstone          → hand-made: a knife resting on a flat sharpening stone
 // wildedge, brittle_fang, panacea, and draught_of_vigor are real game-icons
-// silhouettes (Lorc/Delapouite, CC-BY 3.0). Only vampiric_edge is hand-authored
+// silhouettes (Lorc/Delapouite, CC-BY 3.0). Only vampiric_edge is modified
 // (the ♦ broadsword path with blood drops appended); before it, Vampiric Edge
 // fell back to the plain ♦ suit icon and looked like a normal weapon.
 //   vampiric_edge      → the ♦ broadsword with blood drops running off the blade

@@ -91,15 +91,16 @@ export function totalScore(descents, ascension = 0) {
 // reads the same whatever language the sharer's browser is in.
 export const points = n => (n || 0).toLocaleString('en-US')
 
-// What a score earns the player to be called. The floors are simulated
-// percentiles; docs/issues/55-run-score.md has the table they came from.
+// What a score earns the player to be called. The first rank runs to 3,000 and
+// each one after is 2,000 wide, a spacing Joey chose; docs/issues/55-run-score.md
+// has how often simulated runs reach each.
 export const SCORE_RANKS = [
   { min: 0, name: 'Wanderer' },
-  { min: 150, name: 'Delver' },
-  { min: 950, name: 'Pathfinder' },
-  { min: 3000, name: 'Runebearer' },
-  { min: 7500, name: 'Sigilwright' },
-  { min: 10000, name: 'Unbroken' },
+  { min: 3000, name: 'Delver' },
+  { min: 5000, name: 'Pathfinder' },
+  { min: 7000, name: 'Runebearer' },
+  { min: 9000, name: 'Oathkeeper' },
+  { min: 11000, name: 'Unbroken' },
 ]
 
 export const rankFor = total => SCORE_RANKS.findLast(r => total >= r.min) || SCORE_RANKS[0]

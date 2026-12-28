@@ -37,7 +37,7 @@ Time is only a tie-break.
 
 - Live score and streak in the descent; a small burst on a clean kill.
 - The end screen shows the four parts, the personal best, and a named rank set
-  from simulated percentiles.
+  at evenly spaced scores.
 - The main board ranks by score, one best run per player, deaths included.
   Fastest victory stays as a second tab. Daily and seed boards rank by score.
 - Share text carries the score.
@@ -76,16 +76,17 @@ weight was changed from the table above.
 policy, and dividing by kills takes length out. Among the 1,924 careful wins,
 all ten descents long, mastery and streak still run from 941 (p10) to 2,232 (p90).
 
-**Named ranks**, with the share of each policy's runs that reach them:
+**Named ranks**, with the share of each policy's runs that reach them (evenly
+spaced and Sigilwright renamed on 2026-12-28, at Joey's request):
 
 | Rank | From | greedy | careful |
 |---|---|---|---|
 | Wanderer | 0 | 100% | 100% |
-| Delver | 150 | 3.8% | 100% |
-| Pathfinder | 950 | 0% | 75% |
-| Runebearer | 3,000 | 0% | 65% |
-| Sigilwright | 7,500 | 0% | 50% |
-| Unbroken | 10,000 | 0% | 10% |
+| Delver | 3,000 | 0% | 65% |
+| Pathfinder | 5,000 | 0% | 58% |
+| Runebearer | 7,000 | 0% | 52% |
+| Oathkeeper | 9,000 | 0% | 40% |
+| Unbroken | 11,000 | 0% | 0.5% |
 
 ## Decided while building
 

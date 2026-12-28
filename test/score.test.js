@@ -181,6 +181,8 @@ describe('ranks and the personal best', () => {
     const mins = SCORE_RANKS.map(r => r.min)
     expect(mins).toEqual([...mins].sort((a, b) => a - b))
     for (const r of SCORE_RANKS) expect(rankFor(r.min)).toBe(r)
+    expect(mins).toEqual([0, 3000, 5000, 7000, 9000, 11000])
+    expect([2999, 3000, 10999, 11000].map(n => rankFor(n).name)).toEqual(['Wanderer', 'Delver', 'Oathkeeper', 'Unbroken'])
     expect(points(12345)).toBe('12,345')
   })
 

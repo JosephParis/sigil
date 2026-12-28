@@ -3,6 +3,7 @@ import {
   HEART, DIAMOND, INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS, makeInscribedCard, makeKitCard,
   isBow, BOW_ARROW_RANKS,
 } from '../constants'
+import { hasAffliction } from '../afflictions'
 import { isEnabled as isFlagEnabled } from '../flags'
 import { BOONS } from '../boons'
 import { rngFor } from '../seed'
@@ -322,10 +323,15 @@ export function describeMaxHp(state) {
 export function describePotion(state, card) {
   if (!card) return null
 
+  // Sealed refuses every heal (see applyHeal), so a healing card promises 0.
+  const sealed = hasAffliction(state, 'sealed')
+  const sealedHeal = { mode: 'heal', value: 0, parts: [] }
+
   // Lucky Coin heals its rank but is not a potion (it's a TOOL): it never touches
   // the per-room limit, so it always shows its heal, untouched by the potion
   // boons/themes. Keyed by id so saves carrying the old HEART suit still read it.
   if (card.inscribed === 'lucky_coin') {
+    if (sealed) return sealedHeal
     const value = Math.max(0, Math.min(state.maxHp, state.hp + card.rank) - state.hp)
     return { mode: 'heal', value, parts: [] }
   }
@@ -353,6 +359,8 @@ export function describePotion(state, card) {
     if (!state.weapon) return { mode: 'skip', note: 'No weapon to whet' }
     return { mode: 'strength', value: card.rank, parts: [{ label: 'strength', value: card.rank, op: '+' }] }
   }
+  // Everything below heals; Potion of Strength above does not, so Sealed spares it.
+  if (sealed) return sealedHeal
   if (card.inscribed === 'panacea') {
     return { mode: 'heal', value: Math.max(0, state.maxHp - state.hp), parts: [] }
   }

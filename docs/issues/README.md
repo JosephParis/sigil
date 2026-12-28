@@ -96,10 +96,12 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/weapons.test.js` | vitest | 31 pass |
 | `test/score.test.js` | vitest | 23 pass |
 | `test/credits.test.js` | vitest | 3 pass |
+| `test/potionPreview.test.js` | vitest | 13 pass |
 | `visual/new-weapons.spec.js` | dev | 8 pass |
 | `visual/score.spec.js` | dev | 7 pass |
 
-**Full suite: 1124 unit + 542 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Full suite: 1143 unit + 542 e2e, 1 skipped (`card-library`, parked by issue 12's decision).**
+**Unit re-measured 2026-12-28** on issue 59 (+13 in the new `potionPreview`).
 **Unit re-measured 2026-12-26** (self-directed, no issue): 1130 pass, +3 for the
 final weapon a run records and the rounding of vigor.
 **Re-measured 2026-12-25** on issues 54, 55 and 58 (new: `weapons`, `score` and
@@ -290,6 +292,7 @@ one source, `logic/damage.js`, and `npm run sim` measures what a card is worth).
 rank by it, and the server works the total out from its parts).
 **58** (a new spade icon, and a credit for every icon author; the store
 screenshots are retaken with 56).
+**59** (a healing card previews 0 while Sealed, which is what it restores).
 
 **All P0 blockers are closed.** Live at **https://sigildeck.com** since
 2026-08-06, with the privacy mailbox, auth and DNS all verified against the
@@ -562,7 +565,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [33](33-untested-api-handlers.md) | Five API handlers untested, including the one that can lose a save | testing | L | **done** |
 | [35](35-no-service-worker.md) | No service worker: manifest-only PWA, no offline play | performance | M | declined |
 | [37](37-no-balance-simulator.md) | Nothing can measure the winrate targets the design doc sets | testing | L | declined |
-| [59](59-sealed-heal-preview.md) | A potion promises healing that the Sealed affliction then refuses (experimental Trial only) | bug | S | open |
+| [59](59-sealed-heal-preview.md) | A potion promises healing that the Sealed affliction then refuses (experimental Trial only) | bug | S | **done** |
 
 ### P4 — hygiene and doc accuracy
 
@@ -578,7 +581,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 
 ## Pick order
 
-**59 is open and may be taken unattended** (2026-12-26). It is small, and behind an experimental Trial.
+**59 is done** (2026-12-28, the Sealed heal preview). What is left open, 56, 57 and 58, waits on Joey: nothing is eligible unattended.
 
 **52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is done** (2026-12-14, the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11). Nothing is open. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —

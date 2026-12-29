@@ -6,6 +6,7 @@ import {
 import { isEnabled as isFlagEnabled } from '../flags'
 import { BOONS } from '../boons'
 import { rngFor } from '../seed'
+import { getAscensionEffectsForState } from '../ascensions'
 import {
   appendLog,
   activeThemes, themeFlagAny,
@@ -311,6 +312,15 @@ export function describeMaxHp(state) {
       op: t.maxHpBonus > 0 ? '+' : '-',
     })
   }
+  const asc = getAscensionEffectsForState(state)
+  if (asc.maxHpBonus) {
+    parts.push({ label: `Asc ${asc.level}`, value: Math.abs(asc.maxHpBonus), op: asc.maxHpBonus > 0 ? '+' : '-' })
+  }
+  // Everything above is fixed when the descent starts (computeMaxHp). A Draught
+  // of Vigor is the one thing that lifts max HP after that, and it lifts
+  // state.maxHp itself, so whatever that holds beyond the sum is the draughts.
+  const drunk = state.phase === 'descent' ? state.maxHp - sumParts(parts) : 0
+  if (drunk > 0) parts.push({ label: INSCRIBED_FRAMES.draught_of_vigor.name, value: drunk, op: '+' })
   return { value: Math.max(0, sumParts(parts)), parts }
 }
 

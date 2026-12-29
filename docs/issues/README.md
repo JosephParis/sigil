@@ -106,6 +106,8 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 final weapon a run records and the rounding of vigor.
 **And again 2026-12-28** (self-directed, no issue): 1144 pass, 10 of them in the
 new `maxHpBreakdown`, which holds the Conditions panel's max HP to the HP bar's.
+E2e the same night: 544 of 548 pass, 1 skipped, and `device-lab`'s three
+`page.goto('/lab')` timeouts again, alone as well as in the full run.
 **Re-measured 2026-12-25** on issues 54, 55 and 58 (new: `weapons`, `score` and
 `credits` unit files, `new-weapons` and `score` specs), lint and build clean.
 `device-lab`'s other three tests timed out on `page.goto('/lab')`, and do the

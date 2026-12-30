@@ -136,8 +136,9 @@ function ModernFace({ f }) {
     : (len > 130 ? 'text-[9.5px]' : len > 95 ? 'text-[10.5px] @max-[170px]/card:text-[9.5px]' : len > 65 ? 'text-[11.5px] @max-[170px]/card:text-[10px]' : 'text-[13px] @max-[170px]/card:text-[10.5px]')
   // The art is the one element on this face that carries no information the
   // player needs to make the choice, so it gives up the room instead of the
-  // rules copy, which would otherwise clip mid-sentence.
-  const artBox = hasBare ? 'mt-0.5 mb-0.5' : 'mt-3 mb-2 @max-[170px]/card:mt-0.5 @max-[170px]/card:mb-0.5'
+  // rules copy, which would otherwise clip mid-sentence. On a narrow card with
+  // both rules and a button it moves up level with the rank, freeing a full line.
+  const artBox = hasBare ? `mt-0.5 mb-0.5 ${rules ? '@max-[170px]/card:-mt-5' : ''}` : 'mt-3 mb-2 @max-[170px]/card:mt-0.5 @max-[170px]/card:mb-0.5'
   const artWidth = hasBare ? 'w-[30%] @max-[150px]/card:w-[22%]' : 'w-[54%] @max-[170px]/card:w-[34%]'
   // "Monster" says nothing the art and suit do not, so on a narrow card it makes
   // way for the rules. A boss or inscribed card keeps its proper name.

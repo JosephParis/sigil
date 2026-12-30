@@ -373,11 +373,14 @@ test('sharing copies the link from a frame that may not use the clipboard API', 
   // itch frames the game from another origin without clipboard-write.
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await context.addInitScript(key => { try { localStorage.setItem(key, 'true') } catch { /* outer page */ } }, TUTORIAL_KEY)
-  await page.route('http://portal.test/', route => route.fulfill({
-    contentType: 'text/html',
-    body: `<body style="margin:0"><textarea id="paste"></textarea><iframe src="${BASE}" allow="autoplay; fullscreen *" style="border:0;width:1280px;height:800px"></iframe>`,
-  }))
-  await page.goto('http://portal.test/')
+  // A real server, not a fulfilled route: Chromium will not let a made-up public
+  // page frame a loopback one. `localhost` is a different origin from HOST.
+  const portal = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end(`<body style="margin:0"><textarea id="paste"></textarea><iframe src="${BASE}" allow="autoplay; fullscreen *" style="border:0;width:1280px;height:800px"></iframe>`)
+  })
+  await new Promise(resolve => portal.listen(0, 'localhost', resolve))
+  await page.goto(`http://localhost:${portal.address().port}/`)
   const game = page.frameLocator('iframe')
   await game.getByRole('button', { name: 'Home menu' }).click()
   await game.getByRole('button', { name: /share/i }).first().click()
@@ -386,4 +389,5 @@ test('sharing copies the link from a frame that may not use the clipboard API', 
   await page.locator('#paste').click()
   await page.keyboard.press('ControlOrMeta+V')
   await expect(page.locator('#paste')).toHaveValue(/^https:\/\/sigildeck\.com\/\?seed=/)
+  portal.close()
 })

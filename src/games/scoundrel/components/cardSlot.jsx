@@ -169,7 +169,16 @@ function ModernFace({ f }) {
 
 // -- Card slot (shared shell) ------------------------------------------
 
-export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, thrownDamage = null, bareDamage, potionPreview, reveal, recommended, tutorialTip, blocked, bareBlocked, bareRecommended, displayRank, dealIndex, forceBack, obscured }) {
+// The tutorial tip is wider than a card. Centred under the first or last card it
+// would run past the edge of the page, so those two line up with the card's
+// outer edge instead.
+const TIP_ALIGN = {
+  start: 'left-0',
+  center: 'left-1/2 -translate-x-1/2',
+  end: 'right-0',
+}
+
+export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, thrownDamage = null, bareDamage, potionPreview, reveal, recommended, tutorialTip, tipAlign = 'center', blocked, bareBlocked, bareRecommended, displayRank, dealIndex, forceBack, obscured }) {
   const layout = useCardLayout()
   // Slight per-slot delay so a refill of several cards cascades in.
   const dealStyle = dealIndex != null ? { animationDelay: `${dealIndex * 0.04}s` } : undefined
@@ -354,7 +363,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
       )}
       {tutorialTip && (
         <div
-          className="hidden md:block absolute top-full left-1/2 -translate-x-1/2 mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
+          className={`hidden md:block absolute top-full ${TIP_ALIGN[tipAlign]} mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40`}
           role="tooltip"
         >
           {tutorialTip}

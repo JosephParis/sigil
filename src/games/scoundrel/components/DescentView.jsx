@@ -436,6 +436,7 @@ export function DescentView({ game, setGame }) {
                   potionPreview={potionPreview}
                   recommended={isRecommended}
                   tutorialTip={tip}
+                  tipAlign={i === 0 ? 'start' : i === game.room.length - 1 ? 'end' : 'center'}
                   blocked={blocked}
                   bareBlocked={bareBlocked}
                   bareRecommended={bareRecommended}

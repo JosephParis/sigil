@@ -12,7 +12,7 @@ import { nameSuggestions } from '../assignedName'
 import { rngFor } from '../seed'
 import { audio, hasAudioSession, useMuted, useMusicVolume, useSfxVolume, usePlayInSilentMode } from '../audio'
 import { BUILD_SHA, BUILD_HREF, BUILD_TITLE } from '../../../buildInfo.js'
-import { PRIVACY_HREF } from '../../../buildTarget.js'
+import { IS_STANDALONE, PRIVACY_HREF } from '../../../buildTarget.js'
 import { discardSavedRun } from '../../../utils/discardRun'
 
 // -- Settings modal ----------------------------------------------------
@@ -48,6 +48,9 @@ const CARD_LAYOUT_OPTIONS = [
 // the fourth keystroke of "Nazir" — and the server strips the name from the
 // record either way, so the honest thing is to keep the input working and say
 // plainly what happens: the run still places, without the name.
+//
+// The standalone build has no board. There the name does one thing, sign the
+// links "Challenge a friend" makes, so that is all the copy may promise.
 function LeaderboardHandleSection() {
   const handle = useHandle()
   const assigned = useAssignedName()
@@ -59,7 +62,7 @@ function LeaderboardHandleSection() {
   return (
     <section className="mt-6">
       <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500 mb-3">
-        Leaderboard name
+        {IS_STANDALONE ? 'Challenge name' : 'Leaderboard name'}
       </div>
       <div className="flex gap-2">
         <input
@@ -70,7 +73,7 @@ function LeaderboardHandleSection() {
           // The assigned name, so an empty field shows what is actually in use
           // rather than a word like "Anonymous" that no longer describes it.
           placeholder={assigned}
-          aria-label="Leaderboard name"
+          aria-label={IS_STANDALONE ? 'Challenge name' : 'Leaderboard name'}
           autoComplete="off"
           spellCheck={false}
           disabled={anonymous}
@@ -86,7 +89,11 @@ function LeaderboardHandleSection() {
         </button>
       </div>
       <p className="text-[11.5px] text-slate-400 leading-snug mt-2">
-        {anonymous
+        {IS_STANDALONE
+          ? anonymous
+            ? 'Challenges you send to friends carry no name.'
+            : <>Challenges you send to friends are signed <span className="text-rune">{credited || assigned}</span>.</>
+          : anonymous
           ? 'Your runs are listed without a name. They still place on the board — the row just says Anonymous.'
           : !credited
             ? <>Runs are credited to <span className="text-rune">{assigned}</span>, the name this device was given. Type your own to change it.</>
@@ -103,12 +110,11 @@ function LeaderboardHandleSection() {
           onChange={e => settings.setAnonymous(e.target.checked)}
           className="accent-amber-500"
         />
-        <span>Don&apos;t list a name against my runs</span>
+        <span>{IS_STANDALONE ? 'Send challenges without a name' : <>Don&apos;t list a name against my runs</>}</span>
       </label>
       <p className="text-[11px] text-slate-500 leading-snug mt-1.5">
         Letters, numbers, spaces, - and _ only, up to {MAX_HANDLE_LENGTH} characters.
-        Applies to runs you finish from now on. Runs already recorded keep the
-        name they were posted under.
+        {!IS_STANDALONE && ' Applies to runs you finish from now on. Runs already recorded keep the name they were posted under.'}
       </p>
     </section>
   )
@@ -300,8 +306,9 @@ function DiscardRunSection() {
       )}
       <p className="text-[11px] text-slate-500 leading-snug mt-2">
         Starts a new run from the opening sanctuary. Only the run in progress is
-        thrown away -- past runs, your leaderboard name, these settings and your
-        sign-in are kept.
+        thrown away. {IS_STANDALONE
+          ? 'Past runs and these settings are kept.'
+          : 'Past runs, your leaderboard name, these settings and your sign-in are kept.'}
       </p>
     </section>
   )
@@ -398,7 +405,7 @@ export function CreditsModal({ open, onClose }) {
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
             Music by Kevin MacLeod (
-            <span className="text-slate-300">incompetech.com</span>), CC-BY 3.0, some modified. Skulls drawn for Sigil.
+            <span className="text-slate-300">incompetech.com</span>), CC-BY 3.0
           </p>
         </section>
         <section className="mt-6 pt-4 border-t border-stone-800">

@@ -31,3 +31,11 @@ describe('icon credits', () => {
     expect(CREDITS).toMatch(/hjm, CC-BY 3\.0/)
   })
 })
+
+describe('music credit', () => {
+  it('says only what is true of the music, not of the icons', () => {
+    const music = CREDITS.split('Music by Kevin MacLeod')[1].split('</p>')[0]
+    expect(music).toContain('CC-BY 3.0')
+    expect(music).not.toMatch(/modified|skulls/i)
+  })
+})

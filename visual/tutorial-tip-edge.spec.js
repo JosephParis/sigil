@@ -4,9 +4,9 @@ import { test, expect } from '@playwright/test'
 // the right edge of the page under the last card (seen on the itch page, whose
 // frame is 1280 wide). The curated walk's second cue is the last card, which is
 // the regression check; the first cue is the first card.
-for (const width of [768, 1024, 1280]) {
+for (const [width, height] of [[768, 640], [1024, 900], [1280, 900]]) {
   test(`tutorial tip stays on the page at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 })
+    await page.setViewportSize({ width, height })
     await page.addInitScript(() => {
       try { localStorage.removeItem('scoundrel:tutorialCompleted') } catch { /* ignore */ }
     })
@@ -33,3 +33,15 @@ for (const width of [768, 1024, 1280]) {
     await expectTipOnPage('Swing. Take 2 damage')
   })
 }
+
+// Two cards across, the tip would cover the row below, so the banner carries it.
+test('on a portrait tablet the tip is in the banner, not over the cards', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1106 })
+  await page.addInitScript(() => {
+    try { localStorage.removeItem('scoundrel:tutorialCompleted') } catch { /* ignore */ }
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Descend' }).click()
+  await expect(page.getByTestId('tutorial-inline-tip')).toBeVisible()
+  await expect(page.getByRole('tooltip').filter({ visible: true })).toHaveCount(0)
+})

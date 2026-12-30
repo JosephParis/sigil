@@ -143,3 +143,40 @@ test('the bare-hands label stays on one line', async ({ page }) => {
   const box = await bareButtons(page).first().boundingBox()
   expect(box.height, 'bare-hands button should be a single line').toBeLessThan(44)
 })
+
+// Cards run from 106px (a short window just past `md`) to 240px, and every one
+// has to hold its own text. At 768px the label used to hang out of both sides of
+// the card, and rules were cut off mid-sentence on anything under about 170px.
+const SIZES = [
+  [320, 568], [375, 553], [360, 650], [393, 762], [640, 900], [744, 1059],
+  [768, 640], [768, 1024], [820, 1106], [900, 700], [1024, 768], [1133, 670], [1180, 746], [1280, 900], [1920, 1080],
+]
+for (const [width, height] of SIZES) {
+  test(`cards hold their own text at ${width}x${height}`, async ({ page }) => {
+    await seededDescent(page, { viewport: { width, height }, layout: 'modern' })
+    // Bounding boxes, so wait out the deal animation.
+    await page.waitForTimeout(700)
+    const problems = await page.evaluate(() => {
+      const found = []
+      const textBoxes = el => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1)
+      }
+      for (const face of document.querySelectorAll('.card-face')) {
+        const button = [...face.parentElement.querySelectorAll(':scope > button')].find(b => b !== face)
+        const box = button.getBoundingClientRect()
+        for (const r of textBoxes(button)) {
+          if (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom) found.push(`label outside "${button.textContent}"`)
+        }
+        for (const r of textBoxes(face)) {
+          if (r.bottom > box.top + 1) found.push(`"${button.textContent}" covers the face`)
+        }
+        const rules = face.querySelector('p')
+        if (rules && rules.scrollHeight > rules.clientHeight + 1) found.push(`rules cut off: "${rules.textContent}"`)
+      }
+      return [...new Set(found)]
+    })
+    expect(problems).toEqual([])
+  })
+}

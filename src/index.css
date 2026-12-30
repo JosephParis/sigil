@@ -13,6 +13,12 @@
    Above this, `short:` utilities simply do not apply. */
 @custom-variant short (@media (max-height: 760px));
 
+/* A portrait tablet or a half-width window. Past `md` the side panel takes
+   324px, which left four cards in a row as little as 87px each: too narrow for
+   their own text. So the room is two by two here, as on a phone, whenever there
+   is the height for a second row. */
+@custom-variant pair (@media (min-width: 768px) and (max-width: 1023px) and (min-height: 690px));
+
 /* Room for the rules printed in full on the opening visit: a mouse-driven
    window tall enough to hold them with DESCEND still on screen (issue 48). */
 @custom-variant roomy (@media (min-width: 1024px) and (min-height: 1000px) and (pointer: fine));

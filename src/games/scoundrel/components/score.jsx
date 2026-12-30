@@ -94,7 +94,7 @@ export function ScorePanel({ record, best }) {
         {/* Nothing else is this big, so a short phone goes without the label. */}
         <div className="text-[10px] uppercase tracking-widest text-slate-500 mt-1 short:max-md:sr-only">Score</div>
       </div>
-      <div className="text-right md:order-last short:max-md:flex short:max-md:items-baseline short:max-md:justify-end short:max-md:gap-2">
+      <div className="text-right md:order-last short:max-md:flex short:max-md:flex-wrap short:max-md:items-baseline short:max-md:justify-end short:max-md:gap-2">
         <div className="font-display text-parchment text-lg sm:text-xl leading-none" data-testid="score-rank">{rankFor(score.total).name}</div>
         <div className={`text-[11px] whitespace-nowrap mt-1 short:max-md:mt-0 ${score.total > best ? 'text-rune' : 'text-slate-400'}`} data-testid="score-best">{standing}</div>
       </div>

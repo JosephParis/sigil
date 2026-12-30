@@ -66,7 +66,7 @@ export function EditOfferPanel({ game, onPick, onSkip }) {
           Nothing to {meta.verb} right now. Step away.
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 justify-items-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 pair:grid-cols-2 gap-2.5 justify-items-center">
           {choices.map(c => (
             <EditChoiceCard
               key={c.id}
@@ -127,7 +127,7 @@ function EditChoiceCard({ card, mode, selected, onPick }) {
       <button
         onClick={onPick}
         {...infoHandlers}
-        className={`relative w-full max-w-[200px] aspect-[2/3] rounded-lg border-2 card-face text-stone-900 p-2 flex flex-col text-left transition-all ${
+        className={`relative w-full max-w-[200px] pair:max-w-[170px] aspect-[2/3] rounded-lg border-2 card-face text-stone-900 p-2 flex flex-col text-left transition-all ${
           selected
             ? 'border-rune ring-2 ring-rune/60 -translate-y-1'
             : `${cardBorderTone(card)} hover:-translate-y-1 hover:shadow-lg`

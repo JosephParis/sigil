@@ -34,7 +34,7 @@ const GUEST_ID = 'guest'
 const PENDING_KEY = 'scoundrel:history:pending'
 // Only the production site has these. A standalone copy's "/api" is the portal's,
 // where every post is a 404 and the queue behind it would never drain.
-const HAS_SERVER = import.meta.env.PROD && !IS_STANDALONE
+const hasServer = () => import.meta.env.PROD && !IS_STANDALONE
 const RUNS_API = '/api/runs'
 const CLAIM_API = '/api/claim'
 // When the server last confirmed one of this device's runs or names (issue
@@ -142,7 +142,7 @@ function writePending(records) {
 // Enqueue a record for confirmed delivery. Idempotent per run key so a re-fire
 // or reload never queues the same run twice. Production-only, like the mirror.
 function queuePending(record) {
-  if (!HAS_SERVER) return
+  if (!hasServer()) return
   const pending = readPending()
   const key = serverKeyOf(record)
   if (pending.some(r => serverKeyOf(r) === key)) return
@@ -185,7 +185,7 @@ class LocalHistoryStore {
    * stays queued. Never throws; a failed post just leaves the queue for later.
    */
   async reconcile({ keepalive = false } = {}) {
-    if (!HAS_SERVER) return
+    if (!hasServer()) return
     const pending = readPending()
     if (pending.length === 0) return
     const sentKeys = new Set(pending.map(serverKeyOf))
@@ -246,7 +246,7 @@ class LocalHistoryStore {
     writePending(readPending().map(
       r => (serverKeyOf(r) === serverKey ? { ...r, playerName } : r),
     ))
-    if (!HAS_SERVER) return false
+    if (!hasServer()) return false
     await this.reconcile()
     try {
       const token = getSessionToken()

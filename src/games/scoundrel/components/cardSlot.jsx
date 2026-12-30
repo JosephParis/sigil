@@ -191,7 +191,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
   const dealStyle = dealIndex != null ? { animationDelay: `${dealIndex * 0.04}s` } : undefined
   if (!card) {
     return (
-      <div className="aspect-[2/3] w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] rounded-lg border border-dashed border-stone-800 bg-stone-900/30" />
+      <div className="aspect-[2/3] w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] md:short:max-w-[190px] pair:max-w-[170px] rounded-lg border border-dashed border-stone-800 bg-stone-900/30" />
     )
   }
   // Shrouded monsters (and any card while Blind, via forceBack) render
@@ -362,10 +362,10 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
             {/* The reserve above is a fixed height, so the label may not grow the
                 button: one line, or on a card too narrow for that (a short
                 window past `md`) exactly two small ones. */}
-            <span className="flex items-center justify-center gap-1 @max-[125px]/card:gap-0 @max-[125px]/card:flex-col @max-[125px]/card:leading-[1.15] h-full whitespace-nowrap text-[10px] sm:@min-[170px]/card:text-xs">
-              <span className="contents @max-[125px]/card:hidden"><HelperIcon kind={second.kind} /></span>
+            <span className="flex items-center justify-center gap-1 @max-[144px]/card:gap-0 @max-[144px]/card:flex-col @max-[144px]/card:leading-[1.15] h-full whitespace-nowrap text-[10px] sm:@min-[170px]/card:text-xs">
+              <span className="contents @max-[144px]/card:hidden"><HelperIcon kind={second.kind} /></span>
               <span>{second.label}</span>
-              <span className="@max-[125px]/card:hidden">·</span>
+              <span className="@max-[144px]/card:hidden">·</span>
               <span>take {second.damage ? second.damage.value : '?'}</span>
             </span>
           </button>
@@ -413,7 +413,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
 
 function FaceDownCardSlot({ onClick, blocked, dealStyle }) {
   return (
-    <div className="w-full max-w-[180px] sm:max-w-[220px] md:max-w-[240px] flex flex-col animate-card-deal" style={dealStyle}>
+    <div className="w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] md:short:max-w-[190px] pair:max-w-[170px] flex flex-col animate-card-deal" style={dealStyle}>
       <button
         onClick={blocked ? undefined : onClick}
         disabled={!!blocked}

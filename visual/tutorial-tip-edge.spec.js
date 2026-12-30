@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test'
 
 // The tutorial tip is wider than the card it hangs under. Centred, it ran past
 // the right edge of the page under the last card (seen on the itch page, whose
-// frame is 1280 wide). The curated walk opens with the first card and then the
-// last, so its first two cues cover both edges.
+// frame is 1280 wide). The curated walk's second cue is the last card, which is
+// the regression check; the first cue is the first card.
 for (const width of [768, 1024, 1280]) {
   test(`tutorial tip stays on the page at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })

@@ -169,9 +169,9 @@ function ModernFace({ f }) {
 
 // -- Card slot (shared shell) ------------------------------------------
 
-// The tutorial tip is wider than a card. Centred under the first or last card it
-// would run past the edge of the page, so those two line up with the card's
-// outer edge instead.
+// The tutorial tip is wider than a card. Centred, it would run off the page
+// under the last card and over the side panel under the first, so those two line
+// up with the card's outer edge instead.
 const TIP_ALIGN = {
   start: 'left-0',
   center: 'left-1/2 -translate-x-1/2',

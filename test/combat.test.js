@@ -12,7 +12,7 @@ import { describe, it, expect } from 'vitest'
 import {
   playCard, playCardBare, applyHpLoss, checkRefillAndComplete,
 } from '../src/games/scoundrel/logic/combat'
-import { pickBestWeaponFor, isWeaponUsable } from '../src/games/scoundrel/logic/damage'
+import { pickBestWeaponFor, isWeaponUsable, previewMonsterDamage } from '../src/games/scoundrel/logic/damage'
 import { WOUND } from '../src/games/scoundrel/constants'
 import {
   descentState, equipped, club, spade, weaponCard, potionCard, roomOf, seededRng,
@@ -254,6 +254,21 @@ describe('weapon durability', () => {
       boons: ['executioner'],
     })
     expect(playCardBare(s, 0).weapon.lastSlain).toEqual({ rank: 11 })
+  })
+
+  // An unbound weapon already swings at anything, so there is no ceiling to
+  // raise: writing the kill's rank onto it would impose one.
+  it('Executioner leaves an unbound weapon unbound, in either slot', () => {
+    const s = descentState({
+      weapon: equipped(5),
+      spareWeapon: equipped(4),
+      room: roomOf(spade(3), spade(12), ...filler().slice(0, 2)),
+      boons: ['executioner'],
+    })
+    const next = playCardBare(s, 0)
+    expect(next.weapon.lastSlain).toBeNull()
+    expect(next.spareWeapon.lastSlain).toBeNull()
+    expect(previewMonsterDamage(next, next.room[1]).weapon.value).toBe(12 - 5)
   })
 
   it('Brittle Fang breaks itself after a single kill', () => {

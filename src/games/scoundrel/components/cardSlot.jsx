@@ -24,7 +24,11 @@ import { useCardLayout } from '../settings'
 function CardPreview({
   monsterPreview, monsterHow, potionHeal, potionSour, potionStrength,
   potionSkip, isWoundCard, isKeyCard, isMapCard, isStoneCard, isTorchCard, isArrowCard, footerKind,
+  useModern, hasBare,
 }) {
+  // The working behind the number is the first thing a narrow card gives up: a
+  // modern face with a button needs the line for its rules.
+  const formulaFit = useModern && hasBare ? '@max-[170px]/card:hidden' : '@max-[125px]/card:hidden'
   if (monsterPreview) {
     return (
       <>
@@ -33,7 +37,7 @@ function CardPreview({
           {monsterHow === 'throw' ? 'throw, ' : ''}take {monsterPreview.value}
         </span>
         {monsterPreview.parts.length > 1 && (
-          <span className="text-[10px] tracking-normal text-stone-500 leading-tight">
+          <span className={`text-[10px] tracking-normal text-stone-500 leading-tight ${formulaFit}`}>
             ({formatFormula(monsterPreview.parts)})
           </span>
         )}
@@ -47,7 +51,7 @@ function CardPreview({
           <HelperIcon kind="heal" /> heal {potionHeal.value}
         </span>
         {potionHeal.parts.length > 0 && (
-          <span className="text-[10px] tracking-normal text-stone-500 leading-tight">
+          <span className={`text-[10px] tracking-normal text-stone-500 leading-tight ${formulaFit}`}>
             ({formatFormula(potionHeal.parts)})
           </span>
         )}
@@ -61,7 +65,7 @@ function CardPreview({
           <HelperIcon kind="sour" /> take {potionSour.value}
         </span>
         {potionSour.parts.length > 0 && (
-          <span className="text-[10px] tracking-normal text-stone-500 leading-tight">
+          <span className={`text-[10px] tracking-normal text-stone-500 leading-tight ${formulaFit}`}>
             ({formatFormula(potionSour.parts)})
           </span>
         )}
@@ -128,13 +132,17 @@ function ModernFace({ f }) {
   // present rather than letting the copy clip.
   const len = rules ? rules.length : 0
   const rulesSize = hasBare
-    ? (len > 95 ? 'text-[9px]' : len > 65 ? 'text-[10px]' : 'text-[11px]')
-    : (len > 130 ? 'text-[9.5px]' : len > 95 ? 'text-[10.5px]' : len > 65 ? 'text-[11.5px]' : 'text-[13px]')
+    ? (len > 95 ? 'text-[9px]' : len > 65 ? 'text-[10px] @max-[150px]/card:text-[9px]' : 'text-[11px] @max-[150px]/card:text-[9.5px]')
+    : (len > 130 ? 'text-[9.5px]' : len > 95 ? 'text-[10.5px] @max-[170px]/card:text-[9.5px]' : len > 65 ? 'text-[11.5px] @max-[170px]/card:text-[10px]' : 'text-[13px] @max-[170px]/card:text-[10.5px]')
   // The art is the one element on this face that carries no information the
   // player needs to make the choice, so it gives up the room instead of the
-  // rules copy, which would otherwise clip mid-sentence.
-  const artBox = hasBare ? 'mt-0.5 mb-0.5' : 'mt-3 mb-2'
-  const artWidth = hasBare ? 'w-[30%]' : 'w-[54%]'
+  // rules copy, which would otherwise clip mid-sentence. On a narrow card with
+  // both rules and a button it moves up level with the rank, freeing a full line.
+  const artBox = hasBare ? `mt-0.5 mb-0.5 ${rules ? '@max-[170px]/card:-mt-5' : ''}` : 'mt-3 mb-2 @max-[170px]/card:mt-0.5 @max-[170px]/card:mb-0.5'
+  const artWidth = hasBare ? 'w-[30%] @max-[150px]/card:w-[22%]' : 'w-[54%] @max-[170px]/card:w-[34%]'
+  // "Monster" says nothing the art and suit do not, so on a narrow card it makes
+  // way for the rules. A boss or inscribed card keeps its proper name.
+  const nameFit = !f.boss && !f.inscribed && hasBare ? '@max-[170px]/card:hidden' : ''
   return (
     <>
       <div className={`text-xl font-bold leading-none ${
@@ -148,14 +156,14 @@ function ModernFace({ f }) {
         <SuitIcon suit={card.suit} rank={obscured ? undefined : shownRank} inscribed={card.inscribed} boss={card.boss} className={`${artWidth} h-auto ${suitIconTone(card)}`} />
       </div>
       {name && (
-        <div className="text-center text-[12px] uppercase tracking-[0.1em] font-semibold leading-tight px-1 text-stone-900">
+        <div className={`text-center text-[12px] @max-[125px]/card:text-[9px] uppercase tracking-[0.1em] font-semibold leading-tight px-1 text-stone-900 ${nameFit}`}>
           {name}
         </div>
       )}
       {/* Rules + action preview fill the lower half, pinned to the bottom. */}
       <div className="flex-1 min-h-0 flex flex-col justify-end gap-1.5 pt-1.5">
         {rules && (
-          <p className={`${rulesSize} leading-snug text-stone-600 text-center px-0.5 overflow-hidden`}>
+          <p className={`${rulesSize} leading-snug text-stone-600 text-center px-0.5 overflow-hidden @max-[125px]/card:hidden`}>
             {rules}
           </p>
         )}
@@ -184,7 +192,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
   const dealStyle = dealIndex != null ? { animationDelay: `${dealIndex * 0.04}s` } : undefined
   if (!card) {
     return (
-      <div className="aspect-[2/3] w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] rounded-lg border border-dashed border-stone-800 bg-stone-900/30" />
+      <div className="aspect-[2/3] w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] md:short:max-w-[190px] pair:max-w-[170px] rounded-lg border border-dashed border-stone-800 bg-stone-900/30" />
     )
   }
   // Shrouded monsters (and any card while Blind, via forceBack) render
@@ -316,7 +324,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
   }
 
   return (
-    <div className="group relative w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] flex flex-col animate-card-deal" style={dealStyle}>
+    <div className="@container/card group relative w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] md:short:max-w-[190px] pair:max-w-[170px] flex flex-col animate-card-deal" style={dealStyle}>
       {cardIsCue && (
         <div
           className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 text-rune text-2xl animate-bounce pointer-events-none drop-shadow-[0_0_6px_rgba(251,191,36,0.75)]"
@@ -352,18 +360,21 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
             disabled={blocked || bareBlocked}
             className={`absolute bottom-3 left-3 right-3 h-9 z-20 px-1.5 rounded-md bg-stone-800/95 backdrop-blur-sm text-parchment font-medium border border-stone-700 transition text-center ${(blocked || bareBlocked) ? 'cursor-not-allowed opacity-40' : 'hover:bg-stone-700'} ${bareRecommended ? 'tutorial-recommended' : ''}`}
           >
-            {/* One line, always: the reserve above is a fixed height, so a
-                label that wrapped would grow the button back over the preview.
-                Narrowest case is two columns at 320px. */}
-            <span className="flex items-center justify-center gap-1 h-full whitespace-nowrap text-[10px] sm:text-xs">
-              <HelperIcon kind={second.kind} /> {second.label} · take {second.damage ? second.damage.value : '?'}
+            {/* The reserve above is a fixed height, so the label may not grow the
+                button: one line, or on a card too narrow for that (a short
+                window past `md`) exactly two small ones. */}
+            <span className="flex items-center justify-center gap-1 @max-[144px]/card:gap-0 @max-[144px]/card:flex-col @max-[144px]/card:leading-[1.15] h-full whitespace-nowrap text-[10px] sm:@min-[170px]/card:text-xs">
+              <span className="contents @max-[144px]/card:hidden"><HelperIcon kind={second.kind} /></span>
+              <span>{second.label}</span>
+              <span className="@max-[144px]/card:hidden">·</span>
+              <span>take {second.damage ? second.damage.value : '?'}</span>
             </span>
           </button>
         </>
       )}
       {tutorialTip && (
         <div
-          className={`hidden md:block absolute top-full ${TIP_ALIGN[tipAlign]} mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40`}
+          className={`hidden md:block pair:hidden absolute top-full ${TIP_ALIGN[tipAlign]} mt-2 z-[9999] w-72 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40`}
           role="tooltip"
         >
           {tutorialTip}
@@ -403,7 +414,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
 
 function FaceDownCardSlot({ onClick, blocked, dealStyle }) {
   return (
-    <div className="w-full max-w-[180px] sm:max-w-[220px] md:max-w-[240px] flex flex-col animate-card-deal" style={dealStyle}>
+    <div className="w-full max-w-[180px] short:max-w-[155px] sm:max-w-[220px] md:max-w-[240px] md:short:max-w-[190px] pair:max-w-[170px] flex flex-col animate-card-deal" style={dealStyle}>
       <button
         onClick={blocked ? undefined : onClick}
         disabled={!!blocked}

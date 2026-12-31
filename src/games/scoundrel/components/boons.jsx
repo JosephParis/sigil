@@ -92,7 +92,7 @@ export function BoonOfferPanel({ offers, onPick, forgeAfter = false }) {
           </div>
         )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 justify-items-center">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:max-lg:grid-cols-1 gap-2 sm:gap-3 justify-items-center items-stretch">
         {offers.map((id, index) => {
           const boon = getBoon(id)
           const isLast = index === offers.length - 1
@@ -118,12 +118,15 @@ export function BoonOfferPanel({ offers, onPick, forgeAfter = false }) {
   )
 }
 
+// The 2:3 shape is a minimum: with no overflow set, a card whose words need more
+// room grows, and `items-stretch` on the grid keeps the row level. From `md` to
+// `lg` the side panel leaves too little width for three, so they stack.
 function BoonCard({ boon, selected, onPick, className = '' }) {
   const tag = BOON_TAG_LABEL[boon.tag] || ''
   return (
     <button
       onClick={onPick}
-      className={`group aspect-[2/3] w-full max-w-[160px] sm:max-w-[190px] md:max-w-[210px] text-left rounded-lg border bg-gradient-to-b p-2.5 sm:p-3.5 hover:-translate-y-1 transition-all duration-200 shadow-md flex flex-col relative overflow-hidden ${
+      className={`group aspect-[2/3] w-full max-w-[160px] sm:max-w-[190px] md:max-w-[210px] md:max-lg:max-w-none md:max-lg:aspect-auto text-left rounded-lg border bg-gradient-to-b p-2.5 sm:p-3.5 hover:-translate-y-1 transition-all duration-200 shadow-md flex flex-col relative ${
         selected
           ? 'border-rune from-stone-800 to-stone-900 shadow-[0_0_24px_-8px_rgba(251,191,36,0.6)]'
           : 'border-stone-700 from-stone-900 to-stone-950 hover:border-rune hover:from-stone-800 hover:to-stone-900 hover:shadow-[0_0_24px_-8px_rgba(251,191,36,0.5)]'
@@ -131,7 +134,7 @@ function BoonCard({ boon, selected, onPick, className = '' }) {
     >
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-rune/40 to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-rune/20 to-transparent" />
-      <div className="font-display text-rune text-sm sm:text-base leading-tight">{boon.name}</div>
+      <div className="font-display text-rune text-sm max-[340px]:text-[11px] sm:text-base leading-tight">{boon.name}</div>
       <div className="h-px bg-stone-700 my-1.5 sm:my-2" />
       <div className="text-[11px] sm:text-[12px] text-slate-200 leading-snug">{boon.description}</div>
       {boon.example && (
@@ -398,13 +401,13 @@ export function LoadoutPanel({ game }) {
         </div>
       </div>
 
-      <div className={hasSidebar ? 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-x-5 gap-y-4' : ''}>
+      <div className={hasSidebar ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-x-5 gap-y-4' : ''}>
         <div className="min-w-0">
           <CardSuitFan cards={deck} readOnly />
         </div>
 
         {hasSidebar && (
-          <div className="space-y-4 md:border-l md:border-stone-800 md:pl-5">
+          <div className="space-y-4 lg:border-l lg:border-stone-800 lg:pl-5">
             {showWeapons && (
               <div>
                 <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">

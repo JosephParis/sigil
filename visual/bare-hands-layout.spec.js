@@ -143,3 +143,68 @@ test('the bare-hands label stays on one line', async ({ page }) => {
   const box = await bareButtons(page).first().boundingBox()
   expect(box.height, 'bare-hands button should be a single line').toBeLessThan(44)
 })
+
+// Cards run from 106px (a short window just past `md`) to 240px, and every one
+// has to hold its own text. At 768px the label used to hang out of both sides of
+// the card, and rules were cut off mid-sentence on anything under about 170px.
+const SIZES = [
+  [320, 568], [375, 553], [360, 650], [393, 762], [640, 900], [744, 1059],
+  [768, 640], [768, 1024], [820, 1106], [900, 700], [897, 680], [940, 680], [1024, 768], [1133, 670], [1180, 746], [1280, 900], [1920, 1080],
+]
+for (const [width, height] of SIZES) {
+  test(`cards hold their own text at ${width}x${height}`, async ({ page }) => {
+    await seededDescent(page, { viewport: { width, height }, layout: 'modern' })
+    // Bounding boxes, so wait out the deal animation.
+    await page.waitForTimeout(700)
+    const problems = await page.evaluate(() => {
+      const found = []
+      const textBoxes = el => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1)
+      }
+      for (const face of document.querySelectorAll('.card-face')) {
+        const button = [...face.parentElement.querySelectorAll(':scope > button')].find(b => b !== face)
+        const box = button.getBoundingClientRect()
+        for (const r of textBoxes(button)) {
+          if (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom) found.push(`label outside "${button.textContent}"`)
+        }
+        for (const r of textBoxes(face)) {
+          if (r.bottom > box.top + 1) found.push(`"${button.textContent}" covers the face`)
+        }
+        const rules = face.querySelector('p')
+        if (rules && rules.scrollHeight > rules.clientHeight + 1) found.push(`rules cut off: "${rules.textContent}"`)
+      }
+      return [...new Set(found)]
+    })
+    expect(problems).toEqual([])
+  })
+}
+
+// The longest name and the longest text on offer, at the widths where the
+// picker is tightest.
+for (const [width, height] of [[320, 568], [768, 1024], [820, 1106], [1024, 768], [1280, 900]]) {
+  test(`Boon cards hold their own text at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(({ saveKey, tutorialKey }) => {
+      localStorage.setItem(tutorialKey, 'true')
+      localStorage.setItem(saveKey, JSON.stringify({ version: 1, state: {
+        phase: 'sanctuary', tutorial: false, sigilsEarned: 1, sigilTarget: 10, hp: 20, maxHp: 20,
+        mode: 'default', ascension: 0, boons: [], boonOffers: ['quartermaster', 'cartographer', 'vanguard'],
+        boonChosen: false, forgeOpen: false, forgeGrants: [], forgeGrantIndex: 0, forgeChoices: [],
+        forgeInscribedIds: [], kit: [], log: [],
+      } }))
+    }, { saveKey: SAVE_KEY, tutorialKey: TUTORIAL_KEY })
+    await page.goto('/')
+    const cards = page.locator('section', { hasText: 'Pick one Boon' }).locator('button.group')
+    await expect(cards).toHaveCount(3, { timeout: 15000 })
+    await page.evaluate(() => document.fonts.ready)
+    const spills = await cards.evaluateAll(list => list.filter(card => {
+      const box = card.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(card)
+      return [...range.getClientRects()].some(r => r.right > box.right + 0.5 || r.bottom > box.bottom + 0.5)
+    }).map(card => card.textContent))
+    expect(spills).toEqual([])
+  })
+}

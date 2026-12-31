@@ -27,7 +27,34 @@ export async function shareLink({ title, text, url, copy = url, onCopied, onFail
     onCopied?.()
     return 'copied'
   } catch {
+    if (copyBySelection(copy)) {
+      onCopied?.()
+      return 'copied'
+    }
     onFailed?.()
     return 'failed'
+  }
+}
+
+// The old way: select the text in a throwaway field and copy the selection.
+// itch.io's frame does not grant clipboard-write, so the call above always
+// throws there, but this needs only the click. Focus goes back where it was, so
+// a keyboard player does not lose their place.
+function copyBySelection(text, doc = globalThis.document) {
+  if (typeof doc?.execCommand !== 'function') return false
+  const back = doc.activeElement
+  const field = doc.createElement('textarea')
+  field.value = text
+  field.readOnly = true
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'
+  doc.body.appendChild(field)
+  try {
+    field.select()
+    return doc.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    field.remove()
+    back?.focus?.({ preventScroll: true })
   }
 }

@@ -341,23 +341,23 @@ export function DescentView({ game, setGame }) {
                     ? "You've learned every move. Keep taking the glowing one to reach the way out."
                     : (
                       <>
-                        <span className="hidden md:inline">Take the glowing move (explanation below it). Other actions are locked while you learn.</span>
-                        <span className="md:hidden">Take the glowing move. Other actions are locked while you learn.</span>
+                        <span className="hidden md:inline pair:hidden">Take the glowing move (explanation below it). Other actions are locked while you learn.</span>
+                        <span className="md:hidden pair:inline">Take the glowing move. Other actions are locked while you learn.</span>
                       </>
                     )}
                 </div>
-                {/* Below md the room is a 2-column grid and the floating tip
+                {/* Below md, and in `pair`, the room is a 2-column grid and the floating tip
                     under the card clips off-screen or covers the next row, so
                     the same tip is shown here instead (the floating ones are
-                    hidden below md). Touch has no hover, so it is always the
+                    hidden there). Touch has no hover, so it is always the
                     recommended move's tip. */}
                 {activeTip && (
-                  <div className="md:hidden text-parchment" data-testid="tutorial-inline-tip">
+                  <div className="md:hidden pair:block text-parchment" data-testid="tutorial-inline-tip">
                     {activeTip}
                   </div>
                 )}
                 {!lessonsDone && (
-                  <div className="hidden md:block text-slate-400 text-[13px]">
+                  <div className="hidden md:block pair:hidden text-slate-400 text-[13px]">
                     When a room is unwinnable, the cue points at <span className="text-rune">Flee the room</span> instead. Fleeing sends all 4 cards to the bottom of the deck and deals 4 fresh; you can't flee twice in a row.
                   </div>
                 )}
@@ -376,7 +376,7 @@ export function DescentView({ game, setGame }) {
               animation traps the tooltip's z-index inside the card's own
               stacking context, so without this the flee button (a later DOM
               sibling) paints on top of the opaque tooltip and shows through. */}
-          <div className={`relative z-10 grid grid-cols-2 ${roomSize === 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-3 short:gap-2 md:gap-4 justify-items-center`}>
+          <div className={`relative z-10 grid grid-cols-2 ${roomSize === 5 ? 'sm:grid-cols-5 pair:grid-cols-3' : 'sm:grid-cols-4 pair:grid-cols-2'} gap-3 short:gap-2 md:gap-4 justify-items-center`}>
             {(() => { const blind = hasAffliction(game, 'blind'); const obscuredAll = hasAffliction(game, 'obscured'); const murky = hasAffliction(game, 'murky'); return game.room.map((c, i) => {
               let weaponDamage = null
               let bareDamage = null
@@ -467,7 +467,7 @@ export function DescentView({ game, setGame }) {
               </button>
               {tutorialCue?.recommendFlee && (
                 <div
-                  className="hidden md:block absolute top-full left-1/2 -translate-x-1/2 mt-2 z-30 w-80 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
+                  className="hidden md:block pair:hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 z-30 w-80 rounded-lg bg-[#0f1116] p-3 text-[13px] leading-relaxed text-slate-200 text-left pointer-events-none shadow-2xl border border-rune/40"
                   role="tooltip"
                 >
                   {FLEE_TIP}

@@ -269,11 +269,11 @@ function applyMonsterFight(state, monsterCard, index, how) {
     }
   } else if (hasBoon(state, 'executioner')) {
     // Bare-handed kills raise the equipped weapon's ceiling. Even slay
-    // a K with your fists to free the blade for everything below.
+    // a K with your fists to free the blade for everything below. An unbound
+    // weapon has no ceiling to raise, so the kill must not give it one.
     const lift = (w) => {
-      if (!w || isBow(w)) return w
-      const prior = w.lastSlain?.rank ?? 0
-      if (monsterCard.rank <= prior) return w
+      if (!w?.lastSlain || isBow(w)) return w
+      if (monsterCard.rank <= w.lastSlain.rank) return w
       return { ...w, lastSlain: { rank: monsterCard.rank } }
     }
     next.weapon = lift(next.weapon)

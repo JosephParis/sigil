@@ -1,6 +1,6 @@
 # Launch-readiness backlog
 
-60 issues, scoped against one milestone: **sending the game to the first batch of
+61 issues, scoped against one milestone: **sending the game to the first batch of
 users.** Issues 01–25 came from a read-only audit of the codebase, API layer, and
 markdown docs; issue 26 surfaced when the full test suite was actually run, and
 issue 28 came from playing it. **Issues 29–36 came from a second full read on
@@ -21,8 +21,8 @@ first time the Daily and the name rules ran against the real database.
 **Issues 47–50 came from Joey playing the installed app (2026-11-29).**
 **Issues 54–58 are Joey's requests of 2026-12-24**: new weapons, a run score, a
 launch push, monetization and a spade icon free of someone else's trademark.
-**Issue 59 was found by the unattended run of 2026-12-26, and issue 60 by the one
-of 2026-12-28.**
+**Issue 59 was found by the unattended run of 2026-12-26, issue 60 by the one of
+2026-12-28, and issue 61 by the one of 2026-12-30.**
 
 Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 
@@ -33,7 +33,7 @@ Baseline: `npm run lint` clean, `npm run build` clean. Test suite as it stands:
 | `test/rateLimit.test.js` | vitest | 14 pass |
 | `test/audio.test.js` | vitest | 13 pass |
 | `test/pseudonym.test.js` | vitest | 10 pass |
-| `test/combat.test.js` | vitest | 83 pass |
+| `test/combat.test.js` | vitest | 84 pass |
 | `test/lifecycle.test.js` | vitest | 58 pass |
 | `test/dedupeKeys.test.js` | vitest | 40 pass |
 | `test/sanctuary.test.js` | vitest | 40 pass |
@@ -108,6 +108,9 @@ final weapon a run records and the rounding of vigor.
 new `maxHpBreakdown`, which holds the Conditions panel's max HP to the HP bar's.
 E2e the same night: 544 of 548 pass, 1 skipped, and `device-lab`'s three
 `page.goto('/lab')` timeouts again, alone as well as in the full run.
+**And again 2026-12-30** (self-directed, no issue): 1145 unit pass, +1 for
+Executioner on an unbound weapon. E2e: 547 of 551 pass, 1 skipped, and the same
+three `device-lab` timeouts.
 **Re-measured 2026-12-25** on issues 54, 55 and 58 (new: `weapons`, `score` and
 `credits` unit files, `new-weapons` and `score` specs), lint and build clean.
 `device-lab`'s other three tests timed out on `page.goto('/lab')`, and do the
@@ -555,6 +558,7 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 | [52](52-long-night-survival-misattributed.md) | The Long Night has no theme-survival row; its descents count against two Tier 3 themes | analytics | S | done |
 | [53](53-unload-sync-over-keepalive-cap.md) | The tab-hide cloud sync fails silently once a player has about 30 runs | bug | S | done |
 | [60](60-sanctuary-shows-last-descents-hp.md) | The sanctuary shows the finished descent's max HP, not the next one's (needs Joey's choice) | bug | S | open |
+| [61](61-numb-hidden-from-crushing-blow-and-riposte.md) | Crushing Blow and Riposte count damage that Numb already absorbed (needs Joey's choice) | bug | S | open |
 
 ### P3 — quality, performance, accessibility
 
@@ -588,6 +592,8 @@ shipped to users on `0.4` yet, so sharing is usually fine.
 **59 is open and may be taken unattended** (2026-12-26). It is small, and behind an experimental Trial.
 
 **60 is open and waits on Joey** (2026-12-28): it lists three options. Once he picks one, it may be taken unattended.
+
+**61 is open and waits on Joey** (2026-12-30): it lists two options. Once he picks one, it may be taken unattended.
 
 **52 is done** (2026-12-08, Long Night survival misattributed, found 2026-12-02). **53 is done** (2026-12-14, the tab-hide sync over the 64 KB keepalive cap, found 2026-12-11). Nothing is open. Before 52, none were open either: 13 (the production check) closed on 2026-11-13, Joey judging what was left unnecessary for the first batch. 43–46, found in it on 2026-11-11, closed the same day (46 as Joey's option 2, the `/?daily` link). 41 (play a seed from history) and 40 (seed guarantees) closed on 2026-11-09, and 42 (the Daily Descent) on 2026-11-11. 17 (reduced motion) merged on 2026-10-11; 38 (run seeds)
 was built and shipped on 2026-10-09, and 39 (seed challenges) on 2026-10-12. This section is the ordering rule —

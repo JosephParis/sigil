@@ -12,7 +12,7 @@ import {
 import { applyForgeEdit, rollForgeChoices } from '../src/games/scoundrel/logic/sanctuary'
 import { createRun, descend, endDescentVictory, fleeRoom } from '../src/games/scoundrel/logic/lifecycle'
 import {
-  INSCRIBED_FRAMES, makeInscribedCard, makeKitCard, isMonster, SPADE, CLUB, DIAMOND,
+  INSCRIBED_FRAMES, FORGE_FRAME_IDS, makeInscribedCard, makeKitCard, isMonster, SPADE, CLUB, DIAMOND,
   BOW_ARROW_RANKS, BANE_BONUS, GAME_VERSION,
 } from '../src/games/scoundrel/constants'
 import { FLAG_IDS, setFlag, resetAllFlags } from '../src/games/scoundrel/flags'
@@ -242,18 +242,21 @@ describe('at the Forge', () => {
     return seen
   }
 
-  it('offers lone arrows only to a kit with a bow, and one of each blade', () => {
+  it('never offers a bow or an axe, lone arrows only to a kit with a bow, and one of each blade', () => {
     const plain = offered([makeKitCard(DIAMOND, 3)])
-    for (const id of ['bow', 'axe', 'gravebane', 'houndsbane']) expect(plain, id).toContain(id)
-    expect(plain).not.toContain('arrow')
+    // Exactly what the card library lists.
+    expect([...plain].sort()).toEqual(FORGE_FRAME_IDS.filter(id => INSCRIBED_FRAMES[id].suit !== SPADE).sort())
+    for (const id of ['bow', 'axe', 'arrow']) expect(FORGE_FRAME_IDS, id).not.toContain(id)
+    // A run begun on 0.6 may hold a bow already: it still gets its arrows.
     const stocked = offered([makeInscribedCard('bow', 3), makeInscribedCard('gravebane', 3)])
     expect(stocked).toContain('arrow')
+    expect(stocked).not.toContain('bow')
     expect(stocked).not.toContain('gravebane')
   })
 
   it('the blades name the suits they are for', () => {
     expect([INSCRIBED_FRAMES.gravebane.bonusVsSuit, INSCRIBED_FRAMES.houndsbane.bonusVsSuit]).toEqual([SPADE, CLUB])
-    expect(GAME_VERSION).toBe('0.6')
+    expect(GAME_VERSION).toBe('0.7')
   })
 })
 

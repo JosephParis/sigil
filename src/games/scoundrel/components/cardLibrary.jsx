@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import {
   HEART, DIAMOND, SPADE, WOUND, SUIT_GLYPH, rankLabel,
-  BOSSES, BOSS_IDS, INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS,
+  BOSSES, BOSS_IDS, INSCRIBED_FRAMES, FORGE_FRAME_IDS,
   TRAITS, TRAIT_IDS, isEnabled,
 } from '../logic'
 import { SuitIcon, TraitIcon, cardBorderTone, suitIconTone } from './SuitIcon'
@@ -81,7 +81,7 @@ export function CardLibraryContent() {
       {showInscriptions && (
         <Section title="Forge inscriptions">
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {INSCRIBED_FRAME_IDS.map(id => <InscribedEntry key={id} id={id} />)}
+            {FORGE_FRAME_IDS.map(id => <InscribedEntry key={id} id={id} />)}
           </ul>
         </Section>
       )}

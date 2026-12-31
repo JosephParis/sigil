@@ -8,7 +8,7 @@ export {
   BASE_MAX_HP, SIGIL_TARGET, ROOM_SIZE,
   MODES, DEFAULT_MODE, getMode,
   WOUND_DAMAGE_THRESHOLD, WOUND_CAP_PER_DESCENT, makeWoundCard,
-  INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS, makeInscribedCard, fixInscribedSuit,
+  INSCRIBED_FRAMES, INSCRIBED_FRAME_IDS, FORGE_FRAME_IDS, makeInscribedCard, fixInscribedSuit,
   TRAITS, TRAIT_IDS,
   MAP_PEEK_COUNT, BOW_ARROW_RANKS, BANE_BONUS,
   isMonster, isWeapon, isPotion, isTool, isCoin, isWound, isSkeletonKey, isMap, isWhetstone, isTorch, isArrow, isBow, isAxe, rankLabel, suitColor,

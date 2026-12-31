@@ -85,11 +85,11 @@ function sampleN(arr, n, rng) {
 }
 
 // Tool/neutral inscribe frames the kit can still take (monster frames excluded;
-// oncePerRun frames already in the kit excluded, and so is a frame whose
-// required partner the kit does not hold).
+// oncePerRun frames already in the kit excluded, and so are kit-only frames and
+// a frame whose required partner the kit does not hold).
 function inscribeFramePool(kit) {
   return INSCRIBED_FRAME_IDS.map(id => INSCRIBED_FRAMES[id]).filter(frame => {
-    if (isMonster({ suit: frame.suit })) return false
+    if (frame.kitOnly || isMonster({ suit: frame.suit })) return false
     if (frame.oncePerRun && (kit || []).some(c => c.inscribed === frame.id)) return false
     if (frame.requires && !(kit || []).some(c => c.inscribed === frame.requires)) return false
     return true

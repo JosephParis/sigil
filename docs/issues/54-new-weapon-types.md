@@ -81,3 +81,11 @@ What one card is worth: careful, seeds 1-2000, with it added to the starting kit
 **One number changed: a bow brings three arrows, not two.** With two, a bow 4 was
 worth about 49% (1,000 seeds), hardly more than no card, which made it a trap.
 Arrow count matters far more than arrow rank.
+
+## Bows and axes leave the Forge (0.7, 2026-12-31)
+
+Joey: "remove bows and axes from the current weapon pool", in favour of starting
+kits built around them. Both frames are now `kitOnly`: the Forge never offers them
+and the card library and rules do not list them. Their rules, faces and tests stay,
+and a run begun on 0.6 keeps the ones it holds. `npm run sim -- --start <cards>`
+plays a whole replacement kit.

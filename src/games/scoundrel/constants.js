@@ -43,7 +43,8 @@ export const ROOM_SIZE = 4
 // hearts 2-7.
 // 0.6: the Forge can Inscribe bows and arrows, axes, Gravebane and Houndsbane,
 // which changes every Inscribe roll after them; runs carry a score.
-export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6']
+// 0.7: the Forge no longer offers bows or axes. They are kept for starting kits.
+export const VERSION_HISTORY = ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7']
 
 // The live version: always the newest entry above. Stamped onto each run.
 export const GAME_VERSION = VERSION_HISTORY[VERSION_HISTORY.length - 1]
@@ -162,7 +163,8 @@ export const BANE_BONUS = 3
 // Inscribed cards: player-authored tools added via the Inscribe verb. Each
 // frame is one template; the player picks a rank within the frame's range, and
 // the card is added to the kit (state.kit) and shuffled into the deck each
-// descent. `playEffect` is read by combat handlers.
+// descent. `playEffect` is read by combat handlers. A `kitOnly` frame is never
+// offered by the Forge: it only comes with a starting kit built around it.
 export const INSCRIBED_FRAMES = {
   lucky_coin: {
     id: 'lucky_coin',
@@ -282,6 +284,7 @@ export const INSCRIBED_FRAMES = {
     rankMin: 2,
     rankMax: 6,
     playEffect: 'shoot',
+    kitOnly: true,
   },
   arrow: {
     id: 'arrow',
@@ -302,6 +305,7 @@ export const INSCRIBED_FRAMES = {
     rankMin: 4,
     rankMax: 9,
     playEffect: 'throw',
+    kitOnly: true,
   },
   gravebane: {
     id: 'gravebane',
@@ -330,6 +334,13 @@ export const INSCRIBED_FRAMES = {
 }
 
 export const INSCRIBED_FRAME_IDS = Object.keys(INSCRIBED_FRAMES)
+
+// The frames a run on the standard kit can meet, for the card library: not the
+// kit-only ones, nor what needs one of them in the kit first.
+export const FORGE_FRAME_IDS = INSCRIBED_FRAME_IDS.filter(id => {
+  const { kitOnly, requires } = INSCRIBED_FRAMES[id]
+  return !kitOnly && !INSCRIBED_FRAMES[requires]?.kitOnly
+})
 
 // Monster traits: per-monster modifiers that certain themes stamp onto a
 // fraction of the descent deck. Each shows as a corner symbol on the card and

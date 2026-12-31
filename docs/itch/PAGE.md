@@ -43,7 +43,7 @@ The room works like Scoundrel: four cards, you play three, and a weapon that has
 What Sigil adds:
 
 - The Forge. Between descents, add cards to your kit, upgrade them or remove them.
-- New weapons the Forge can offer: a bow that spends arrows, an axe you can throw, and Gravebane and Houndsbane, which hit harder against spades and clubs.
+- Two new blades the Forge can offer: Gravebane and Houndsbane, which hit harder against spades and clubs.
 - Boons. Pick one of three after each descent. It stays for the rest of the run.
 - Blind Trials. Each descent can change the deck or the rules, and you find out which only when you arrive.
 - A score for how well you played. Getting deeper and keeping your health pay, and so does killing monsters without losing any, more so in a row. A run that dies still scores. Speed only breaks ties.

@@ -27,7 +27,7 @@ Graphics is ticked because the spade skulls and the low and high stages of the o
 Sound is left unticked: the music and bells are by people.
 
 ## Images (upload in this order)
-`cover.png` (630x500) is the cover. Screenshots: `gameplay.gif`, `01-bow.png`, `02-forge.png`, `03-axe.png`,
+`cover.png` (630x500) is the cover. Screenshots: `gameplay.gif`, `02-forge.png`,
 `04-boon.png`, `05-trial.png`, `06-bane.png`, `07-binding.png`, `08-sanctuary.png`, `09-phone.png`.
 `banner.png` (1200x400) is optional header art.
 

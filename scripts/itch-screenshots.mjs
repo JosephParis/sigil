@@ -67,9 +67,7 @@ const room = s => full(s) && s.boons.length <= 4 && s.sigilsEarned >= 1
 
 // name -> how good a picture of that thing a position makes (0 = not one).
 const WANTED = {
-  forge: s => (s.sigilsEarned <= 4 && offers(s, ['bow', 'axe', 'gravebane', 'houndsbane'])) || 0,
-  bow: s => (holding(s, 'bow') && s.quiver?.length && monsters(s).length >= 3 ? room(s) : 0),
-  axe: s => (holding(s, 'axe') && monsters(s).length >= 3 ? room(s) : 0),
+  forge: s => (s.sigilsEarned <= 4 && offers(s, ['gravebane', 'houndsbane'])) || 0,
   bane: s => {
     const suit = holding(s, 'gravebane') ? 'S' : holding(s, 'houndsbane') ? 'C' : null
     return suit && monsters(s).some(c => c.suit === suit) ? room(s) : 0
@@ -124,8 +122,8 @@ function planClicks(start, rooms) {
   return clicks
 }
 
-// The position for the GIF: the bow or axe room whose next moves show the most.
-const gif = ['bow', 'axe', 'bound'].map(n => found[n]).filter(Boolean)
+// The position for the GIF: the blade or bound room whose next moves show the most.
+const gif = ['bane', 'bound'].map(n => found[n]).filter(Boolean)
   .map(f => ({ ...f, clicks: planClicks(f.state, 2) }))
   .sort((a, b) => b.clicks.length - a.clicks.length)[0]
 await vite.close()
@@ -168,15 +166,13 @@ async function skipIntro(page) {
 }
 
 const shots = [
-  { name: '01-bow.png', from: 'bow' },
   { name: '02-forge.png', from: 'forge' },
-  { name: '03-axe.png', from: 'axe' },
   { name: '04-boon.png', from: 'boon' },
   { name: '05-trial.png', from: 'trial', keepIntro: true },
   { name: '06-bane.png', from: 'bane' },
   { name: '07-binding.png', from: 'bound' },
   { name: '08-sanctuary.png', from: 'sanctuary' },
-  { name: '09-phone.png', from: 'axe', viewport: { width: 390, height: 754 }, scale: 3 },
+  { name: '09-phone.png', from: 'bane', viewport: { width: 390, height: 754 }, scale: 3 },
 ]
 
 mkdirSync(outDir, { recursive: true })

@@ -124,6 +124,7 @@ the player carries each one out. The agency is "how do I spend the edits I was h
   frames within it, not the plain-tool adds. Cursed Idol is dropped (the player builds only
   tools). Inscribe is weighted high so kit growth is never starved.
   Balance v0.6 added five weapon frames (issue 54), all in `INSCRIBED_FRAMES`:
+  - Since 0.7 the bow, arrow and axe are kept for starting kits: the Forge no longer offers them.
   - **Bow** (♦ 2-6): each shot spends an arrow and strikes at bow + arrow. It never
     binds, and does nothing with an empty quiver. Inscribing one adds three rank-4
     arrows to the kit with it.

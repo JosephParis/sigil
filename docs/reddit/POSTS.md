@@ -6,14 +6,14 @@ Never ask for votes. One account, yours.
 
 ## r/WebGames (link post; the body goes in your first comment)
 
-Title: Sigil - a free solo card roguelite: forge your kit, throw your axe, face Trials blind
+Title: Sigil - a free solo card roguelite: forge your kit, pick Boons, face Trials blind
 
 Link: https://sigildeck.com/?utm_source=reddit_webgames&utm_medium=social&utm_campaign=launch06
 
 ```
 Sigil is a free solo card roguelite in the browser, built on Scoundrel, the solo card game by Zach Gage and Kurt Bieg. No account needed.
 
-A room is four cards and you play three. A weapon that has killed something can only swing at that rank or lower. Between descents you forge your kit (bow and arrows, a throwable axe and two monster-slaying blades can turn up) and pick a Boon.
+A room is four cards and you play three. A weapon that has killed something can only swing at that rank or lower. Between descents you forge your kit (two monster-slaying blades can turn up) and pick a Boon.
 
 I made it with a lot of help from an AI coding assistant. I'd like to know whether the weapon rule made sense without rereading it.
 ```
@@ -29,7 +29,7 @@ Sigil is a solo card roguelite built on Scoundrel, the solo card game by Zach Ga
 
 On top of that:
 - The Forge: add, upgrade or remove cards between descents
-- New weapons: bow and arrows, a throwable axe, Gravebane and Houndsbane
+- New weapons: Gravebane and Houndsbane
 - Boons: pick one of three after each descent
 - Trials: a rule or deck change you only learn about when you arrive
 - A score that rewards kills that cost you no health

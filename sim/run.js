@@ -49,9 +49,10 @@ export function simulateRun(seed, policy, options = {}) {
 
   // `extraKit` is cards added to the starting kit, for asking what one card is
   // worth without waiting for the Forge to roll it.
-  const { extraKit = [], ...runOptions } = options
+  // `startKit` replaces the starting kit, for asking how a whole kit plays.
+  const { extraKit = [], startKit = [], ...runOptions } = options
   let state = createRun(gameRng, { ...REFERENCE_POPULATION, ...runOptions })
-  state = { ...state, kit: state.kit.concat(extraKit) }
+  state = { ...state, kit: (startKit.length ? startKit : state.kit).concat(extraKit) }
 
   let steps = 0
   let forgeVisits = 0

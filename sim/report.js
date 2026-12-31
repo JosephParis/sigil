@@ -22,9 +22,9 @@ export function parseKit(spec) {
   })
 }
 
-export function shard({ policy, runs, seed, kit }) {
+export function shard({ policy, runs, seed, kit, start }) {
   if (!ALL[policy]) throw new Error(`unknown policy "${policy}" (${Object.keys(ALL).join(', ')})`)
-  return simulateBatch({ runs, seed, policy: ALL[policy], options: { extraKit: parseKit(kit) } })
+  return simulateBatch({ runs, seed, policy: ALL[policy], options: { extraKit: parseKit(kit), startKit: parseKit(start) } })
 }
 
 const pct = (n, of) => `${(100 * n / Math.max(1, of)).toFixed(1)}%`

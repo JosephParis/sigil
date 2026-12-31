@@ -2,6 +2,9 @@
 //
 //   npm run sim -- --policy careful --runs 2000
 //   npm run sim -- --policy careful --runs 1000 --kit bow:4+arrow:4+arrow:4
+//   npm run sim -- --policy careful --runs 1000 --start axe:4+axe:5+potion:4
+//
+// --kit adds cards to the standard kit; --start replaces it.
 //
 // Vite loads the modules because the game's imports leave off extensions, which
 // node alone refuses. Runs split across processes; the result does not change.
@@ -17,6 +20,7 @@ const policy = args.policy || 'greedy'
 const runs = Number(args.runs || 2000)
 const seed = Number(args.seed || 1)
 const kit = args.kit || ''
+const start = args.start || ''
 const jobs = Math.min(runs, Number(args.jobs || Math.max(1, availableParallelism() - 1)))
 
 const server = await createServer({
@@ -29,7 +33,7 @@ const server = await createServer({
 const report = await server.ssrLoadModule('/sim/report.js')
 
 if (process.send) {
-  process.send(report.shard({ policy, runs, seed, kit }))
+  process.send(report.shard({ policy, runs, seed, kit, start }))
   await server.close()
   process.disconnect()
 } else {
@@ -38,12 +42,12 @@ if (process.send) {
     .filter(s => s.count > 0)
   const records = (await Promise.all(shards.map(s => new Promise((resolve, reject) => {
     const child = fork(fileURLToPath(import.meta.url),
-      ['--policy', policy, '--runs', String(s.count), '--seed', String(seed + s.from), ...(kit ? ['--kit', kit] : [])])
+      ['--policy', policy, '--runs', String(s.count), '--seed', String(seed + s.from), ...(kit ? ['--kit', kit] : []), ...(start ? ['--start', start] : [])])
     let records = null
     child.on('message', m => { records = m })
     child.on('exit', code => (records ? resolve(records) : reject(new Error(`a shard exited with ${code}`))))
   })))).flat()
-  console.log(`${policy}, seeds ${seed}-${seed + runs - 1}${kit ? `, kit + ${kit}` : ''}`)
+  console.log(`${policy}, seeds ${seed}-${seed + runs - 1}${start ? `, start ${start}` : ''}${kit ? `, kit + ${kit}` : ''}`)
   console.log(report.summarize(records))
   await server.close()
 }

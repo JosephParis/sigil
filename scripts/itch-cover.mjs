@@ -32,7 +32,7 @@ await page.setContent(`<style>
     font:700 150px/1 C;letter-spacing:.05em;text-indent:.05em;color:#ffd25a;
     text-shadow:0 .03em 0 #8a4a08,0 .06em .18em #000,0 0 .5em rgba(255,150,30,.55)}
 </style><div class="rays"></div>
-${card(icon('bow'), RED, 138, 66, 232, -19, 1)}${card(icon('axe'), RED, 138, 564, 232, 19, 1)}
+${card(icon('gravebane'), RED, 138, 66, 232, -19, 1)}${card(icon('[HEART]'), RED, 138, 564, 232, 19, 1)}
 ${card(icon('[CLUB]'), GREEN, 156, 188, 200, -10, 2)}${card(icon('[DIAMOND]'), RED, 156, 442, 200, 10, 2)}
 ${card(icon('[SPADE]'), INK, 184, 315, 182, 0, 3)}
 <div class="fade"></div><h1>SIGIL</h1>`)

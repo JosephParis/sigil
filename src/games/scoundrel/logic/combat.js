@@ -2,7 +2,7 @@ import {
   SUIT_GLYPH, isMonster, isWeapon, isPotion, isWound, isSkeletonKey, isMap, isWhetstone, isTorch,
   isArrow, isBow, rankLabel,
   WOUND_DAMAGE_THRESHOLD, WOUND_CAP_PER_DESCENT, makeWoundCard,
-  MAP_PEEK_COUNT,
+  MAP_PEEK_COUNT, INSCRIBED_FRAMES,
 } from '../constants'
 import { BOONS } from '../boons'
 import { isEnabled as isFlagEnabled } from '../flags'
@@ -27,8 +27,9 @@ import { endDescentDeath, endDescentVictory } from './lifecycle'
 // Apply pre-mitigated HP damage, honoring Twin Souls and Second Wind.
 // Used by combat, Tithe, and Apothecary's sour second potion.
 // `cause` describes the killing blow (source/card/weapon) for death analytics;
-// it is only read if this hit is lethal. Returns { state, dead, lost }: `lost` is
-// the HP the hit took after Numb, which HP before and after cannot say when a
+// beyond that it only says whether a monster struck, which is what stone skin
+// blocks. Returns { state, dead, lost }: `lost` is the HP the hit took after Numb
+// and stone skin, which HP before and after cannot say when a
 // Boon catches the fall. If dead, state is already in gameover phase.
 export function applyHpLoss(state, amount, cause = null) {
   const hpBefore = state.hp
@@ -41,6 +42,17 @@ export function applyHpLoss(state, amount, cause = null) {
     next = appendLog(
       { ...next, numbRemaining: 0 },
       `Numb absorbs ${absorbed}. The hurt slides off, and the numbness fades.`
+    )
+  }
+  // Gargoyle Draught: stone skin takes what Numb left of the first monster blow
+  // that would hurt, then it is spent, whatever it had left. Tithe, bleeding and
+  // sour draughts are not blows, so they pass it by.
+  if ((state.stoneskin || 0) > 0 && amount > 0 && (cause?.source === 'monster' || cause?.source === 'boss')) {
+    const blocked = Math.min(state.stoneskin, amount)
+    amount = amount - blocked
+    next = appendLog(
+      { ...next, stoneskin: 0 },
+      `Gargoyle Draught: stone skin turns ${blocked} aside, then crumbles.`
     )
   }
   next = { ...next, hp: next.hp - amount }
@@ -470,7 +482,7 @@ function playCursedIdol(state, index, card) {
 // -- Card plays ---------------------------------------------------------
 
 // Every heart spends one of the room's potion charges: basic potions and the
-// inscribed Elixir of Life / Draught of Vigor / Potion of Strength alike. The
+// inscribed ones alike, whether they heal or not. The
 // per-room limit gate lives here and nowhere else, so "isPotion -> counts
 // toward the limit" holds with no exceptions. Lucky Coin is NOT a heart (it's a
 // TOOL) and is handled separately, so it never reaches this path. Over the
@@ -551,6 +563,34 @@ function playPotion(state, index, card) {
     return checkRefillAndComplete(appendLog(
       { ...next, weapon: buffed },
       `Potion of Strength: this weapon strikes harder by ${card.rank}.`
+    ))
+  }
+
+  // The venoms: no heal; coat the equipped weapon against one suit. Banked on the
+  // weapon per suit like Strength (read by describeStrike), so both can sit on one
+  // blade, and both are lost with it.
+  const frame = INSCRIBED_FRAMES[card.inscribed]
+  if (frame?.venomSuit) {
+    if (!next.weapon) {
+      return checkRefillAndComplete(appendLog(
+        next,
+        `${frame.name}: no weapon in hand, the venom is wasted.`
+      ))
+    }
+    const venom = { ...next.weapon.venom }
+    venom[frame.venomSuit] = (venom[frame.venomSuit] || 0) + card.rank
+    return checkRefillAndComplete(appendLog(
+      { ...next, weapon: { ...next.weapon, venom } },
+      `${frame.name}: this weapon strikes harder by ${card.rank} against ${SUIT_GLYPH[frame.venomSuit]}.`
+    ))
+  }
+
+  // Gargoyle Draught: no heal; armor for the next monster blow (applyHpLoss).
+  // A second one before that blow adds to the first.
+  if (card.inscribed === 'gargoyle_draught') {
+    return checkRefillAndComplete(appendLog(
+      { ...next, stoneskin: (next.stoneskin || 0) + card.rank },
+      `Gargoyle Draught: your skin turns to stone. The next blow is blocked, up to ${(next.stoneskin || 0) + card.rank}.`
     ))
   }
 
@@ -683,9 +723,8 @@ export function playCard(state, index) {
   // handler. Cursed Idol diverts from its spade handler. Lucky Coin heals but is
   // exempt from the potion limit, so it routes to its own handler before the
   // isPotion gate (the explicit id check also catches saves still carrying the
-  // old HEART suit). Every other heart -- basic potions and the inscribed Elixir
-  // of Life / Draught of Vigor / Potion of Strength -- flows through playPotion,
-  // which owns the per-room limit.
+  // old HEART suit). Every other heart, basic or inscribed, flows through
+  // playPotion, which owns the per-room limit.
   if (card.inscribed === 'cursed_idol') return playCursedIdol(state, index, card)
   if (card.inscribed === 'lucky_coin') return playLuckyCoin(state, index, card)
   if (isTorch(card)) return playTorch(state, index, card)

@@ -22,7 +22,7 @@ import { useCardLayout } from '../settings'
 // by both faces so the combat/potion math lives in one place. Returns the
 // inner spans; each face wraps them in its own container.
 function CardPreview({
-  monsterPreview, monsterHow, potionHeal, potionSour, potionStrength,
+  monsterPreview, monsterHow, potionHeal, potionSour, potionBuff,
   potionSkip, isWoundCard, isKeyCard, isMapCard, isStoneCard, isTorchCard, isArrowCard, footerKind,
   useModern, hasBare,
 }) {
@@ -72,10 +72,13 @@ function CardPreview({
       </>
     )
   }
-  if (potionStrength) {
+  if (potionBuff) {
     return (
       <span className="text-[12px] tracking-normal text-stone-800 font-medium flex items-center justify-center gap-1">
-        <HelperIcon kind="strength" /> strikes +{potionStrength.value}
+        <HelperIcon kind={potionBuff.mode === 'block' ? 'block' : 'strength'} />
+        {potionBuff.mode === 'block' ? `blocks ${potionBuff.value}`
+          : potionBuff.mode === 'venom' ? `+${potionBuff.value} vs ${SUIT_GLYPH[potionBuff.suit]}`
+            : `strikes +${potionBuff.value}`}
       </span>
     )
   }
@@ -254,7 +257,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
   const monsterHow = weaponDamage ? 'weapon' : thrownDamage ? 'throw' : 'bare'
   const potionHeal = potionPreview && potionPreview.mode === 'heal' ? potionPreview : null
   const potionSour = potionPreview && potionPreview.mode === 'damage' ? potionPreview : null
-  const potionStrength = potionPreview && potionPreview.mode === 'strength' ? potionPreview : null
+  const potionBuff = ['strength', 'venom', 'block'].includes(potionPreview?.mode) ? potionPreview : null
   const potionSkip = potionPreview && potionPreview.mode === 'skip' ? potionPreview : null
 
   // Rules copy printed on the modern face. Only bosses, inscribed cards, and
@@ -318,7 +321,7 @@ export function CardSlot({ card, onClick, onBareHands, onThrow, weaponDamage, th
   const f = {
     card, red, wound, map, stone, torch, tool, inscribed, noRank, boss, bossDef,
     traitLabel, frame, kind, footerKind, shownRank, monsterPreview, monsterHow,
-    potionHeal, potionSour, potionStrength, potionSkip, obscured, rules, useModern, hasBare,
+    potionHeal, potionSour, potionBuff, potionSkip, obscured, rules, useModern, hasBare,
     isWoundCard: wound, isKeyCard: skeletonKey, isMapCard: map, isStoneCard: stone, isTorchCard: torch,
     isArrowCard: isArrow(card),
   }

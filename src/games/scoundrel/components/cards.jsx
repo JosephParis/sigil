@@ -160,6 +160,13 @@ export function ConditionsPanel({ game, theme }) {
         </div>
       )}
 
+      {(game.stoneskin || 0) > 0 && (
+        <div>
+          <div className="text-slate-500 text-[10px] uppercase tracking-wider mb-0.5">Stone skin</div>
+          <div className="text-rune font-mono">blocks {game.stoneskin} of the next blow</div>
+        </div>
+      )}
+
       {(() => {
         const kills = game.lastKilledMonsterRanks || []
         if (kills.length === 0) return null
@@ -238,6 +245,7 @@ export function WeaponBlock({ game, weapon, label }) {
           </div>
         </div>
       </div>
+      {read.venom && <div className="text-[12px] text-rune font-mono mt-2 leading-snug">{read.venom}</div>}
       {read.note && <div className="text-[11px] text-slate-400 mt-2 leading-snug">{read.note}</div>}
     </div>
   )
@@ -248,9 +256,9 @@ export function WeaponPanel({ game }) {
   const hasQuartermaster = game.boons.includes('quartermaster')
   const quiver = quiverRanks(game)
   // Snap the panel when the equipped weapon's strike value changes (equip,
-  // replace, or a strength gain). A kill only moves the binding, not the
+  // replace, or a strength or venom gain). A kill only moves the binding, not the
   // strike value, so those don't snap here; the HP bar handles the hit.
-  const sig = weapon ? String(describeWeaponStrength(game, weapon).value) : 'bare'
+  const sig = weapon ? `${describeWeaponStrength(game, weapon).value} ${JSON.stringify(weapon.venom || null)}` : 'bare'
   const [prevSig, setPrevSig] = useState(sig)
   const [snap, setSnap] = useState(false)
   if (sig !== prevSig) {

@@ -11,10 +11,15 @@ import { BOONS } from '../boons'
 // card previews both call describeDamage, so the number on the card is the
 // number the fight takes.
 
+// What each venomed suit's bonus is called, by suit.
+const VENOM_NAME = Object.fromEntries(
+  Object.values(INSCRIBED_FRAMES).filter(f => f.venomSuit).map(f => [f.venomSuit, f.name]))
+
 // -- Strikes -----------------------------------------------------------
 
 // What a weapon brings against this monster, itemised. `arrow` is the arrow a
-// bow would spend. A blade forged against one suit only counts its bonus there.
+// bow would spend. A blade forged or venomed against one suit only counts that
+// bonus there.
 export function describeStrike(state, card, weapon, arrow = null) {
   const parts = [{ label: isBow(weapon) ? 'bow' : 'weapon', value: describeWeaponStrength(state, weapon).value, op: '+' }]
   if (arrow) parts.push({ label: 'arrow', value: arrow.rank, op: '+' })
@@ -22,6 +27,8 @@ export function describeStrike(state, card, weapon, arrow = null) {
   if (frame?.bonusVsSuit && frame.bonusVsSuit === card.suit) {
     parts.push({ label: frame.name, value: frame.bonusVsSuitAmount, op: '+' })
   }
+  const venom = weapon.venom?.[card.suit] || 0
+  if (venom) parts.push({ label: VENOM_NAME[card.suit], value: venom, op: '+' })
   const full = sumParts(parts)
   // The Hollow One only lets half the strike land, whatever it is made of.
   if (card.boss === 'hollow_one') {
@@ -32,10 +39,11 @@ export function describeStrike(state, card, weapon, arrow = null) {
 }
 
 // The arrow a bow spends on this monster: the weakest one that makes the shot
-// free, or the strongest when none does. Null with an empty quiver.
+// free without leaning on stone skin, or the strongest when none does. Null with
+// an empty quiver.
 function pickArrow(state, card, weapon) {
   const quiver = (state.quiver || []).slice().sort((a, b) => a.rank - b.rank)
-  return quiver.find(arrow => describeDamage(state, card, weapon, arrow).value === 0)
+  return quiver.find(arrow => describeDamage({ ...state, stoneskin: 0 }, card, weapon, arrow).value === 0)
     || quiver[quiver.length - 1]
     || null
 }
@@ -95,8 +103,8 @@ export function canFightBare(state, monsterCard) {
 
 // The whole cost of fighting `card` with `weaponUsed` (null for bare hands)
 // and, for a bow, `arrow`. `hit` is one blow before Numb, which applyHpLoss
-// takes off itself; `value` is the HP the fight costs in all, with Numb and a
-// relentless monster's second blow counted.
+// takes off itself; `value` is the HP the fight costs in all, with Numb, stone
+// skin and a relentless monster's second blow counted.
 export function describeDamage(state, card, weaponUsed, arrow = null) {
   const parts = describeMonsterRank(state, card).parts.slice()
   const less = (label, value) => { if (value > 0) parts.push({ label, value, op: '-' }) }
@@ -125,7 +133,11 @@ export function describeDamage(state, card, weaponUsed, arrow = null) {
   less('Numb', numb)
   const second = card.relentless ? hit : 0
   if (second) parts.push({ label: 'Relentless', value: second, op: '+' })
-  return { value: hit - numb + second, hit, parts, clamped: raw < 0 }
+  // Stone skin is spent on the first blow that gets past Numb, so it only meets
+  // a second blow when Numb swallowed the first whole.
+  const blocked = Math.min(state.stoneskin || 0, hit - numb || second)
+  less(INSCRIBED_FRAMES.gargoyle_draught.name, blocked)
+  return { value: hit - numb + second - blocked, hit, parts, clamped: raw < 0 }
 }
 
 // Every way to fight this monster and what each would cost: `weapon` for the

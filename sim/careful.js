@@ -25,6 +25,7 @@ export const WEIGHTS = {
   held: 1.6,        // fights a weapon in hand is good for
   lowHp: 28,        // how sharply the last few HP are guarded
   flee: 1.5,
+  stone: 0.5,       // stone skin still waiting for a blow
 }
 
 const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -59,7 +60,7 @@ function heldValue(state, weapon, monsters) {
   const bound = weapon.lastSlain?.rank ?? Infinity
   const bane = INSCRIBED_FRAMES[weapon.inscribed]
   const saved = mean(monsters.map(m => (m.rank > bound ? 0
-    : Math.min(m.rank, strength + (bane?.bonusVsSuit === m.suit ? bane.bonusVsSuitAmount : 0)))))
+    : Math.min(m.rank, strength + (bane?.bonusVsSuit === m.suit ? bane.bonusVsSuitAmount : 0) + (weapon.venom?.[m.suit] || 0)))))
   const swings = saved * Math.min(WEIGHTS.held, monsters.length)
   return isAxe(weapon) ? Math.max(swings, strength * 0.9) : swings
 }
@@ -73,6 +74,7 @@ function worth(state, ahead) {
   const weapon = cleared ? state.carriedWeapon : state.weapon
   if (cleared) return 100 + (weapon ? weapon.rank : 0)
   let total = state.hp - WEIGHTS.lowHp / (state.hp + 1)
+  total += WEIGHTS.stone * (state.stoneskin || 0)
   total += heldValue(state, weapon, monsters)
   total += 0.5 * heldValue(state, state.spareWeapon, monsters)
   for (const c of ahead) {
@@ -93,7 +95,8 @@ function search(state, startRoom, deckAhead, seen) {
   // Two orders that reach the same position are one position.
   const w = state.weapon
   const key = [left.map(c => c.id).join(), state.hp, w?.rank, w?.lastSlain?.rank, w?.strengthBonus,
-    state.spareWeapon?.lastSlain?.rank, state.quiver?.length, state.potionsUsedThisRoom, state.riposteCharge].join('|')
+    state.spareWeapon?.lastSlain?.rank, state.quiver?.length, state.potionsUsedThisRoom, state.riposteCharge,
+    w?.venom?.S, w?.venom?.C, state.stoneskin].join('|')
   if (seen.has(key)) return seen.get(key)
 
   let best = { value: -Infinity, action: null }

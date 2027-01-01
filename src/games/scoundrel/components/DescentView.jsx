@@ -268,7 +268,7 @@ export function DescentView({ game, setGame }) {
           <div className="flex items-center gap-2.5 flex-1 basis-[192px] min-w-0">
           <div className="panel px-2 py-1.5 flex-1 min-w-0">
             <div className="text-[9px] uppercase tracking-widest text-slate-500 leading-none mb-1 truncate">
-              {[read?.name || 'Weapon', quiver && `quiver ${quiver}`].filter(Boolean).join(' · ')}
+              {[read?.venom, read?.name || 'Weapon', quiver && `quiver ${quiver}`].filter(Boolean).join(' · ')}
             </div>
             {read ? (
               <div className="flex items-center gap-2">

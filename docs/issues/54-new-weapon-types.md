@@ -89,3 +89,27 @@ kits built around them. Both frames are now `kitOnly`: the Forge never offers th
 and the card library and rules do not list them. Their rules, faces and tests stay,
 and a run begun on 0.6 keeps the ones it holds. `npm run sim -- --start <cards>`
 plays a whole replacement kit.
+
+## Two venoms and Gargoyle Draught, built but not in play (2026-12-31)
+
+Joey asked for two venoms that lift the weapon in hand against one monster suit,
+and for Ironskin under another name, all kept out of the main pool for now. The
+three are `kitOnly`, so neither the Forge nor the card library shows them, and
+`GAME_VERSION` stays 0.7. All are hearts of rank 3 to 6 that spend a potion charge.
+
+- **Grave Venom** (spades) and **Hound Venom** (clubs) bank their rank on the
+  weapon, like Potion of Strength, but only against their suit.
+- **Gargoyle Draught** blocks up to its rank from the next monster hit that would
+  cost HP, then is spent. Numb goes first. Tithe, Bleeding and sour draughts pass it
+  by. Crushing Blow and Riposte read the hit before it, as they do for Numb (issue 61).
+
+One card added to the standard kit, careful, 1,000 runs each (about +/-3 points):
+
+| Card | Win rate |
+|---|---|
+| none | 50.6% |
+| Grave Venom 3 / 5 / 6 | 52.8 / 54.0 / 52.8% |
+| Hound Venom 5 | 53.3% |
+| Gargoyle Draught 3 / 5 | 51.9 / 54.1% |
+| Potion of Strength 3 | 56.1% |
+| plain potion 5 | 56.2% |

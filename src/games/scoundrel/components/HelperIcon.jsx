@@ -15,7 +15,8 @@
 //   bare     – clenched fist  (monster: bare-handed)
 //   heal     – heart          (sweet potion)
 //   sour     – droplet        (sour potion deals damage)
-//   strength – up arrow       (potion of strength buffs strikes)
+//   strength – up arrow       (potion of strength or a venom buffs strikes)
+//   block    – shield         (gargoyle draught blocks the next blow)
 
 const GLYPHS = {
   weapon: (
@@ -52,6 +53,9 @@ const GLYPHS = {
   ),
   sour: (
     <path d="M12 3.2s-6.3 7.7-6.3 11.5a6.3 6.3 0 0 0 12.6 0C18.3 10.9 12 3.2 12 3.2z" />
+  ),
+  block: (
+    <path d="M12 3c2.6 1.9 5.2 2.8 7.6 2.9v5.3c0 4.6-3.2 8-7.6 9.8-4.4-1.8-7.6-5.2-7.6-9.8V5.9C6.8 5.8 9.4 4.9 12 3z" />
   ),
   strength: (
     <path

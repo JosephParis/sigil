@@ -174,6 +174,7 @@ export function createRun(rng = Math.random, options = {}) {
     twinSoulsUsed: false,
     cowardsRewardCharge: 0,
     numbRemaining: 0,
+    stoneskin: 0,
     mapPeek: null,
     // Rolling tail of the player's last 3 monster-kill ranks. Read by the
     // Devourer boss's dynamic rank (3 + sum). Resets per descent so the
@@ -369,6 +370,7 @@ export function descend(state) {
     twinSoulsUsed: false,
     cowardsRewardCharge: 0,
     numbRemaining: 0,
+    stoneskin: 0,
     woundsAddedThisDescent: 0,
     pendingCursedHeal: 0,
     mapPeek: null,
@@ -626,6 +628,7 @@ export function endDescentVictory(state) {
     twinSoulsUsed: false,
     cowardsRewardCharge: 0,
     numbRemaining: 0,
+    stoneskin: 0,
     woundsAddedThisDescent: 0,
     pendingCursedHeal: 0,
     mapPeek: null,

@@ -196,12 +196,12 @@ describe('descend', () => {
     const spent = {
       ...newRun(),
       riposteCharge: 3, secondWindUsed: true, cloakUsed: true, cloakArmed: true,
-      twinSoulsUsed: true, cowardsRewardCharge: 3, numbRemaining: 2,
+      twinSoulsUsed: true, cowardsRewardCharge: 3, numbRemaining: 2, stoneskin: 5,
       lastKilledMonsterRanks: [9, 9, 9], mapPeek: [weaponCard(3)],
     }
     expect(descend(spent)).toMatchObject({
       riposteCharge: 0, secondWindUsed: false, cloakUsed: false, cloakArmed: false,
-      twinSoulsUsed: false, cowardsRewardCharge: 0, numbRemaining: 0,
+      twinSoulsUsed: false, cowardsRewardCharge: 0, numbRemaining: 0, stoneskin: 0,
       lastKilledMonsterRanks: [], mapPeek: null, woundsAddedThisDescent: 0,
     })
   })
@@ -259,11 +259,11 @@ describe('endDescentVictory', () => {
 
   it('carries the weapons forward as bare rank descriptors', () => {
     const s = cleared({
-      weapon: { rank: 7, originalRank: 6, lastSlain: { rank: 5 }, strengthBonus: 4, inscribed: 'wildedge' },
+      weapon: { rank: 7, originalRank: 6, lastSlain: { rank: 5 }, strengthBonus: 4, venom: { S: 4 }, inscribed: 'wildedge' },
       spareWeapon: { rank: 3, originalRank: 3, lastSlain: { rank: 2 } },
     })
     // Only rank / originalRank / inscribed survive; the binding and the
-    // weapon-borne Strength bonus are left behind in the descent.
+    // weapon-borne Strength and venom are left behind in the descent.
     expect(s.carriedWeapon).toEqual({ rank: 7, originalRank: 6, inscribed: 'wildedge' })
     expect(s.carriedSpareWeapon).toEqual({ rank: 3, originalRank: 3 })
     expect(s.weapon).toBeNull()

@@ -328,6 +328,8 @@ export function describeMaxHp(state) {
 //   { mode: 'heal',     value, parts }
 //   { mode: 'damage',   value, parts }   // Apothecary sour draught
 //   { mode: 'strength', value, parts }   // Potion of Strength (inscribed)
+//   { mode: 'venom',    value, suit, parts }  // Grave Venom, Hound Venom
+//   { mode: 'block',    value, parts }   // Gargoyle Draught
 //   { mode: 'skip',     note }            // wasted overflow
 export function describePotion(state, card) {
   if (!card) return null
@@ -362,6 +364,14 @@ export function describePotion(state, card) {
     // The bonus rides the equipped weapon; with no weapon in hand it is wasted.
     if (!state.weapon) return { mode: 'skip', note: 'No weapon to whet' }
     return { mode: 'strength', value: card.rank, parts: [{ label: 'strength', value: card.rank, op: '+' }] }
+  }
+  const venomSuit = INSCRIBED_FRAMES[card.inscribed]?.venomSuit
+  if (venomSuit) {
+    if (!state.weapon) return { mode: 'skip', note: 'No weapon to coat' }
+    return { mode: 'venom', value: card.rank, suit: venomSuit, parts: [{ label: 'venom', value: card.rank, op: '+' }] }
+  }
+  if (card.inscribed === 'gargoyle_draught') {
+    return { mode: 'block', value: card.rank, parts: [{ label: 'stone skin', value: card.rank, op: '+' }] }
   }
   if (card.inscribed === 'panacea') {
     return { mode: 'heal', value: Math.max(0, state.maxHp - state.hp), parts: [] }

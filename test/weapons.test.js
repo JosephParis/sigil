@@ -246,7 +246,7 @@ describe('at the Forge', () => {
     const plain = offered([makeKitCard(DIAMOND, 3)])
     // Exactly what the card library lists.
     expect([...plain].sort()).toEqual(FORGE_FRAME_IDS.filter(id => INSCRIBED_FRAMES[id].suit !== SPADE).sort())
-    for (const id of ['bow', 'axe', 'arrow']) expect(FORGE_FRAME_IDS, id).not.toContain(id)
+    for (const id of ['bow', 'axe', 'arrow', 'grave_venom', 'hound_venom', 'gargoyle_draught']) expect(FORGE_FRAME_IDS, id).not.toContain(id)
     // A run begun on 0.6 may hold a bow already: it still gets its arrows.
     const stocked = offered([makeInscribedCard('bow', 3), makeInscribedCard('gravebane', 3)])
     expect(stocked).toContain('arrow')
@@ -272,7 +272,8 @@ describe('every room can be played', () => {
   afterEach(() => { resetAllFlags(); delete globalThis.localStorage })
 
   const THEMES = ['the_quiet', 'iron_bones', 'cracked_blade', 'the_bulwark', 'oath', 'carrion', 'the_murk']
-  const armory = seed => ['bow', 'arrow', 'arrow', 'axe', 'axe', 'gravebane', 'houndsbane']
+  const armory = seed => ['bow', 'arrow', 'arrow', 'axe', 'axe', 'gravebane', 'houndsbane',
+    'grave_venom', 'hound_venom', 'gargoyle_draught']
     .map((id, i) => makeInscribedCard(id, INSCRIBED_FRAMES[id].rankMin + (seed + i) % 4))
 
   // Every way to fight every card in the room, held to its own preview. Boons
@@ -309,6 +310,8 @@ describe('every room can be played', () => {
       while (s.phase === 'descent') {
         rooms += 1
         if (s.weapon?.inscribed) met.add(s.weapon.inscribed)
+        if (s.stoneskin) met.add('stone')
+        for (const suit of Object.keys(s.weapon?.venom || {})) met.add(suit)
         checkRoom(s)
         const next = policy(s, policyRng)
         expect(next).not.toBe(s)
@@ -316,7 +319,7 @@ describe('every room can be played', () => {
       }
     }
     expect(rooms).toBeGreaterThan(5000)
-    for (const id of ['bow', 'axe', 'gravebane', 'houndsbane']) expect(met).toContain(id)
+    for (const id of ['bow', 'axe', 'gravebane', 'houndsbane', 'stone', SPADE, CLUB]) expect(met).toContain(id)
   }, 60000)
 
   it('after a flee too: the axe is never a trap', () => {

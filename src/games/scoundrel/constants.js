@@ -164,7 +164,8 @@ export const BANE_BONUS = 3
 // frame is one template; the player picks a rank within the frame's range, and
 // the card is added to the kit (state.kit) and shuffled into the deck each
 // descent. `playEffect` is read by combat handlers. A `kitOnly` frame is never
-// offered by the Forge: it only comes with a starting kit built around it.
+// offered by the Forge or listed in the card library: it only comes with a
+// starting kit built around it, or is finished and waiting to be given a place.
 export const INSCRIBED_FRAMES = {
   lucky_coin: {
     id: 'lucky_coin',
@@ -257,6 +258,38 @@ export const INSCRIBED_FRAMES = {
     rankMin: 2,
     rankMax: 6,
     playEffect: 'vigor',
+  },
+  grave_venom: {
+    id: 'grave_venom',
+    name: 'Grave Venom',
+    description: 'No healing. Adds its rank to your weapon against spades, until replaced.',
+    suit: HEART,
+    rankMin: 3,
+    rankMax: 6,
+    playEffect: 'venom',
+    venomSuit: SPADE,
+    kitOnly: true,
+  },
+  hound_venom: {
+    id: 'hound_venom',
+    name: 'Hound Venom',
+    description: 'No healing. Adds its rank to your weapon against clubs, until replaced.',
+    suit: HEART,
+    rankMin: 3,
+    rankMax: 6,
+    playEffect: 'venom',
+    venomSuit: CLUB,
+    kitOnly: true,
+  },
+  gargoyle_draught: {
+    id: 'gargoyle_draught',
+    name: 'Gargoyle Draught',
+    description: 'No healing. Blocks up to its rank from the next monster hit that hurts.',
+    suit: HEART,
+    rankMin: 3,
+    rankMax: 6,
+    playEffect: 'stoneskin',
+    kitOnly: true,
   },
   torch: {
     id: 'torch',

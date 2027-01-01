@@ -1,6 +1,6 @@
 import {
   isMonster, isWeapon, isPotion, isTool, isWound, isBoss, isBow, isAxe,
-  describeWeaponStrength, rankLabel, INSCRIBED_FRAMES,
+  describeWeaponStrength, rankLabel, INSCRIBED_FRAMES, SUIT_GLYPH,
 } from '../logic'
 
 // How a weapon in hand reads, for the desktop panel and the phone header. A bow
@@ -12,6 +12,8 @@ export function weaponReadout(game, weapon) {
   const bound = weapon.lastSlain ? rankLabel(weapon.lastSlain.rank) : null
   return {
     name: weapon.inscribed ? INSCRIBED_FRAMES[weapon.inscribed]?.name : null,
+    // Kept apart from the strike: it only counts against its own suit.
+    venom: Object.entries(weapon.venom || {}).map(([suit, n]) => `+${n} vs ${SUIT_GLYPH[suit]}`).join(', ') || null,
     strike: describeWeaponStrength(game, weapon).value,
     strikeLabel: bow ? 'Arrow plus' : 'Strikes as',
     side: bow ? String(quiver.length) : bound || '–',

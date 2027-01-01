@@ -120,6 +120,13 @@ describe('gargoyle_draught', () => {
     expect(playCard(twice, 1)).toMatchObject({ hp: 20, stoneskin: 0 })
   })
 
+  it('is not spent by a bow that has an arrow to kill cleanly', () => {
+    const quiver = [2, 6].map(rank => ({ suit: 'T', rank, id: `a${rank}`, inscribed: 'arrow' }))
+    const next = playCard(stone(club(9), { weapon: equipped(3, { inscribed: 'bow' }), quiver }), 1)
+    expect(next).toMatchObject({ hp: 20, stoneskin: 5 })
+    expect(next.quiver.map(a => a.rank)).toEqual([2])
+  })
+
   it('keeps a blocked blow from leaving a Wound', () => {
     expect(playCard(stone(club(9)), 1).woundsAddedThisDescent || 0).toBe(0)
   })

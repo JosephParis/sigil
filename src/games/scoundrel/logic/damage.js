@@ -39,10 +39,11 @@ export function describeStrike(state, card, weapon, arrow = null) {
 }
 
 // The arrow a bow spends on this monster: the weakest one that makes the shot
-// free, or the strongest when none does. Null with an empty quiver.
+// free without leaning on stone skin, or the strongest when none does. Null with
+// an empty quiver.
 function pickArrow(state, card, weapon) {
   const quiver = (state.quiver || []).slice().sort((a, b) => a.rank - b.rank)
-  return quiver.find(arrow => describeDamage(state, card, weapon, arrow).value === 0)
+  return quiver.find(arrow => describeDamage({ ...state, stoneskin: 0 }, card, weapon, arrow).value === 0)
     || quiver[quiver.length - 1]
     || null
 }
